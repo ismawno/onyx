@@ -5,7 +5,20 @@
 // varying.
 //
 // Rings travel out from the world origin: the vertex hook pushes vertices in and out along them, and the fragment hook
-// shades by the same wave, which reaches it as the Ripple varying.
+// shades by the same wave, which reaches it as the Ripple varying. In 3D the vertex hook also bends the tangent frame,
+// so lighting follows the rings.
+
+#ifdef ONYX_DIMENSION_3D
+// the tangent frame after lifting every point by a height h(x, z) of slope (dhdx, dhdz): the tangents are carried along
+// the bent surface, the normal by the inverse transpose of the same deformation
+float3x3 LiftFrame(const float3x3 tbn, const float dhdx, const float dhdz)
+{
+    const float3 t = tbn[0] + float3(0.0, dhdx * tbn[0].x + dhdz * tbn[0].z, 0.0);
+    const float3 b = tbn[1] + float3(0.0, dhdx * tbn[1].x + dhdz * tbn[1].z, 0.0);
+    const float3 n = tbn[2] - tbn[2].y * float3(dhdx, 0.0, dhdz);
+    return float3x3(normalize(t), normalize(b), normalize(n));
+}
+#endif
 
 export VertexHookOutput VertexHook(const VertexHookInput input)
 {
@@ -22,6 +35,9 @@ export VertexHookOutput VertexHook(const VertexHookInput input)
     output.WorldPosition = input.WorldPosition;
 #ifdef ONYX_DIMENSION_3D
     output.WorldPosition.y += 0.15 * ripple;
+    // the slope of 0.15 * sin(3 r - 3 t) along x and z, with r the distance to the origin on the floor plane
+    const float slope = 0.45 * cos(3.0 * dist - 3.0 * time) / max(dist, 1e-4);
+    output.TBN = LiftFrame(input.TBN, slope * input.WorldPosition.x, slope * input.WorldPosition.z);
 #else
     output.WorldPosition *= 1.0 + 0.04 * ripple;
 #endif

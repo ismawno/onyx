@@ -847,6 +847,11 @@ static TKit::TierString generateHookTypes(const TKit::Span<const HookVarying> va
     src += "}\n\n";
 
     src += "struct VertexHookOutput\n{\n    HookVec WorldPosition;\n";
+    // the tangent frame shading uses. a hook that bends the surface can bend it too. left at zero, which no real frame
+    // is, onyx keeps its own. the constructor zeroes it: slang runs it for a plain `VertexHookOutput output;`, which a
+    // member default value does not reliably do once optimized
+    if constexpr (D == D3)
+        src += "    float3x3 TBN;\n    __init() { TBN = float3x3(0.0); }\n";
     if (!varyings.IsEmpty())
         src += "    HookVaryings Varyings;\n";
     src += "}\n\n";

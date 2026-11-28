@@ -394,6 +394,15 @@ FragInput mainVS(
     const f32v4 finalWpos = f32v4(vhOutput.WorldPosition, 1.0);
 #    endif
     finput.Position = mul(finalWpos, g_PushData.ProjectionView);
+#    if defined(ONYX_DIMENSION_3D) && defined(ONYX_PASS_SHADED)
+    // a hook that does not write the frame leaves it at zero: keep the one computed above. the check folds away then
+    if (any(vhOutput.TBN[2] != f32v3(0.0)))
+    {
+        finput.Tangent = vhOutput.TBN[0];
+        finput.Bitangent = vhOutput.TBN[1];
+        finput.Normal = vhOutput.TBN[2];
+    }
+#    endif
 #    ifdef ONYX_HOOK_VARYINGS
     finput.Varyings = vhOutput.Varyings;
 #    endif
