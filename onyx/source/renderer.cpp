@@ -17,7 +17,9 @@
 #include "tkit/profiling/clock.hpp"
 #include "tkit/container/stack_array.hpp"
 #include "tkit/profiling/macros.hpp"
+#include "tkit/filesystem/file.hpp"
 #include "tkit/utils/utils.hpp"
+#include "tkit/utils/hash.hpp"
 
 #ifdef ONYX_ENABLE_IMGUI
 #    include <imgui.h>
@@ -547,7 +549,44 @@ static bool isOldMesa()
     return true;
 }
 #    ifdef ONYX_ENABLE_HOOKS
+static void gatherShaderArgs(const HookCompileInfo *hinfo, TKit::StaticArray<Graph::ShaderArgument, 4> &args,
+                             TKit::StaticArray<const char *, 2> &searchPaths)
+#    else
+static void gatherShaderArgs(TKit::StaticArray<Graph::ShaderArgument, 4> &args,
+                             TKit::StaticArray<const char *, 2> &searchPaths)
+#    endif
+{
+    if (isOldMesa())
+    {
+        TKIT_LOG_WARNING("[ONYX][RENDERER] Old mesa version detected (pre-25.3.3) which contains a bug regarding "
+                         "optimized spir-v code. Setting optimizations to 0 as a fix");
+        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_Optimization, 0));
+    }
+    else
+        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_Optimization, 3));
 
+    if (Graph::IsValidationEnabled())
+        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_DebugInformation));
+
+    args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_EmitSpirvViaGLSL));
+
+    searchPaths.Append(ONYX_SHADERS_PATH);
+#    ifdef ONYX_ENABLE_HOOKS
+    if (hinfo)
+    {
+        if (!hinfo->SearchPath.IsEmpty())
+            searchPaths.Append(hinfo->SearchPath.GetData());
+
+        // hook compiles define the dimension macro for the user's code, and the variant wrappers define it again. we
+        // suppress slang warning about this
+        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_DisableWarning, "15400"));
+    }
+#    endif
+}
+
+#    ifdef ONYX_ENABLE_HOOKS
+
+template <Dimension D>
 void Renderer_RemoveStaleHookPipelines(const ShaderCompileOptions &opts, const RenderState hookBitField,
                                        const HookStage stage)
 {
@@ -556,19 +595,11 @@ void Renderer_RemoveStaleHookPipelines(const ShaderCompileOptions &opts, const R
     for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
         if (stage == HookStage_Vertex || rpass != RenderPass_Shadow)
             for (u32 geo = 0; geo < Geometry_Count; ++geo)
-                if (opts.RenderPasses[rpass] && opts.Geometries[geo])
-                {
-                    if (opts.Dimensions[Dim2])
-                        removeStalePipelines<D2>({.Pass = RenderPass(rpass),
-                                                  .Geo = Geometry(geo),
-                                                  .HookBitField = hookBitField,
-                                                  .Stage = stage});
-                    if (opts.Dimensions[Dim3])
-                        removeStalePipelines<D3>({.Pass = RenderPass(rpass),
-                                                  .Geo = Geometry(geo),
-                                                  .HookBitField = hookBitField,
-                                                  .Stage = stage});
-                }
+                if (opts.Variants[D - 2][rpass][geo])
+                    removeStalePipelines<D>({.Pass = RenderPass(rpass),
+                                             .Geo = Geometry(geo),
+                                             .HookBitField = hookBitField,
+                                             .Stage = stage});
 }
 
 static const char *toShader(const HookType type)
@@ -764,17 +795,16 @@ StructuredBuffer<HookInstance, Std430DataLayout> g_HookInstances;
 )";
 
 template <Dimension D>
-static TKit::TierString generateHookTypes(const TKit::Span<const HookVarying> varyings,
-                                          const TKit::Span<const HookOutput> outputs, const u32 firstTarget)
+static TKit::TierString generateHookTypes(const TKit::Span<const HookVarying> varyings, const u32 firstTarget)
 {
     const SpecificSpecs<D> &specs = GetSpecs().GetSpecific<D>();
     const bool hasGlobals = specs.HookGlobalsSize != 0;
     const bool hasInstance = specs.HookInstanceSize != 0;
-    const bool is3D = D == D3;
+    const TKit::Span<const HookOutput> outputs = specs.HookOutputs;
 
     TKit::TierString src{};
     src += TKit::TierString::Format("static const uint NullResource = {};\n\n", NullResource);
-    src += is3D ? "typedef float3 HookVec;\n" : "typedef float2 HookVec;\n";
+    src += D == D3 ? "typedef float3 HookVec;\n" : "typedef float2 HookVec;\n";
     src += s_HookEnums;
 
     if (hasGlobals)
@@ -802,7 +832,7 @@ static TKit::TierString generateHookTypes(const TKit::Span<const HookVarying> va
     }
 
     const auto common = [&] {
-        if (is3D)
+        if constexpr (D == D3)
             src += "    float3x3 TBN;\n";
         src += "    uint InstanceIndex;\n    HookPass Pass;\n    HookGeometry Geometry;\n";
         if (hasGlobals)
@@ -821,7 +851,7 @@ static TKit::TierString generateHookTypes(const TKit::Span<const HookVarying> va
         src += "    HookVaryings Varyings;\n";
     src += "}\n\n";
 
-    if (is3D)
+    if constexpr (D == D3)
         src += "struct HookMaterial\n{\n    uint Id;\n    float4 FillColor;\n    float3 Lighting;\n    float4 Albedo;\n"
                "    float3 Normal;\n    float3 Emissive;\n    float Metallic;\n    float Roughness;\n"
                "    float Occlusion;\n}\n\n";
@@ -846,57 +876,72 @@ static TKit::TierString generateHookTypes(const TKit::Span<const HookVarying> va
 
     return src;
 }
-#    endif
-Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &ropts)
+
+template <Dimension D> usz Renderer_CreateCompilationKey(const HookCompileInfo &hinfo)
 {
-    const ShaderCompileOptions &opts = ropts.Options;
-#    ifdef ONYX_ENABLE_HOOKS
-    const HookCompileOptions *hopts = ropts.HookOptions;
-    TKIT_ASSERT(!hopts || (opts.Dimensions[Dim2] + opts.Dimensions[Dim3]) == 1,
-                "[ONYX][RENDERER] When compiling shaders for a hook exactly one dimension must be toggled");
-    TKIT_ASSERT(!hopts || hopts->VertexOrOpaque || hopts->Transparent,
-                "[ONYX][RENDERER] When compiling shaders for a hook at least one non-null shader "
-                "destination must be provided");
-    TKIT_ASSERT(!hopts || hopts->Stage != HookStage_Count,
-                "[ONYX][RENDERER] When compiling shaders for a hook a valid shader stage must be provided");
-    TKIT_ASSERT(!hopts || hopts->Stage == HookStage_Vertex || !opts.RenderPasses[RenderPass_Shadow],
-                "[ONYX][RENDERER], When compiling shaders for a hook shadow render passes are only allowed to be "
-                "toggled on if the hook is a vertex hook");
-    TKIT_ASSERT(!hopts || hopts->Stage == HookStage_Fragment || !hopts->Transparent,
-                "[ONYX][RENDERER] When compiling shaders for a vertex hook Transparent must be null");
-    TKIT_ASSERT(!hopts || hopts->Stage == HookStage_Vertex || hopts->Transparent,
-                "[ONYX][RENDERER] When compiling shaders for a fragment hook Transparent must not be null");
-    TKIT_ASSERT(!hopts || hopts->HookBitField != 0,
-                "[ONYX][RENDERER] When compiling shaders for a hook its bit field must not be zero");
+    TKit::StaticArray<Graph::ShaderArgument, 4> args{};
+    TKit::StaticArray<const char *, 2> searchPaths{};
+    gatherShaderArgs(&hinfo, args, searchPaths);
+
+    const TKit::StackString version = ONYX_VERSION;
+    usz key = TKit::Hash(version);
+
+    for (const Graph::ShaderArgument &arg : args)
+        TKit::HashCombine(key, arg.Name, arg.Value.Type, arg.Value.Value0, arg.Value.Value1,
+                          TKit::StringView{arg.Value.String0}, TKit::StringView{arg.Value.String1});
+
+    for (const char *path : searchPaths)
+        TKit::HashCombine(key, TKit::StringView{path});
+
+    const auto &specs = GetSpecs().GetSpecific<D>();
+    const TKit::TierString hookTypes = generateHookTypes<D>(hinfo.Varyings, ONYX_ENGINE_TARGET_COUNT);
+    TKit::HashCombine(key, hookTypes, specs.HookGlobalsSize, specs.HookInstanceSize, hinfo.Source, hinfo.Stage);
+
+    return key;
+}
+
 #    endif
+
+Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
+{
+    const ShaderCompileOptions &opts = info.Options;
+    const auto any = [&](const TKit::Span<const bool> arr) {
+        for (const bool b : arr)
+            if (b)
+                return true;
+        return false;
+    };
+
+#    ifdef ONYX_ENABLE_HOOKS
+    const HookCompileInfo *hinfo = info.HookInfo;
+    TKIT_ASSERT(!hinfo || (any(opts.Variants[Dim2]) + any(opts.Variants[Dim3])) <= 1,
+                "[ONYX][RENDERER] When compiling shaders for a hook, exactly one or zero dimension(s) must be toggled");
+    TKIT_ASSERT(!hinfo || hinfo->VertexOrOpaque || hinfo->Transparent,
+                "[ONYX][RENDERER] When compiling shaders for a hook, at least one non-null shader "
+                "destination must be provided");
+    TKIT_ASSERT(!hinfo || hinfo->Stage != HookStage_Count,
+                "[ONYX][RENDERER] When compiling shaders for a hook, a valid shader stage must be provided");
+    TKIT_ASSERT(!hinfo || hinfo->Stage == HookStage_Vertex ||
+                    (!any(opts.Variants[Dim2][RenderPass_Shadow]) && !any(opts.Variants[Dim3][RenderPass_Shadow])),
+                "[ONYX][RENDERER], When compiling shaders for a hook, shadow render passes are only allowed to be "
+                "toggled on if the hook is a vertex hook");
+    TKIT_ASSERT(!hinfo || hinfo->Stage == HookStage_Fragment || !hinfo->Transparent,
+                "[ONYX][RENDERER] When compiling shaders for a vertex hook Transparent must be null");
+    TKIT_ASSERT(!hinfo || hinfo->Stage == HookStage_Vertex || hinfo->Transparent,
+                "[ONYX][RENDERER] When compiling shaders for a fragment hook Transparent must not be null");
+    TKIT_ASSERT(!hinfo || hinfo->HookBitField != 0,
+                "[ONYX][RENDERER] When compiling shaders for a hook, its bit field must not be zero");
+#    endif
+
+    if (!any(opts.Variants) && !any(opts.Standalone))
+        return false;
 
     TKit::StaticArray<Graph::ShaderArgument, 4> args{};
-    if (isOldMesa())
-    {
-        TKIT_LOG_WARNING("[ONYX][RENDERER] Old mesa version detected (pre-25.3.3) which contains a bug regarding "
-                         "optimized spir-v code. Setting optimizations to 0 as a fix");
-        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_Optimization, 0));
-    }
-    else
-        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_Optimization, 3));
-
-    if (Graph::IsValidationEnabled())
-        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_DebugInformation));
-
-    args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_EmitSpirvViaGLSL));
-
     TKit::StaticArray<const char *, 2> searchPaths{};
-    searchPaths.Append(ONYX_SHADERS_PATH);
 #    ifdef ONYX_ENABLE_HOOKS
-    if (hopts)
-    {
-        if (!hopts->SearchPath.IsEmpty())
-            searchPaths.Append(hopts->SearchPath.GetData());
-
-        // hook compiles define the dimension macro for the user's code, and the variant wrappers define it again. we
-        // suppress slang warning about this
-        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_DisableWarning, "15400"));
-    }
+    gatherShaderArgs(hinfo, args, searchPaths);
+#    else
+    gatherShaderArgs(args, searchPaths);
 #    endif
 
     const TKit::FixedArray<TKit::TierString, D_Count> dimNames = {"2D", "3D"};
@@ -911,9 +956,9 @@ Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &ropts)
     constexpr Graph::EntryPoint fstEntry = {"mainFST", Graph::ShaderStageFlag_Fragment};
     TKit::StaticArray<Graph::EntryPoint, 3> geometryEntries;
 #    ifdef ONYX_ENABLE_HOOKS
-    if (hopts)
+    if (hinfo)
     {
-        if (hopts->Stage == HookStage_Vertex)
+        if (hinfo->Stage == HookStage_Vertex)
             geometryEntries.Append(vsEntry);
         else
         {
@@ -943,14 +988,15 @@ Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &ropts)
     for (u32 geo = 0; geo < Geometry_Count; ++geo)
         for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
             for (u32 dim = 0; dim < D_Count; ++dim)
-                if (opts.Geometries[geo] && opts.RenderPasses[rpass] && opts.Dimensions[dim])
+                // ahh yes, the cache friendliness here
+                if (opts.Variants[dim][rpass][geo])
                 {
                     TKit::TierString &name = names[index];
                     Graph::ShaderModule &module = modules[index++];
 
                     name = geoNames[geo] + "-" + passNames[rpass] + "-" + dimNames[dim];
 #    ifdef ONYX_ENABLE_HOOKS
-                    if (hopts)
+                    if (hinfo)
                         module = Graph::ShaderModule::Create(name.CString(), geometryEntries);
                     else
 #    endif
@@ -966,7 +1012,7 @@ Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &ropts)
 
     const bool fullVertexShaderMissing = s_LayoutData->FullPassVertexShader == Graph::NullHandle;
 #    ifdef ONYX_ENABLE_HOOKS
-    if (!hopts)
+    if (!hinfo)
 #    endif
     {
         if (fullVertexShaderMissing)
@@ -990,25 +1036,26 @@ Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &ropts)
     TKit::TierString hookTypeSource{};
     TKit::TierString userSource{};
 
-    if (hopts)
+    if (hinfo)
     {
         const auto &sp2 = GetSpecs().GetSpecific<D2>();
         const auto &sp3 = GetSpecs().GetSpecific<D3>();
-        const bool d2 = opts.Dimensions[Dim2];
+        const bool d2 = any(opts.Variants[Dim2]);
 
-        const TKit::Span<const HookOutput> outputs = d2 ? sp2.HookOutputs : sp3.HookOutputs;
         if (d2)
-            hookTypeSource = generateHookTypes<D2>(hopts->Varyings, outputs, ONYX_ENGINE_TARGET_COUNT);
+            hookTypeSource = generateHookTypes<D2>(hinfo->Varyings, ONYX_ENGINE_TARGET_COUNT);
         else
-            hookTypeSource = generateHookTypes<D3>(hopts->Varyings, outputs, ONYX_ENGINE_TARGET_COUNT);
+            hookTypeSource = generateHookTypes<D3>(hinfo->Varyings, ONYX_ENGINE_TARGET_COUNT);
+
         hookModules.Append(Graph::ShaderModule::Create("onyx_hook_types", hookTypeSource.CString()));
 
         hookMacros.Append("ONYX_ENABLE_HOOKS");
         hookMacros.Append(d2 ? "ONYX_DIMENSION_2D" : "ONYX_DIMENSION_3D");
-        if (hopts->Stage == HookStage_Vertex)
+        if (hinfo->Stage == HookStage_Vertex)
             hookMacros.Append("ONYX_VERTEX_HOOK");
         else
             hookMacros.Append("ONYX_FRAGMENT_HOOK");
+
         const u32 gsize = d2 ? sp2.HookGlobalsSize : sp3.HookGlobalsSize;
         const u32 isize = d2 ? sp2.HookInstanceSize : sp3.HookInstanceSize;
         if (gsize != 0)
@@ -1021,12 +1068,14 @@ Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &ropts)
             instanceSize = std::to_string(isize);
             hookMacros.Append("ONYX_HOOK_INSTANCE_SIZE", instanceSize.CString());
         }
+
+        const TKit::Span<const HookOutput> outputs = d2 ? sp2.HookOutputs : sp3.HookOutputs;
         if (!outputs.IsEmpty())
             hookMacros.Append("ONYX_HOOK_OUTPUTS");
-        if (!hopts->Varyings.IsEmpty())
+        if (!hinfo->Varyings.IsEmpty())
             hookMacros.Append("ONYX_HOOK_VARYINGS");
 
-        userSource = TKit::TierString::Format("import onyx_hook_types;\n#line 1\n{}", hopts->Source);
+        userSource = TKit::TierString::Format("import onyx_hook_types;\n#line 1\n{}", hinfo->Source);
         hookModules.Append(Graph::ShaderModule::Create("onyx_hook", userSource.CString()));
         cspecs.Macros = hookMacros;
         cspecs.Libraries = hookModules;
@@ -1056,18 +1105,28 @@ Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &ropts)
         const TKit::TierString &name = names[index++];
 
 #    ifdef ONYX_ENABLE_HOOKS
-        if (hopts)
+        if (hinfo)
         {
-            const auto setShaderIfNull = [&](Graph::Shader &toReplace, const char *entry) {
-                if (toReplace == Graph::NullHandle)
-                    toReplace = createShader(entry, name);
+            const auto setShaderIfNull = [&](HookShader &toReplace, const char *entry) {
+                if (toReplace.Shader == Graph::NullHandle)
+                {
+                    toReplace.Shader = createShader(entry, name);
+                    const Graph::SpirvData spv = Graph::Compilation_GetSpirv(cmp, entry, name.GetData());
+
+                    TKit::TierAllocator *tier = TKit::GetTier();
+                    // tier->Deallocate(scast<const void *>(toReplace.Spirv.Code), toReplace.Spirv.Size);
+                    void *mem = tier->Allocate(spv.Size);
+                    TKit::ForwardCopy(mem, spv.Code, spv.Size);
+
+                    toReplace.Spirv = {scast<const u32 *>(mem), spv.Size};
+                }
             };
-            if (hopts->Stage == HookStage_Vertex)
-                setShaderIfNull(hopts->VertexOrOpaque->At(rpass)[geo], "mainVS");
+            if (hinfo->Stage == HookStage_Vertex)
+                setShaderIfNull(hinfo->VertexOrOpaque->At(rpass)[geo], "mainVS");
             else
             {
-                setShaderIfNull(hopts->VertexOrOpaque->At(rpass)[geo], "mainFSO");
-                setShaderIfNull(hopts->Transparent->At(rpass)[geo], "mainFST");
+                setShaderIfNull(hinfo->VertexOrOpaque->At(rpass)[geo], "mainFSO");
+                setShaderIfNull(hinfo->Transparent->At(rpass)[geo], "mainFST");
             }
         }
         else
@@ -1096,42 +1155,40 @@ Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &ropts)
     // we create/update shaders
     for (u32 geo = 0; geo < Geometry_Count; ++geo)
         for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
-            if (opts.Geometries[geo] && opts.RenderPasses[rpass])
-            {
-                if (opts.Dimensions[Dim2])
-                    updateShaders.template operator()<D2>(Geometry(geo), RenderPass(rpass));
-                if (opts.Dimensions[Dim3])
-                    updateShaders.template operator()<D3>(Geometry(geo), RenderPass(rpass));
-            }
+        {
+            if (opts.Variants[Dim2][rpass][geo])
+                updateShaders.template operator()<D2>(Geometry(geo), RenderPass(rpass));
+            if (opts.Variants[Dim3][rpass][geo])
+                updateShaders.template operator()<D3>(Geometry(geo), RenderPass(rpass));
+        }
 
-    if (ropts.RemoveStalePipelines)
+    if (info.RemoveStalePipelines)
     {
         s_ShouldWaitWhenRemovingStalePipeline = true;
         // we then recreate pipelines
         for (u32 geo = 0; geo < Geometry_Count; ++geo)
             for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
-                if (opts.Geometries[geo] && opts.RenderPasses[rpass])
-                {
-                    RemoveStalePipelinesOptions staleOpts{.Pass = RenderPass(rpass), .Geo = Geometry(geo)};
+            {
+                RemoveStalePipelinesOptions staleOpts{.Pass = RenderPass(rpass), .Geo = Geometry(geo)};
 #    ifdef ONYX_ENABLE_HOOKS
-                    if (hopts)
-                    {
-                        staleOpts.HookBitField = hopts->HookBitField;
-                        staleOpts.Stage = hopts->Stage;
-                    }
-#    endif
-                    if (opts.Dimensions[Dim2])
-                        removeStalePipelines<D2>(staleOpts);
-                    if (opts.Dimensions[Dim3])
-                        removeStalePipelines<D3>(staleOpts);
+                if (hinfo)
+                {
+                    staleOpts.HookBitField = hinfo->HookBitField;
+                    staleOpts.Stage = hinfo->Stage;
                 }
+#    endif
+                if (opts.Variants[Dim2][rpass][geo])
+                    removeStalePipelines<D2>(staleOpts);
+                if (opts.Variants[Dim3][rpass][geo])
+                    removeStalePipelines<D3>(staleOpts);
+            }
     }
 
     if (fullVertexShaderMissing)
         s_LayoutData->FullPassVertexShader = createShader("mainVS", "full-vertex");
 
 #    ifdef ONYX_ENABLE_HOOKS
-    if (!hopts)
+    if (!hinfo)
 #    endif
         for (u32 pass = 0; pass < StandalonePass_Count; ++pass)
             if (opts.Standalone[pass])
@@ -1147,8 +1204,27 @@ Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &ropts)
                 }
             }
 
+#    ifdef ONYX_ENABLE_HOOKS
+    if (hinfo && hinfo->Dependencies)
+    {
+        const TKit::TierArray<Graph::CompilationDependency> &deps = Graph::Compilation_GetDependencies(cmp);
+        for (const Graph::CompilationDependency &dep : deps)
+            if (dep.Type == Graph::CompilationDependency_Path)
+            {
+                const TKit::TierPath p = dep.Data;
+                const auto res0 = TKit::ReadFile(p);
+                const auto res1 = TKit::Absolute(p);
+                if (res0 && res1)
+                {
+                    const usz hash = TKit::Hash(*res0);
+                    hinfo->Dependencies->Append(*res1, hash);
+                }
+            }
+    }
+#    endif
+
     Graph::Compilation_Destroy(cmp);
-    return Result<>::Ok();
+    return true;
 }
 #endif
 
@@ -3626,5 +3702,14 @@ template void Renderer_WriteImageDescriptor<D3>(u32 binding, const Graph::Descri
 
 template void Renderer_WriteSamplerDescriptor<D2>(u32 binding, Graph::Sampler sampler, RenderPass pass, u32 dstElement);
 template void Renderer_WriteSamplerDescriptor<D3>(u32 binding, Graph::Sampler sampler, RenderPass pass, u32 dstElement);
+
+#ifdef ONYX_ENABLE_HOOKS
+template void Renderer_RemoveStaleHookPipelines<D2>(const ShaderCompileOptions &opts, RenderState hookBitField,
+                                                    HookStage stage);
+template void Renderer_RemoveStaleHookPipelines<D3>(const ShaderCompileOptions &opts, RenderState hookBitField,
+                                                    HookStage stage);
+template usz Renderer_CreateCompilationKey<D2>(const HookCompileInfo &hinfo);
+template usz Renderer_CreateCompilationKey<D3>(const HookCompileInfo &hinfo);
+#endif
 
 } // namespace Onyx

@@ -6,6 +6,7 @@
 
 #include "onyx/core.hpp"
 #include "onyx/handle.hpp"
+#include "graph/shader.hpp"
 
 namespace Onyx
 {
@@ -55,9 +56,16 @@ struct HookSpecs
 {
     TKit::Span<const HookVarying> Varyings{};
     TKit::StringView SearchPath{};
+    TKit::TierPath CacheDirectory{};
 };
 
-using ShaderCombination = ten<Graph::Shader, RenderPass_Count, Geometry_Count>;
+struct HookShader
+{
+    Graph::Shader Shader = Graph::NullHandle;
+    Graph::SpirvData Spirv{};
+};
+
+using HookShaderCombination = ten<HookShader, RenderPass_Count, Geometry_Count>;
 
 template <Dimension D> Resource Hook_FromSource(HookStage stage, TKit::StringView source, const HookSpecs &specs = {});
 template <Dimension D>
@@ -71,30 +79,23 @@ ONYX_NO_DISCARD Result<> Hook_UpdateFromFile(Resource hook, const TKit::TierPath
 
 template <Dimension D> HookStage Hook_GetStage(Resource hook);
 
-struct HookPrecompileOptions
+using HookPrecompileOptions = ten<bool, RenderPass_Count, Geometry_Count>;
+
+template <Dimension D> ONYX_NO_DISCARD Result<> Hook_Precompile(Resource hook, const HookPrecompileOptions &opts);
+template <Dimension D> ONYX_NO_DISCARD Result<> Hook_Precompile(const Resource hook)
 {
-    TKit::FixedArray<bool, RenderPass_Count> RenderPasses{};
-    TKit::FixedArray<bool, Geometry_Count> Geometries{};
-
-    template <u32 Count> static constexpr TKit::FixedArray<bool, Count> &Full(TKit::FixedArray<bool, Count> &arr)
-    {
-        for (bool &b : arr)
-            b = true;
-        return arr;
-    }
-
-    static constexpr HookPrecompileOptions Full()
-    {
-        HookPrecompileOptions opts;
-        Full(opts.RenderPasses);
-        Full(opts.Geometries);
-        return opts;
-    }
-};
-
+    HookPrecompileOptions opts;
+    for (bool &b : opts)
+        b = true;
+    return Hook_Precompile<D>(hook, opts);
+}
 template <Dimension D>
-ONYX_NO_DISCARD Result<> Hook_Precompile(Resource hook,
-                                         const HookPrecompileOptions &opts = HookPrecompileOptions::Full());
+ONYX_NO_DISCARD Result<> Hook_Precompile(const Resource hook, const RenderPass rpass, const Geometry geo)
+{
+    HookPrecompileOptions opts{};
+    opts[rpass][geo] = true;
+    return Hook_Precompile<D>(hook, opts);
+}
 
 const char *ToString(HookStage stage);
 } // namespace Onyx

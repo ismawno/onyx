@@ -55,13 +55,19 @@ Graph::Sampler Renderer_GetLinearSampler();
 Graph::Sampler Renderer_GetEdgeSampler();
 
 #ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+struct ShaderCompileInfo;
 #    ifdef ONYX_ENABLE_HOOKS
 struct HookGlobalData
 {
     const void *Data;
     u32 Size;
 };
-struct HookCompileOptions
+struct HookDependency
+{
+    TKit::TierPath Path;
+    usz Hash;
+};
+struct HookCompileInfo
 {
     TKit::StringView Source{};
     // must be null terminated!!
@@ -69,17 +75,23 @@ struct HookCompileOptions
     //
     TKit::Span<const HookVarying> Varyings{};
 
-    ShaderCombination *VertexOrOpaque = nullptr;
-    ShaderCombination *Transparent = nullptr;
+    // to be filled by Renderer_CompileShaders
+    HookShaderCombination *VertexOrOpaque = nullptr;
+    HookShaderCombination *Transparent = nullptr;
+    TKit::TierArray<HookDependency> *Dependencies = nullptr;
+    //
     HookStage Stage = HookStage_Count;
 
     RenderState HookBitField = 0;
 };
 
+template <Dimension D>
 void Renderer_RemoveStaleHookPipelines(const ShaderCompileOptions &opts, RenderState hookBitField, HookStage stage);
+template <Dimension D> usz Renderer_CreateCompilationKey(const HookCompileInfo &hinfo);
 
 #    endif
-struct RendererShaderCompileOptions
+
+struct ShaderCompileInfo
 {
     // Standalone is ignored if HookOptions is not null
     ShaderCompileOptions Options{};
@@ -89,11 +101,12 @@ struct RendererShaderCompileOptions
     // shaders and invalidating all pipelines using the specified shader combination. if hook options are present,
     // compilation will be done against current default shaders including the hook, and only pipelines using such hooks
     // will be replaced
-    const HookCompileOptions *HookOptions = nullptr;
+    const HookCompileInfo *HookInfo = nullptr;
 #    endif
     bool RemoveStalePipelines = true;
 };
-ONYX_NO_DISCARD Result<> Renderer_CompileShaders(const RendererShaderCompileOptions &opts);
+
+ONYX_NO_DISCARD Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info);
 #endif
 
 // consider having arrays of semaphores to allow for some flexibility

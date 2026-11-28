@@ -5,56 +5,52 @@
 #include "graph/shader.hpp"
 #include "tkit/container/hive.hpp"
 #include "tkit/filesystem/file.hpp"
+#include "tkit/serialization/yaml/container.hpp"
 
 #define ONYX_MAX_HOOKS (ONYX_MAX_VERTEX_HOOKS + ONYX_MAX_FRAGMENT_HOOKS)
 
 namespace Onyx
 {
-static void resetComb(ShaderCombination &comb, const bool forInit = false)
+static void destroyHookShader(HookShader &sh)
 {
-    for (Graph::Shader &sh : comb)
-        if (forInit || sh != Graph::NullHandle)
-        {
-            if (!forInit)
-                Graph::Shader_Destroy(sh);
-            sh = Graph::NullHandle;
-        }
+    if (sh.Shader != Graph::NullHandle)
+    {
+        Graph::Shader_Destroy(sh.Shader);
+        sh.Shader = Graph::NullHandle;
+        sh.Spirv = Graph::SpirvData{};
+    }
 }
-template <Dimension D> static void resetComb(ShaderCombination &comb, const ShaderCompileOptions &opts)
+static void destroyShaders(HookShaderCombination &comb)
+{
+    for (HookShader &sh : comb)
+        destroyHookShader(sh);
+}
+template <Dimension D> static void destroyShaders(HookShaderCombination &comb, const ShaderCompileOptions &opts)
 {
     for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
         for (u32 geo = 0; geo < Geometry_Count; ++geo)
-            if (opts.Dimensions[D - 2] && opts.RenderPasses[rpass] && opts.Geometries[geo] &&
-                comb[rpass][geo] != Graph::NullHandle)
-            {
-                Graph::Shader_Destroy(comb[rpass][geo]);
-                comb[rpass][geo] = Graph::NullHandle;
-            }
+            if (opts.Variants[D - 2][rpass][geo])
+                destroyHookShader(comb[rpass][geo]);
 }
+
 struct Hook
 {
-    Hook(const HookStage stage, const TKit::StringView source, const HookSpecs &specs)
-        : Source(source), SearchPath(specs.SearchPath), Varyings(specs.Varyings), Stage(stage)
-    {
-        resetComb(VertexOrOpaque, true);
-        resetComb(Transparent, true);
-    }
-
     TKit::TierString Source;
     TKit::TierString SearchPath;
     TKit::TierArray<HookVarying> Varyings;
+    TKit::TierPath CacheDirectory;
     HookStage Stage;
 
-    ShaderCombination VertexOrOpaque{};
-    ShaderCombination Transparent{};
+    HookShaderCombination VertexOrOpaque{};
+    HookShaderCombination Transparent{};
 
     template <Dimension D> void Reset(const u32 id, const ShaderCompileOptions &opts)
     {
-        resetComb<D>(VertexOrOpaque, opts);
-        resetComb<D>(Transparent, opts);
+        destroyShaders<D>(VertexOrOpaque, opts);
+        destroyShaders<D>(Transparent, opts);
 
         const RenderState offset = Stage == HookStage_Vertex ? VertexHook_Offset : FragmentHook_Offset;
-        Renderer_RemoveStaleHookPipelines(opts, (id + 1) << offset, Stage);
+        Renderer_RemoveStaleHookPipelines<D>(opts, (id + 1) << offset, Stage);
     }
 
     template <Dimension D> void Reset(const u32 id, const TKit::StringView source, const HookSpecs &specs)
@@ -62,24 +58,21 @@ struct Hook
         Source = source;
         SearchPath = specs.SearchPath;
         Varyings = specs.Varyings;
-        resetComb(VertexOrOpaque);
-        resetComb(Transparent);
+        destroyShaders(VertexOrOpaque);
+        destroyShaders(Transparent);
 
-        ShaderCompileOptions opts{};
-        ShaderCompileOptions::Full(opts.Geometries);
-        ShaderCompileOptions::Full(opts.RenderPasses);
-        opts.Dimensions[D - 2] = true;
-
+        const ShaderCompileOptions opts = ShaderCompileOptions::FullVariants<D>();
         const RenderState offset = Stage == HookStage_Vertex ? VertexHook_Offset : FragmentHook_Offset;
-        Renderer_RemoveStaleHookPipelines(opts, (id + 1) << offset, Stage);
+        Renderer_RemoveStaleHookPipelines<D>(opts, (id + 1) << offset, Stage);
     }
 
-    bool HasShader(const RenderPass rpass, const Geometry geo) const
+    bool HasShader(const u32 rpass, const u32 geo) const
     {
         if (Stage == HookStage_Vertex)
-            return VertexOrOpaque[rpass][geo] != Graph::NullHandle;
+            return VertexOrOpaque[rpass][geo].Shader != Graph::NullHandle;
 
-        return VertexOrOpaque[rpass][geo] != Graph::NullHandle && Transparent[rpass][geo] != Graph::NullHandle;
+        return VertexOrOpaque[rpass][geo].Shader != Graph::NullHandle &&
+               Transparent[rpass][geo].Shader != Graph::NullHandle;
     }
 };
 
@@ -103,6 +96,17 @@ void Hook_Initialize()
 }
 void Hook_Terminate()
 {
+    const auto justDoIt = [](const u32 dim, const HookStage stage) {
+        for (Hook &hook : s_Data->At(dim).Hooks[stage])
+        {
+            destroyShaders(hook.VertexOrOpaque);
+            destroyShaders(hook.Transparent);
+        }
+    };
+    justDoIt(0, HookStage_Vertex);
+    justDoIt(0, HookStage_Fragment);
+    justDoIt(1, HookStage_Vertex);
+    justDoIt(1, HookStage_Fragment);
     s_Data.Destruct();
 }
 
@@ -112,23 +116,24 @@ Resource Hook_FromSource(const HookStage stage, const TKit::StringView source, c
     HookData &data = s_Data->At(D - 2);
     // in debug youll see counts be max + 1 if this trips, its fine
     TKIT_ENSURE(data.Counts[stage]++ < s_MaxHooks[stage],
-                "[ONYX][SHADER-HOOK] Cannot create {}D shader hook of stage {} as there are already the maximum amount "
+                "[ONYX][HOOK] Cannot create {}D shader hook of stage {} as there are already the maximum amount "
                 "for this stage ({})",
                 u8(D), ToString(stage), s_MaxHooks[stage]);
 
     const ResourceType rtype = stage == HookStage_Vertex ? Resource_VertexHook : Resource_FragmentHook;
-    return Handle_CreateForResource(rtype, data.Hooks[stage].Insert(stage, source, specs));
+    return Handle_CreateForResource(
+        rtype, data.Hooks[stage].Insert(source, specs.SearchPath, specs.Varyings, specs.CacheDirectory, stage));
 }
 
 template <Dimension D>
 Result<Resource> Hook_FromFile(const HookStage stage, const TKit::TierPath &filepath, const HookSpecs &specs)
 {
-    ONYX_GENERATE_ERROR_FILE_NOT_FOUND(filepath, "[ONYX][SHADER-HOOK] Shader file '{}' does not exist",
-                                       "[ONYX][SHADER-HOOK] Expected a shader file at '{}', but found a directory");
+    ONYX_GENERATE_ERROR_FILE_NOT_FOUND(filepath, "[ONYX][HOOK] Shader file '{}' does not exist",
+                                       "[ONYX][HOOK] Expected a shader file at '{}', but found a directory");
 
     const auto res = TKit::ReadFile<TKit::StackString>(filepath);
-    ONYX_RETURN_ERROR_IF(!res, Error_LoadFailed, "[ONYX][SHADER-HOOK] Failed to load shader at '{}' with error: {}",
-                         filepath, TKit::ToString(res.GetError()));
+    ONYX_RETURN_ERROR_IF(!res, Error_LoadFailed, "[ONYX][HOOK] Failed to load shader at '{}' with error: {}", filepath,
+                         TKit::ToString(res.GetError()));
 
     return Hook_FromSource<D>(stage, *res, specs);
 }
@@ -155,12 +160,12 @@ template <Dimension D>
 ONYX_NO_DISCARD Result<> Hook_UpdateFromFile(const Resource handle, const TKit::TierPath &filepath,
                                              const HookSpecs &specs)
 {
-    ONYX_GENERATE_ERROR_FILE_NOT_FOUND(filepath, "[ONYX][SHADER-HOOK] Shader file '{}' does not exist",
-                                       "[ONYX][SHADER-HOOK] Expected an audio file at '{}', but found a directory");
+    ONYX_GENERATE_ERROR_FILE_NOT_FOUND(filepath, "[ONYX][HOOK] Shader file '{}' does not exist",
+                                       "[ONYX][HOOK] Expected an audio file at '{}', but found a directory");
 
     const auto res = TKit::ReadFile<TKit::StackString>(filepath);
-    ONYX_RETURN_ERROR_IF(!res, Error_LoadFailed, "[ONYX][SHADER-HOOK] Failed to load shader at '{}' with error: {}",
-                         filepath, TKit::ToString(res.GetError()));
+    ONYX_RETURN_ERROR_IF(!res, Error_LoadFailed, "[ONYX][HOOK] Failed to load shader at '{}' with error: {}", filepath,
+                         TKit::ToString(res.GetError()));
 
     Hook_UpdateFromSource<D>(handle, *res, specs);
     return Result<>::Ok();
@@ -171,33 +176,240 @@ template <Dimension D> HookStage Hook_GetStage(const Resource handle)
     return getHook<D>(handle).Stage;
 }
 
+#define LOG_AND_RETURN_IF(cnd, ...)                                                                                    \
+    if (cnd)                                                                                                           \
+    {                                                                                                                  \
+        TKIT_LOG_ERROR(__VA_ARGS__);                                                                                   \
+        return;                                                                                                        \
+    }
+
+template <Dimension D> static void writeCache(const Hook &hook, const ShaderCompileInfo &info)
+{
+    if (!TKit::PathExists(hook.CacheDirectory))
+        return;
+
+    const HookCompileInfo *hinfo = info.HookInfo;
+    TKIT_ASSERT(hinfo, "[ONYX][HOOK] HookInfo cannot be null!");
+
+    const usz key = Renderer_CreateCompilationKey<D>(*hinfo);
+    const TKit::TierPath keyDir = hook.CacheDirectory / std::to_string(key);
+
+    const auto cres = TKit::CreateDirectories(keyDir);
+    LOG_AND_RETURN_IF(!cres, "[ONYX][HOOK] Failed to create cache key directory at {} with error: {}", keyDir,
+                      TKit::ToString(cres.GetError()));
+
+    TKit::YamlTree tree{};
+    const TKit::TierPath manifest = keyDir / "manifest.yaml";
+    if (TKit::PathExists(manifest))
+    {
+        const auto treeRes = TKit::YamlTree::FromFile(manifest);
+        LOG_AND_RETURN_IF(!treeRes, "[ONYX][HOOK] Failed to load existing manifest file at {} with error: {}", manifest,
+                          treeRes.GetError());
+        tree = *treeRes;
+    }
+
+    TKit::YamlNode root = tree.GetRoot();
+    TKit::YamlNode yamlDeps = root["Dependencies"];
+
+    for (const HookDependency &dep : *hinfo->Dependencies)
+        yamlDeps[dep.Path.GetString()] << dep.Hash;
+
+    const auto wmRes = tree.ToFile(manifest);
+    TKIT_LOG_ERROR_IF(!wmRes, "[ONYX][HOOK] Failed to write updated manifest at {} with error: {}", manifest,
+                      TKit::ToString(wmRes.GetError()));
+
+    const TKit::TierString dimName = D == D2 ? "2D" : "3D";
+    const TKit::FixedArray<TKit::TierString, Geometry_Count> geoNames = {"circle", "static", "parametric", "dynamic",
+                                                                         "glyph"};
+    const TKit::FixedArray<TKit::TierString, RenderPass_Count> passNames = {"flat", "shaded", "shadow"};
+    for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
+        for (u32 geo = 0; geo < Geometry_Count; ++geo)
+            if (hook.HasShader(rpass, geo) && info.Options.Variants[D - 2][rpass][geo])
+            {
+                const HookShader &sh = hook.VertexOrOpaque[rpass][geo];
+                const bool isFrag = hook.Stage == HookStage_Fragment;
+
+                const TKit::TierString name = geoNames[geo] + "-" + passNames[rpass] + "-" + dimName;
+                const char *suffix = isFrag ? "-opaque" : "";
+
+                TKit::TierPath filePath = keyDir / (name + suffix);
+                auto wfRes = TKit::WriteFile(filePath, sh.Spirv.Code, sh.Spirv.Size);
+                LOG_AND_RETURN_IF(!wfRes, "[ONYX][HOOK] Failed to write Spirv code at {} with error: {}", filePath,
+                                  TKit::ToString(wfRes.GetError()));
+
+                if (isFrag)
+                {
+                    const HookShader &tsh = hook.Transparent[rpass][geo];
+                    filePath = keyDir / (name + "-transparent");
+                    wfRes = TKit::WriteFile(filePath, tsh.Spirv.Code, tsh.Spirv.Size);
+                    LOG_AND_RETURN_IF(!wfRes, "[ONYX][HOOK] Failed to write Spirv code at {} with error: {}", filePath,
+                                      TKit::ToString(wfRes.GetError()));
+                }
+            }
+}
+
+template <Dimension D> static void readCache(Hook &hook, ShaderCompileInfo &info)
+{
+    if (!TKit::PathExists(hook.CacheDirectory))
+        return;
+
+    TKIT_ASSERT(info.HookInfo, "[ONYX][HOOK] HookInfo cannot be null!");
+    const usz key = Renderer_CreateCompilationKey<D>(*info.HookInfo);
+    const TKit::TierPath keyDir = hook.CacheDirectory / std::to_string(key);
+    const TKit::TierPath manifest = keyDir / "manifest.yaml";
+
+    if (!TKit::PathExists(manifest))
+        return;
+
+    const auto treeRes = TKit::YamlTree::FromFile(manifest);
+    LOG_AND_RETURN_IF(!treeRes, "[ONYX][HOOK] Failed to load existing manifest file at {} with error: {}", manifest,
+                      treeRes.GetError());
+
+    const TKit::YamlTree &tree = *treeRes;
+    const TKit::ConstYamlNode root = tree.GetRoot();
+    LOG_AND_RETURN_IF(
+        !root.HasChild("Dependencies"),
+        "[ONYX][HOOK] Failed to load dependencies from manifest: the key 'Dependencies' is missing: root - {}",
+        TKit::YamlDescribeNode(root));
+
+    const TKit::ConstYamlNode yamlDeps = root["Dependencies"];
+
+    const auto removeKeyDir = [&] {
+        [[maybe_unused]] const auto remRes = TKit::RemoveAll(keyDir);
+        TKIT_LOG_ERROR_IF(!remRes, "[ONYX][HOOK] Failed to remove stale cache at {} with error: {}", keyDir,
+                          TKit::ToString(remRes.GetError()));
+    };
+    for (const TKit::ConstYamlNode entry : yamlDeps)
+    {
+        const TKit::StackArray path = entry.GetKey();
+        usz hash;
+        LOG_AND_RETURN_IF(!entry.TryRead(hash), "[ONYX][HOOK] Failed to read hash - {} - {}",
+                          TKit::YamlGeneratePath(entry), TKit::YamlDescribeNode(entry));
+
+        const auto res = TKit::ReadFile(path);
+        if (!res)
+        {
+            removeKeyDir();
+            return;
+        }
+
+        const usz actualHash = TKit::Hash(*res);
+        if (hash != actualHash)
+        {
+            removeKeyDir();
+            return;
+        }
+    }
+
+    const TKit::TierString dimName = D == D2 ? "2D" : "3D";
+    const TKit::FixedArray<TKit::TierString, Geometry_Count> geoNames = {"circle", "static", "parametric", "dynamic",
+                                                                         "glyph"};
+    const TKit::FixedArray<TKit::TierString, RenderPass_Count> passNames = {"flat", "shaded", "shadow"};
+    ShaderCompileOptions &opts = info.Options;
+
+    TKit::TierAllocator *tier = TKit::GetTier();
+    for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
+        for (u32 geo = 0; geo < Geometry_Count; ++geo)
+        {
+            const bool hasShader = hook.HasShader(rpass, geo);
+            if (hasShader)
+                opts.Variants[D - 2][rpass][geo] = false;
+            else if (opts.Variants[D - 2][rpass][geo])
+            {
+                HookShader &sh = hook.VertexOrOpaque[rpass][geo];
+                const bool isFrag = hook.Stage == HookStage_Fragment;
+
+                const TKit::TierString name = geoNames[geo] + "-" + passNames[rpass] + "-" + dimName;
+                const char *suffix = isFrag ? "-opaque" : "";
+
+                TKit::TierPath filePath = keyDir / (name + suffix);
+                const auto rfRes = TKit::ReadFile(filePath);
+                if (!rfRes)
+                    continue;
+
+                const auto isSpirv = [&](const TKit::TierString &contents) {
+                    constexpr u32 SpirvMagic = 0x07230203;
+                    const void *data = contents.GetData();
+                    const u32 size = u32(contents.GetBytes());
+                    if (size < 5 * sizeof(u32) || size % sizeof(u32) != 0)
+                    {
+                        TKIT_LOG_ERROR("[ONYX][HOOK] Failed to load cached shader: File at {} is not spirv", filePath);
+                        return false;
+                    }
+                    u32 magic;
+                    std::memcpy(&magic, data,
+                                sizeof(u32)); // memcpy: the file buffer has no alignment guarantee for a u32 read
+                    return magic == SpirvMagic;
+                };
+
+                const auto copySpirv = [&](HookShader &shader, const TKit::TierString &contents) {
+                    void *mem = tier->Allocate(contents.GetBytes());
+                    TKit::ForwardCopy(mem, contents.GetData(), contents.GetBytes());
+                    shader.Spirv = {scast<const u32 *>(mem), contents.GetBytes()};
+                    shader.Shader = Graph::Shader_Create(shader.Spirv);
+                    return true;
+                };
+
+                if (isFrag)
+                {
+                    HookShader &tsh = hook.Transparent[rpass][geo];
+                    filePath = keyDir / (name + "-transparent");
+                    const auto trRes = TKit::ReadFile(filePath);
+                    if (!trRes)
+                        continue;
+
+                    if (isSpirv(*rfRes) && isSpirv(*trRes))
+                    {
+                        copySpirv(sh, *rfRes);
+                        copySpirv(tsh, *trRes);
+                    }
+                    else
+                        continue;
+                }
+                else if (isSpirv(*rfRes))
+                    copySpirv(sh, *rfRes);
+                else
+                    continue;
+
+                opts.Variants[D - 2][rpass][geo] = false;
+            }
+        }
+}
+
 template <Dimension D>
 static Result<> hook_Precompile(Hook &hook, const u32 field, const HookPrecompileOptions &opts,
                                 const bool removeStalePipelines = true)
 {
-    RendererShaderCompileOptions ropts{};
-    ShaderCompileOptions &copts = ropts.Options;
-    copts.Dimensions[D - 2] = true;
-    copts.Geometries = opts.Geometries;
-    copts.RenderPasses = opts.RenderPasses;
-    if (hook.Stage == HookStage_Fragment)
-        copts.RenderPasses[RenderPass_Shadow] = false;
+    ShaderCompileInfo info{};
+    ShaderCompileOptions &copts = info.Options;
+    copts.Variants[D - 2] = opts;
 
-    HookCompileOptions hopts{};
+    if (hook.Stage == HookStage_Fragment)
+        for (bool &b : copts.Variants[D - 2][RenderPass_Shadow])
+            b = false;
+
+    HookCompileInfo hinfo{};
     const RenderState offset = hook.Stage == HookStage_Vertex ? VertexHook_Offset : FragmentHook_Offset;
-    hopts.HookBitField = field << offset;
-    hopts.Stage = hook.Stage;
-    hopts.Varyings = hook.Varyings;
-    hopts.SearchPath = hook.SearchPath;
-    hopts.Source = hook.Source;
-    hopts.VertexOrOpaque = &hook.VertexOrOpaque;
+    hinfo.HookBitField = field << offset;
+    hinfo.Stage = hook.Stage;
+    hinfo.Varyings = hook.Varyings;
+    hinfo.SearchPath = hook.SearchPath;
+    hinfo.Source = hook.Source;
+    hinfo.VertexOrOpaque = &hook.VertexOrOpaque;
 
     if (hook.Stage == HookStage_Fragment)
-        hopts.Transparent = &hook.Transparent;
+        hinfo.Transparent = &hook.Transparent;
 
-    ropts.HookOptions = &hopts;
-    ropts.RemoveStalePipelines = removeStalePipelines;
-    return Renderer_CompileShaders(ropts);
+    info.HookInfo = &hinfo;
+    info.RemoveStalePipelines = removeStalePipelines;
+
+    readCache<D>(hook, info);
+    const auto res = Renderer_CompileShaders(info);
+    TKIT_RETURN_ON_ERROR(res);
+
+    if (*res)
+        writeCache<D>(hook, info);
+    return Result<>::Ok();
 }
 
 template <Dimension D> Result<> Hook_Precompile(const Resource handle, const HookPrecompileOptions &opts)
@@ -229,8 +441,7 @@ HookShaders Hook_GetFromRenderState(const RenderPass rpass, const Geometry geo, 
         if (!hook.HasShader(rpass, geo))
         {
             HookPrecompileOptions opts{};
-            opts.Geometries[geo] = true;
-            opts.RenderPasses[rpass] = true;
+            opts[rpass][geo] = true;
             const auto res = hook_Precompile<D>(hook, field, opts, false);
             ONYX_LOG_RESULT_ERROR(res);
             if (!res)
@@ -244,14 +455,14 @@ HookShaders Hook_GetFromRenderState(const RenderPass rpass, const Geometry geo, 
     {
         vhook = precompileIfNeeded(HookStage_Vertex, vfield);
         if (vhook)
-            shaders.Vertex = vhook->VertexOrOpaque[rpass][geo];
+            shaders.Vertex = vhook->VertexOrOpaque[rpass][geo].Shader;
     }
     if (ffield != 0)
     {
         const Hook *fhook = precompileIfNeeded(HookStage_Fragment, ffield);
 
         TKIT_LOG_WARNING(
-            "[ONYX][SHADER-HOOK] {}D fragment hook {} reads varyings that no vertex hook writes for this draw: the "
+            "[ONYX][HOOK] {}D fragment hook {} reads varyings that no vertex hook writes for this draw: the "
             "vertex hook is missing, failed to compile, or declares different varyings. The default fragment "
             "shader is used instead",
             u8(D), ffield - 1);
@@ -261,8 +472,8 @@ HookShaders Hook_GetFromRenderState(const RenderPass rpass, const Geometry geo, 
                       (vhook && shaders.Vertex != Graph::NullHandle && sameVaryings(vhook->Varyings, fhook->Varyings)));
         if (varyingsMatch)
         {
-            shaders.Opaque = fhook->VertexOrOpaque[rpass][geo];
-            shaders.Transparent = fhook->Transparent[rpass][geo];
+            shaders.Opaque = fhook->VertexOrOpaque[rpass][geo].Shader;
+            shaders.Transparent = fhook->Transparent[rpass][geo].Shader;
         }
     }
     return shaders;
@@ -299,7 +510,7 @@ const char *ToString(const HookStage stage)
     case HookStage_Fragment:
         return "HookStage_Fragment";
     default:
-        TKIT_FATAL("[ONYX][SHADER-HOOK] Unrecognized shader hook stage {}", u8(stage));
+        TKIT_FATAL("[ONYX][HOOK] Unrecognized shader hook stage {}", u8(stage));
         return "Unknown";
     }
 }
