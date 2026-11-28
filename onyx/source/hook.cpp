@@ -17,6 +17,8 @@ static void destroyHookShader(HookShader &sh)
     {
         Graph::Shader_Destroy(sh.Shader);
         sh.Shader = Graph::NullHandle;
+        TKit::TierAllocator *tier = TKit::GetTier();
+        tier->Deallocate(scast<const void *>(sh.Spirv.Code), sh.Spirv.Size);
         sh.Spirv = Graph::SpirvData{};
     }
 }
@@ -185,7 +187,7 @@ template <Dimension D> HookStage Hook_GetStage(const Resource handle)
 
 template <Dimension D> static void writeCache(const Hook &hook, const ShaderCompileInfo &info)
 {
-    if (!TKit::PathExists(hook.CacheDirectory))
+    if (hook.CacheDirectory.IsEmpty())
         return;
 
     const HookCompileInfo *hinfo = info.HookInfo;
@@ -211,6 +213,7 @@ template <Dimension D> static void writeCache(const Hook &hook, const ShaderComp
     TKit::YamlNode root = tree.GetRoot();
     TKit::YamlNode yamlDeps = root["Dependencies"];
 
+    TKIT_ASSERT(hinfo->Dependencies, "[ONYX][HOOK] Dependencies cannot be null!");
     for (const HookDependency &dep : *hinfo->Dependencies)
         yamlDeps[dep.Path.GetString()] << dep.Hash;
 
@@ -396,6 +399,8 @@ static Result<> hook_Precompile(Hook &hook, const u32 field, const HookPrecompil
     hinfo.SearchPath = hook.SearchPath;
     hinfo.Source = hook.Source;
     hinfo.VertexOrOpaque = &hook.VertexOrOpaque;
+    TKit::TierArray<HookDependency> deps{};
+    hinfo.Dependencies = &deps;
 
     if (hook.Stage == HookStage_Fragment)
         hinfo.Transparent = &hook.Transparent;
@@ -461,15 +466,15 @@ HookShaders Hook_GetFromRenderState(const RenderPass rpass, const Geometry geo, 
     {
         const Hook *fhook = precompileIfNeeded(HookStage_Fragment, ffield);
 
-        TKIT_LOG_WARNING(
+        const bool varyingsMatch =
+            fhook && (fhook->Varyings.IsEmpty() ||
+                      (vhook && shaders.Vertex != Graph::NullHandle && sameVaryings(vhook->Varyings, fhook->Varyings)));
+        TKIT_LOG_WARNING_IF(
+            !varyingsMatch,
             "[ONYX][HOOK] {}D fragment hook {} reads varyings that no vertex hook writes for this draw: the "
             "vertex hook is missing, failed to compile, or declares different varyings. The default fragment "
             "shader is used instead",
             u8(D), ffield - 1);
-
-        const bool varyingsMatch =
-            fhook && (fhook->Varyings.IsEmpty() ||
-                      (vhook && shaders.Vertex != Graph::NullHandle && sameVaryings(vhook->Varyings, fhook->Varyings)));
         if (varyingsMatch)
         {
             shaders.Opaque = fhook->VertexOrOpaque[rpass][geo].Shader;

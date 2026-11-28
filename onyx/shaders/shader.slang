@@ -389,16 +389,17 @@ FragInput mainVS(
 #    endif
     const VertexHookOutput vhOutput = VertexHook(vhInput);
 #    ifdef ONYX_DIMENSION_2D
-    const f32v4 wpos = f32v4(vhOutput.WorldPosition, 0.0, 1.0);
+    const f32v4 finalWpos = f32v4(vhOutput.WorldPosition, 0.0, 1.0);
 #    else
-    const f32v4 wpos = f32v4(vhOutput.WorldPosition, 1.0);
+    const f32v4 finalWpos = f32v4(vhOutput.WorldPosition, 1.0);
 #    endif
-    finput.Position = mul(wpos, g_PushData.ProjectionView);
+    finput.Position = mul(finalWpos, g_PushData.ProjectionView);
 #    ifdef ONYX_HOOK_VARYINGS
     finput.Varyings = vhOutput.Varyings;
 #    endif
 #else
-    finput.Position = mul(worldPos, g_PushData.ProjectionView);
+    const f32v4 finalWpos = worldPos;
+    finput.Position = mul(finalWpos, g_PushData.ProjectionView);
 #endif
 
 #ifdef ONYX_DIMENSION_2D
@@ -425,7 +426,7 @@ FragInput mainVS(
     finput.VertexColor = unpackUnorm4x8ToFloat(input.Color);
 #endif
 
-    finput.WorldPosition = ONYX_VEC(worldPos);
+    finput.WorldPosition = ONYX_VEC(finalWpos);
     finput.InstanceIndex = instanceIndex;
 
     return finput;
@@ -523,7 +524,7 @@ export f32v3 ComputeLighting(const HookMaterial material, const HookVec worldPos
 #    ifdef ONYX_PASS_SHADED
     const ResourceTable resources = createResourceTable();
 #        ifdef ONYX_DIMENSION_2D
-    (void)material;
+    // (void)material;
     return ComputeLightColor(g_PushData.Light, worldPos, resources);
 #        else
     MaterialInfo3D info;
@@ -608,12 +609,12 @@ ONYX_DECLARE_FRAGMENT_SIGNATURE(computeFragment, FragOpaqueOutput)
 
 #    ifdef ONYX_ENABLE_HOOKS
     HookMaterial hmat;
-    hmat.Id = mtid;
+    hmat.Id = NullResource;
     hmat.FillColor = fill;
     hmat.Lighting = f32v3(1.0);
     hmat.Albedo = f32v4(1.0);
 #        ifdef ONYX_DIMENSION_3D
-    hmat.Normal = isFrontFacing ? input.Normal : -input.Normal;
+    hmat.Normal = f32v3(0.0);
     hmat.Emissive = f32v3(0.0);
     hmat.Metallic = 0.0;
     hmat.Roughness = 1.0;
@@ -638,6 +639,7 @@ ONYX_DECLARE_FRAGMENT_SIGNATURE(computeFragment, FragOpaqueOutput)
 #        endif
 
 #        ifdef ONYX_ENABLE_HOOKS
+    hmat.Id = mtid;
     hmat.Lighting = lighting;
 #            ifdef ONYX_DIMENSION_3D
     hmat.Albedo = minfo.Albedo;
@@ -663,6 +665,7 @@ ONYX_DECLARE_FRAGMENT_SIGNATURE(computeFragment, FragOpaqueOutput)
     fhInput.WorldPosition = input.WorldPosition;
     fhInput.TexCoord = input.TexCoord;
     fhInput.ScreenPosition = input.Position.xy;
+    fhInput.Coverage = alpha;
 #        ifdef ONYX_DIMENSION_3D
 #            ifdef ONYX_PASS_SHADED
     fhInput.TBN = tbn;

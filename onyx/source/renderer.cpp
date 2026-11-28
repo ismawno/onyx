@@ -1214,6 +1214,10 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
                 const TKit::TierPath p = dep.Data;
                 const auto res0 = TKit::ReadFile(p);
                 const auto res1 = TKit::Absolute(p);
+                TKIT_LOG_ERROR_IF(!res0, "[ONYX][RENDERER] Failed to read dependency file at {} with error: {}", p,
+                                  TKit::ToString(res0.GetError()));
+                TKIT_LOG_ERROR_IF(!res1, "[ONYX][RENDERER] Failed to get absolute dependency file at {} with error: {}",
+                                  p, TKit::ToString(res1.GetError()));
                 if (res0 && res1)
                 {
                     const usz hash = TKit::Hash(*res0);

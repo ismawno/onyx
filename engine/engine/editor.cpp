@@ -421,6 +421,7 @@ static ProjectLauncherResult runProjectLauncher()
     return res;
 }
 
+// TODO(Isma): To make outlines dont draw on top of an already outlined object, tweak the stencil values
 // TODO(Isma): Async shader compilation
 // TODO(Isma): Implement materials in shaders
 // TODO(Isma): Implement forward rendering+

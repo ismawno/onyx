@@ -39,10 +39,12 @@ if(ONYX_INCLUDE_DEFAULT_FONT)
   add_executable(onyx-control-center control_center.cpp)
   tkit_default_configure(onyx-control-center)
   target_link_libraries(onyx-control-center PRIVATE onyx)
-  # the Shaders panel's file dialog opens on the sample hooks
+  # the Shaders panel's file dialog opens on the sample hooks, and compiled
+  # hooks are cached in the build tree
   target_compile_definitions(
     onyx-control-center
-    PRIVATE ONYX_DEMO_SHADER_HOOKS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/shader_hooks")
+    PRIVATE ONYX_DEMO_SHADER_HOOKS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/shader_hooks"
+            ONYX_DEMO_HOOK_CACHE_PATH="${CMAKE_CURRENT_BINARY_DIR}/hook-cache")
 
   # the control center runs the automated tests through the onyx-tests
   # executable, when it is built

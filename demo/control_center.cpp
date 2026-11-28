@@ -159,6 +159,12 @@ constexpr const char *VerdictFile = "onyx-control-center-verdicts.txt";
 constexpr const char *HookOutputName = "Mask";
 constexpr Graph::Format HookOutputFormat = Graph::Format_R8G8B8A8_UNORM;
 constexpr u32 MaxHookVaryings = 8;
+// where compiled hooks are cached: the build tree when CMake says where it is, the working directory otherwise
+#    ifdef ONYX_DEMO_HOOK_CACHE_PATH
+constexpr const char *HookCachePath = ONYX_DEMO_HOOK_CACHE_PATH;
+#    else
+constexpr const char *HookCachePath = "onyx-hook-cache";
+#    endif
 #    ifdef ONYX_ENABLE_NFD
 // where the file dialog opens: the sample hooks, when CMake says where they are
 #        ifdef ONYX_DEMO_SHADER_HOOKS_PATH
@@ -973,12 +979,36 @@ struct TestRunner
 };
 
 // the Shaders panel: default shader reloads, hooks loaded from files and the hook output readback
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+// what the next reload recompiles: every combination of the checked dimensions, passes and geometries, plus the checked
+// post process passes. Onyx takes any set of variants; the panel builds them from rows of check boxes
+struct ReloadSelection
+{
+    TKit::FixedArray<bool, Onyx::D_Count> Dimensions{};
+    TKit::FixedArray<bool, Onyx::RenderPass_Count> RenderPasses{};
+    TKit::FixedArray<bool, Onyx::Geometry_Count> Geometries{};
+    TKit::FixedArray<bool, Onyx::StandalonePass_Count> Standalone{};
+
+    static ReloadSelection Full()
+    {
+        ReloadSelection sel{};
+        const auto check = [](auto &toggles) {
+            for (bool &on : toggles)
+                on = true;
+        };
+        check(sel.Dimensions);
+        check(sel.RenderPasses);
+        check(sel.Geometries);
+        check(sel.Standalone);
+        return sel;
+    }
+};
+#endif
+
 struct ShaderReloadState
 {
 #ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
-    // what the next reload recompiles: every combination of the checked dimensions, passes and geometries, plus the
-    // checked post process passes
-    Onyx::ShaderCompileOptions Selection = Onyx::ShaderCompileOptions::Full();
+    ReloadSelection Selection = ReloadSelection::Full();
 #endif
     String Error{};
     Line Last{}; // what the last successful reload covered
@@ -1062,6 +1092,8 @@ struct ShaderState
     ShaderReloadState Reload{};
 #ifdef ONYX_ENABLE_HOOKS
     HookGlobals Globals{};
+    // compiled hooks are written to HookCachePath and read back on the next load of the same hook
+    bool CacheHooks = true;
     TKit::FixedArray<HookSlot, HookSlot_Count> Slots{}; // named by setupCategories()
     ReadbackState Readback{};
 #endif
@@ -4971,18 +5003,35 @@ constexpr const char *GeometryNames[Onyx::Geometry_Count] = {"Circle", "Static",
 constexpr const char *StandaloneNames[Onyx::StandalonePass_Count] = {"Ray march", "Blend", "Outline", "FXAA",
                                                                      "Compositor"};
 
-template <u32 Count> static u32 countToggles(const TKit::FixedArray<bool, Count> &toggles)
+// every combination of the checked dimensions, passes and geometries
+static Onyx::ShaderCompileOptions toCompileOptions(const ReloadSelection &sel)
+{
+    Onyx::ShaderCompileOptions opts{};
+    for (u32 dim = 0; dim < Onyx::D_Count; ++dim)
+        for (u32 rpass = 0; rpass < Onyx::RenderPass_Count; ++rpass)
+            for (u32 geo = 0; geo < Onyx::Geometry_Count; ++geo)
+                opts.Variants[dim][rpass][geo] = sel.Dimensions[dim] && sel.RenderPasses[rpass] && sel.Geometries[geo];
+    for (u32 pass = 0; pass < Onyx::StandalonePass_Count; ++pass)
+        opts.Standalone[pass] = sel.Standalone[pass];
+    return opts;
+}
+
+static u32 geometryVariants(const Onyx::ShaderCompileOptions &opts)
 {
     u32 count = 0;
-    for (const bool on : toggles)
-        count += on;
+    for (u32 dim = 0; dim < Onyx::D_Count; ++dim)
+        for (u32 rpass = 0; rpass < Onyx::RenderPass_Count; ++rpass)
+            for (u32 geo = 0; geo < Onyx::Geometry_Count; ++geo)
+                count += opts.Variants[dim][rpass][geo];
     return count;
 }
 
-// geometry shaders are compiled for every combination of the toggled dimensions, passes and geometries
-static u32 geometryVariants(const Onyx::ShaderCompileOptions &opts)
+static u32 standalonePasses(const Onyx::ShaderCompileOptions &opts)
 {
-    return countToggles(opts.Dimensions) * countToggles(opts.RenderPasses) * countToggles(opts.Geometries);
+    u32 count = 0;
+    for (u32 pass = 0; pass < Onyx::StandalonePass_Count; ++pass)
+        count += opts.Standalone[pass];
+    return count;
 }
 
 static void reloadDefaultShaders(App &app, const Onyx::ShaderCompileOptions &opts)
@@ -4996,7 +5045,7 @@ static void reloadDefaultShaders(App &app, const Onyx::ShaderCompileOptions &opt
     }
     rl.Error.Clear();
     rl.Last = formatLine("{} geometry variants and {} post process passes", geometryVariants(opts),
-                         countToggles(opts.Standalone));
+                         standalonePasses(opts));
     rl.ReloadedAt = app.Time;
     ++rl.Reloads;
 }
@@ -5019,22 +5068,23 @@ static void reloadPanel(App &app)
 {
     Onyx::Overlay *ui = app.Ui;
     ShaderReloadState &rl = app.Shaders.Reload;
-    Onyx::ShaderCompileOptions &sel = rl.Selection;
+    ReloadSelection &sel = rl.Selection;
 
     toggleRow(ui, "Dimensions ", sel.Dimensions, DimensionNames);
     toggleRow(ui, "Passes ", sel.RenderPasses, RenderPassNames);
     toggleRow(ui, "Geometries ", sel.Geometries, GeometryNames);
     toggleRow(ui, "Post process ", sel.Standalone, StandaloneNames);
 
-    const u32 variants = geometryVariants(sel);
-    const u32 standalone = countToggles(sel.Standalone);
+    const Onyx::ShaderCompileOptions opts = toCompileOptions(sel);
+    const u32 variants = geometryVariants(opts);
+    const u32 standalone = standalonePasses(opts);
     text(ui, Theme::Dim,
          formatLine("Selected: {} geometry variants, {} post process passes", variants, standalone).View());
 
     ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
     ui->BeginDisabled(variants + standalone == 0);
     if (ui->Button("Reload selected"))
-        reloadDefaultShaders(app, sel);
+        reloadDefaultShaders(app, opts);
     ui->EndDisabled();
     tooltip(ui, Theme::Accent, "Recompiles only what is checked",
             "Every combination of the checked dimensions, passes and geometries, plus the checked post process "
@@ -5045,9 +5095,9 @@ static void reloadPanel(App &app)
     tooltip(ui, Theme::Accent, "Recompiles every default shader",
             formatLine("Every geometry and post process shader, from {}.", ONYX_SHADERS_PATH).View());
     if (ui->Button("Check all##checkall", Onyx::OverlayButtonFlag_Small))
-        sel = Onyx::ShaderCompileOptions::Full();
+        sel = ReloadSelection::Full();
     if (ui->Button("Uncheck all##uncheckall", Onyx::OverlayButtonFlag_Small))
-        sel = Onyx::ShaderCompileOptions{};
+        sel = ReloadSelection{};
     ui->PopPanel();
 
     if (!rl.Error.IsEmpty())
@@ -5120,8 +5170,11 @@ static void loadHook(App &app, HookSlot &slot)
 
     // imports in the hook resolve from its own folder
     const Path folder = slot.File.GetParentPath();
+    // an empty path turns the cache off. Onyx creates the directory on the first write
     const Onyx::HookSpecs specs{.Varyings = TKit::Span<const Onyx::HookVarying>(varyings),
-                                .SearchPath = TKit::StringView{folder.GetString()}};
+                                .SearchPath = TKit::StringView{folder.GetString()},
+                                .CacheDirectory = app.Shaders.CacheHooks ? TKit::TierPath{HookCachePath}
+                                                                         : TKit::TierPath{}};
 
     const auto load = [&]<Onyx::Dimension D>() -> Onyx::Result<> {
         if (slot.Handle != Onyx::NullHandle)
@@ -5418,6 +5471,31 @@ static void updateHooks(App &app)
 }
 #endif
 
+#ifdef ONYX_ENABLE_HOOKS
+static void hookCachePanel(App &app)
+{
+    Onyx::Overlay *ui = app.Ui;
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->CheckBox("Cache compiled hooks##cache", &app.Shaders.CacheHooks);
+    tooltip(ui, Theme::Accent, "Saves every compiled variant and reuses it",
+            formatLine("Applies to hooks loaded from now on. Compiled SPIR-V goes to {}, one folder per hook, source "
+                       "and varyings. A later load of the same hook reads it back instead of compiling, as long as "
+                       "the hook, the files it imports and the default shaders are unchanged.",
+                       HookCachePath)
+                .View());
+    if (ui->Button("Clear cache##clearcache", Onyx::OverlayButtonFlag_Small))
+    {
+        const auto removed = TKit::RemoveAll(TKit::TierPath{HookCachePath});
+        if (!removed)
+            TKIT_LOG_ERROR("[CONTROL-CENTER] Failed to clear the hook cache at {}: {}", HookCachePath,
+                           TKit::ToString(removed.GetError()));
+    }
+    tooltip(ui, Theme::Accent, "Deletes every cached hook",
+            "Hooks already compiled stay compiled. The next load of a hook compiles it again, and caches it again.");
+    ui->PopPanel();
+}
+#endif
+
 static void panelShaders(App &app)
 {
     Onyx::Overlay *ui = app.Ui;
@@ -5452,6 +5530,7 @@ static void panelShaders(App &app)
                     HookOutputName)
              .View(),
          Onyx::TextMode_Wrapped);
+    hookCachePanel(app);
     auto &slots = app.Shaders.Slots;
     for (HookSlot &slot : slots)
     {
@@ -6321,6 +6400,17 @@ static void setupCategories(App &app)
         .More = "Onyx puts an import in front of the hook's source and restores the line numbers after it, so a line "
                 "in the message is a line in the file.",
         .Priority = 100,
+        .Pane = Pane_None,
+        .Needs = Requires_Nothing});
+    shaders.Visuals.Append(VisualCheck{
+        .Name = "The cache skips recompiling a hook",
+        .Do = "With Cache compiled hooks checked, load shader_hooks/toon.frag as the 3D fragment hook and precompile "
+              "it: it takes seconds. Press Reload, which drops its compiled variants, and precompile again: it takes "
+              "a few milliseconds, read back from the cache.",
+        .More = "The cache keeps one folder per hook, source and varyings, with a SPIR-V file per variant and a "
+                "manifest of the files the compile read. Edit the hook, or a default shader, and the next precompile "
+                "compiles again.",
+        .Priority = 102,
         .Pane = Pane_None,
         .Needs = Requires_Nothing});
     shaders.Visuals.Append(VisualCheck{
