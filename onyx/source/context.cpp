@@ -511,6 +511,7 @@ struct CharLine
     u32 Start = 0;
     u32 End = 0;
     f32 Width = 0.f;
+    f32 InkLeft = 0.f;
 };
 
 template <Dimension D>
@@ -551,21 +552,21 @@ void IRenderContext<D>::addGlyphData(TKit::StringView text, const f32m<D> &trans
     lines.Reserve(size);
 
     CharLine line{};
-    finfo.WalkText(text, [&](const u32, const GlyphData *, const CodePoint code, const f32 width) {
-        if (code == '\n')
+    finfo.WalkText(text, [&](const WalkInfo &info) {
+        if (info.EndOfLine)
         {
+            line.InkLeft = info.LeftSide();
+            line.Width = info.RightSide() - line.InkLeft;
             lines.Append(line);
+
             line.Start = line.End;
             line.Width = 0.f;
-            return true;
+            return;
         }
-        const Resource glyph = Font_GetGlyph(font, code);
-        chars.Append(glyph, width);
+        const Resource glyph = Font_GetGlyph(font, info.Code);
+        chars.Append(glyph, info.Advance);
 
         ++line.End;
-        line.Width += width;
-
-        return true;
     });
 
     if (line.Start < line.End)
@@ -603,7 +604,7 @@ void IRenderContext<D>::addGlyphData(TKit::StringView text, const f32m<D> &trans
     pgroup.Registry.RegisterId(pid);
     for (const CharLine &ln : lines)
     {
-        pos[0] = -xfactor * ln.Width;
+        pos[0] = -xfactor * ln.Width - ln.InkLeft;
         for (u32 i = ln.Start; i < ln.End; ++i)
         {
             updateTransform();

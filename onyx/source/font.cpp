@@ -104,10 +104,11 @@ ONYX_NO_DISCARD static Result<FontData> font_Load(msdfgen::FontHandle *font, con
     {
         f64 pl, pb, pr, pt;
         glyph.getQuadPlaneBounds(pl, pb, pr, pt);
-        if (pr == pl) // blank glyphs like space have no ink
-            continue;
-        top = Math::Max(top, f32(pt));
-        bottom = Math::Min(bottom, f32(pb));
+        if (pr > pl) // blank glyphs like space have no ink
+        {
+            top = Math::Max(top, f32(pt));
+            bottom = Math::Min(bottom, f32(pb));
+        }
     }
 
     data.AtlasData = idata;
@@ -127,20 +128,30 @@ ONYX_NO_DISCARD static Result<FontData> font_Load(msdfgen::FontHandle *font, con
 
         f64 pl, pb, pr, pt;
         glyph.getQuadPlaneBounds(pl, pb, pr, pt);
-        const f32v2 quadMin{f32(pl), f32(pb) + yoffset};
-        const f32v2 quadMax{f32(pr), f32(pt) + yoffset};
+        if (pr > pl && pt > pb)
+        {
+            gdata.Min = {f32(pl), f32(pb) + yoffset};
+            gdata.Max = {f32(pr), f32(pt) + yoffset};
+        }
 
         f64 al, ab, ar, at;
         glyph.getQuadAtlasBounds(al, ab, ar, at);
-        const f32v2 texCoordMin{f32(al), idata.Height - f32(ab)};
-        const f32v2 texCoordMax{f32(ar), idata.Height - f32(at)};
+        if (ar > al && at > ab)
+        {
+            const f32v2 texCoordMin{f32(al), idata.Height - f32(ab)};
+            const f32v2 texCoordMax{f32(ar), idata.Height - f32(at)};
+            const f32v2 atlasSize{f32(idata.Width), f32(idata.Height)};
+            gdata.MinTexCoord = texCoordMin / atlasSize;
+            gdata.MaxTexCoord = texCoordMax / atlasSize;
+        }
 
-        gdata.Min = quadMin;
-        gdata.Max = quadMax;
-
-        const f32v2 atlasSize{f32(idata.Width), f32(idata.Height)};
-        gdata.MinTexCoord = texCoordMin / atlasSize;
-        gdata.MaxTexCoord = texCoordMax / atlasSize;
+        const auto &bounds = glyph.getShapeBounds();
+        if (bounds.r >= bounds.l && bounds.t >= bounds.b)
+        {
+            const f32 scale = f32(glyph.getGeometryScale());
+            gdata.MinInk = {f32(bounds.l) * scale, f32(bounds.b) * scale + yoffset};
+            gdata.MaxInk = {f32(bounds.r) * scale, f32(bounds.t) * scale + yoffset};
+        }
 
         info.GlyphMap[glyph.getCodepoint()] = info.Glyphs.GetSize();
         info.Glyphs.Append(gdata);
@@ -281,24 +292,15 @@ u32 EncodeUTF8(char *buf, const CodePoint code)
 
 f32v2 FontInfo::ComputeTextSize(const TKit::StringView text) const
 {
-    const f32 lheight = LineHeight;
-    u32 nlcount = 1;
-    f32 width = 0.f;
-    f32 lastWidth = 0.f;
-
-    WalkText(text, [&](const u32, const GlyphData *, const CodePoint code, const f32 w) {
-        if (code == '\n')
+    f32v2 size{0.f};
+    WalkText(text, [&](const WalkInfo &info) {
+        if (info.EndOfLine)
         {
-            ++nlcount;
-            lastWidth = Math::Max(width, lastWidth);
-            width = 0.f;
-            return true;
+            size[0] = Math::Max(size[0], info.ComputeWidth());
+            size[1] += LineHeight;
         }
-        width += w;
-        return true;
     });
-
-    return f32v2{Math::Max(width, lastWidth), nlcount * lheight};
+    return size;
 }
 
 f32 FontInfo::ComputeTextHeight(const TKit::StringView text) const
@@ -339,29 +341,31 @@ TKit::TierString FontInfo::WrapText(const TKit::StringView text, const f32 maxWi
 {
     TKit::TierString wrapped = text;
 
-    f32 size = 0.f;
-    f32 lastSize = 0.f;
+    f32 widthCheckPoint = 0.f;
+    f32 widthLastWrap = 0.f;
     u32 lastSpace = TKIT_U32_MAX;
 
-    WalkText(text, [&](const u32 i, const GlyphData *, const CodePoint code, const f32 width) {
-        if (code == '\n')
+    WalkText(text, [&](const WalkInfo &info) {
+        if (info.EndOfLine)
         {
-            size = 0.f;
-            return true;
+            widthLastWrap = 0.f;
+            widthCheckPoint = 0.f;
+            return;
         }
-        if (code == ' ')
+        const f32 width = info.ComputeWidth();
+        if (info.Code == ' ')
         {
-            lastSpace = i;
-            lastSize = size;
+            lastSpace = info.CodeIndex;
+            widthCheckPoint = width;
         }
-        size += width;
-        if (size > maxWidth && lastSpace != TKIT_U32_MAX)
+
+        const f32 widthUntilNow = width - widthLastWrap;
+        if (widthUntilNow > maxWidth && lastSpace != TKIT_U32_MAX)
         {
             wrapped[lastSpace] = '\n';
             lastSpace = TKIT_U32_MAX;
-            size -= lastSize;
+            widthLastWrap = widthCheckPoint;
         }
-        return true;
     });
 
     return wrapped;

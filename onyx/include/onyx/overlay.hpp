@@ -2612,10 +2612,18 @@ class Overlay
     void removeAllFloatWindows();
     void manageWindowPromotions();
 
-    template <typename F> void iterateReverseWindows(TKit::StaticArray32<OverlayWindow *> &windows, F func);
-    template <typename F> void iterateReverseActiveWindows(F func)
+    template <typename F> auto iterateReverseWindows(TKit::StaticArray32<OverlayWindow *> &windows, F func)
     {
-        iterateReverseWindows(m_ActiveWindows, func);
+        TKIT_EACH_LIKE_DECLARE(F, OverlayWindow *);
+        for (u32 i = windows.GetSize() - 1; i < windows.GetSize(); --i)
+        {
+            TKIT_EACH_LIKE_DECIDE(func(windows[i]));
+        }
+        TKIT_EACH_LIKE_END(true);
+    }
+    template <typename F> auto iterateReverseActiveWindows(F func)
+    {
+        return iterateReverseWindows(m_ActiveWindows, func);
     }
     NativeWindow *getMainNativeWindow()
     {
@@ -2674,7 +2682,7 @@ class Overlay
         return createDockHost(win, rootNode, false);
     }
 
-    template <typename F> void iterateDockTreeWithLayoutUpdate(const OverlayWindow *win, F func);
+    template <typename F> auto iterateDockTreeWithLayoutUpdate(const OverlayWindow *win, F func);
 
     bool canDockingHappen(const OverlayWindow *target) const;
 

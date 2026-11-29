@@ -484,7 +484,7 @@ enum WindowInternalFlagBit : OverlayWindowFlags
 
 template <typename T, typename F> static auto iterateDockTree(T *parent, F func)
 {
-    constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, T *>, bool>;
+    TKIT_EACH_LIKE_DECLARE(F, T *);
     TKit::StaticArray64<T *> nodes{};
 
     nodes.Append(parent);
@@ -501,16 +501,9 @@ template <typename T, typename F> static auto iterateDockTree(T *parent, F func)
             nodes.Append(c1);
             nodes.Append(c0);
         }
-        if constexpr (hasRet)
-        {
-            if (!func(node))
-                return false;
-        }
-        else
-            func(node);
+        TKIT_EACH_LIKE_DECIDE(func(node));
     }
-    if constexpr (hasRet)
-        return true;
+    TKIT_EACH_LIKE_END(true);
 }
 
 #ifdef TKIT_ENABLE_ENSURE
@@ -2900,19 +2893,6 @@ void Overlay::manageWindowPromotions()
     }
 }
 
-template <typename F> void Overlay::iterateReverseWindows(TKit::StaticArray32<OverlayWindow *> &windows, F func)
-{
-    constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, OverlayWindow *>, bool>;
-    for (u32 i = windows.GetSize() - 1; i < windows.GetSize(); --i)
-        if constexpr (hasRet)
-        {
-            if (!func(windows[i]))
-                return;
-        }
-        else
-            func(windows[i]);
-}
-
 /////////////////////////////////////////////
 /// END WINDOWS/MENUS
 /////////////////////////////////////////////
@@ -3217,9 +3197,9 @@ OverlayWindow *Overlay::createDockHost(const OverlayWindow *win, DockNode *rootN
 }
 
 // this is the only function allowed to write ReadOnlyPosition and ReadOnlySize
-template <typename F> void Overlay::iterateDockTreeWithLayoutUpdate(const OverlayWindow *win, F func)
+template <typename F> auto Overlay::iterateDockTreeWithLayoutUpdate(const OverlayWindow *win, F func)
 {
-    constexpr bool hasRet = std::is_same_v<std::invoke_result_t<F, DockNode *>, bool>;
+    TKIT_EACH_LIKE_DECLARE(F, DockNode *);
 
     const bool ownsNative = win->Flags & WindowInternalFlag_OwnsNative;
     const f32v2 wpos = ownsNative ? win->Native->GetWorldTopLeft() : win->ToWorld(win->ScreenPos);
@@ -3282,14 +3262,9 @@ template <typename F> void Overlay::iterateDockTreeWithLayoutUpdate(const Overla
             nodes.Append(c0);
         }
 
-        if constexpr (hasRet)
-        {
-            if (!func(node))
-                return;
-        }
-        else
-            func(node);
+        TKIT_EACH_LIKE_DECIDE(func(node));
     }
+    TKIT_EACH_LIKE_END(true);
 }
 
 bool Overlay::canDockingHappen(const OverlayWindow *target) const
@@ -5544,22 +5519,24 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         midAdvances.Reserve(advCap);
 
         f32 textWidth;
+        f32 textAdv;
         // advances may be regenerated when inserting, as they are needed to advance or lower scrolling
         const auto generateAdvances = [&] {
             textWidth = 0.f;
+            textAdv = 0.f;
+
             advances.Clear();
             midAdvances.Clear();
 
             advances.Append(0.f);
             midAdvances.Append(0.f);
-            finfo.WalkText(str, [&](const u32, const GlyphData *, const CodePoint, const f32 w) {
-                const f32 width = fs * w;
-                // widths.Append(width);
+            finfo.WalkText(str, [&](const WalkInfo &info) {
+                const f32 adv = fs * info.Advance;
+                const f32 width = fs * info.ComputeWidth();
 
-                midAdvances.Append(textWidth + 0.5f * width);
+                midAdvances.Append(textAdv + 0.5f * adv);
+                advances.Append(adv);
                 textWidth += width;
-                advances.Append(textWidth);
-                return true;
             });
         };
         generateAdvances();
@@ -5593,12 +5570,12 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             bool endReady = false;
             for (u32 i = 0; i < advCount; ++i)
             {
-                const f32 hw = midAdvances[i];
-                startReady = hw >= pixelStartPos;
+                const f32 hadv = midAdvances[i];
+                startReady = hadv >= pixelStartPos;
                 if (!startReady)
                     m_CursorStart = i;
 
-                endReady = hw >= pixelEndPos;
+                endReady = hadv >= pixelEndPos;
                 if (!endReady)
                     m_CursorEnd = i;
             }

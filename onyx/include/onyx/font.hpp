@@ -14,6 +14,8 @@ struct GlyphData
     f32v2 Max{0.f};
     f32v2 MinTexCoord{0.f};
     f32v2 MaxTexCoord{0.f};
+    f32v2 MinInk{0.f};
+    f32v2 MaxInk{0.f};
     f32 Advance = 0.f;
 };
 
@@ -136,6 +138,32 @@ struct CharSet
 CodePoint DecodeUTF8(const char *code, u32 *count = nullptr);
 u32 EncodeUTF8(char *buf, CodePoint code);
 
+struct WalkInfo
+{
+    const GlyphData *Glyph;
+    u32 CodeIndex;
+    u32 LineIndex;
+    CodePoint Code;
+    f32 Pen;
+    f32 Advance;
+    f32 InkLeft;
+    f32 InkRight;
+    bool EndOfLine;
+
+    f32 LeftSide() const
+    {
+        return Math::Min(0.f, InkLeft);
+    }
+    f32 RightSide() const
+    {
+        return Math::Max(Pen + Advance, InkRight);
+    }
+    f32 ComputeWidth() const
+    {
+        return RightSide() - LeftSide();
+    }
+};
+
 struct FontInfo
 {
     TKit::TierArray<GlyphData> Glyphs{};
@@ -147,23 +175,38 @@ struct FontInfo
     f32 LineHeight = 0.f;
     f32 UnitRange = 0.f;
 
-    template <typename F> void WalkText(const TKit::StringView text, F func) const
+    template <typename F> auto WalkText(const TKit::StringView text, F func) const
     {
+        TKIT_EACH_LIKE_DECLARE(F, WalkInfo);
+
         if (text.IsEmpty())
-            return;
+        {
+            TKIT_EACH_LIKE_DECIDE(func(WalkInfo{nullptr, TKIT_U32_MAX, 0, TKIT_U32_MAX, 0.f, 0.f, 0.f, 0.f, true}));
+            TKIT_EACH_LIKE_END(true);
+        }
 
         u32 bcount;
         CodePoint code = DecodeUTF8(&text[0], &bcount);
+
+        u32 lindex = 0;
+
+        f32 inkLeft = 0.f;
+        f32 inkRight = 0.f;
+        f32 pen = 0.f;
+
         for (u32 i = 0; i < text.GetSize();)
         {
             const u32 nextIdx = i + bcount;
             const CodePoint nextCode = nextIdx < text.GetSize() ? DecodeUTF8(&text[nextIdx], &bcount) : TKIT_U32_MAX;
             if (code == '\n')
             {
-                if (!func(i, nullptr, code, 0.f))
-                    return;
+                TKIT_EACH_LIKE_DECIDE(func(WalkInfo{nullptr, i, lindex++, code, pen, 0.f, inkLeft, inkRight, true}));
+
                 i = nextIdx;
                 code = nextCode;
+                pen = 0.f;
+                inkLeft = 0.f;
+                inkRight = 0.f;
                 continue;
             }
 
@@ -178,12 +221,18 @@ struct FontInfo
             }
 
             const f32 adv = gdata->Advance + GetKerning(code, nextCode);
-            if (!func(i, gdata, code, adv))
-                return;
+            inkLeft = Math::Min(inkLeft, pen + gdata->MinInk[0]);
+            inkRight = Math::Max(inkRight, pen + gdata->MaxInk[0]);
+            TKIT_EACH_LIKE_DECIDE(func(WalkInfo{gdata, i, lindex, code, pen, adv, inkLeft, inkRight, false}));
+            pen += adv;
 
             i = nextIdx;
             code = nextCode;
         }
+
+        TKIT_EACH_LIKE_DECIDE(
+            func(WalkInfo{nullptr, TKIT_U32_MAX, lindex, TKIT_U32_MAX, pen, 0.f, inkLeft, inkRight, true}));
+        TKIT_EACH_LIKE_END(true);
     }
 
     f32 GetKerning(const CodePoint code0, const CodePoint code1) const
@@ -203,15 +252,15 @@ struct FontInfo
     }
 
     f32v2 ComputeTextSize(TKit::StringView text) const;
-    f32 ComputeTextWidth(TKit::StringView text) const
+    f32 ComputeTextWidth(const TKit::StringView text) const
     {
         return ComputeTextSize(text)[0];
     }
+    f32 ComputeTextHeight(TKit::StringView text) const;
     f32 GetLineFactor() const
     {
         return LineHeight / (Ascender - Descender);
     }
-    f32 ComputeTextHeight(TKit::StringView text) const;
 
     f32 ComputeTextMinimumWidth(TKit::StringView text) const;
     TKit::TierString WrapText(TKit::StringView text, f32 maxWidth) const;
