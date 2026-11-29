@@ -2122,9 +2122,12 @@ template <Dimension D> static ResourceGroup<D> *findAvailableResourceGroup()
             pending = &group;
 
     TKIT_ASSERT(pending, "[ONYX][RENDERER] Failed to find an available resource group");
-    TKIT_BEGIN_INFO_CLOCK();
+    TKIT_BEGIN_WARNING_CLOCK();
     Graph::Queue_WaitForTracker(pending->Tracker);
-    TKIT_END_INFO_CLOCK(Milliseconds, "[ONYX][RENDERER] Waited {:.2f} ms for a new resource group");
+    TKIT_END_WARNING_CLOCK(Milliseconds,
+                           "[ONYX][RENDERER] Waited {:.2f} ms for a new resource group. If you see this message often, "
+                           "consider increasing .Specs{}.ResourceGroupCount. Right now it is set to {}",
+                           u8(D), GetSpecs().GetSpecific<D>().ResourceGroupCount);
     reset(*pending);
     return pending;
 }

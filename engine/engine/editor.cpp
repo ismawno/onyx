@@ -423,26 +423,17 @@ static ProjectLauncherResult runProjectLauncher()
 
 // TODO(Isma): To make outlines dont draw on top of an already outlined object, tweak the stencil values
 // TODO(Isma): Async shader compilation
-// TODO(Isma): Implement materials in shaders
 // TODO(Isma): Implement forward rendering+
 // TODO(Isma): Fix ENGINE_BUGS.md
-// TODO(Isma): Remember add is resource valid for shader hooks
-// TODO(Isma): Add tests for hooks? if enabled
-// TODO(Isma): onyx must be able to look up where shader path is
-// TODO(Isma): At runtime, choose the number of outputs of hooks, and maybe even inputs? Pass info as well from vertex
-// to fragment hooks
+// TODO(Isma): Ability to destroy hooks
+// TODO(Isma): onyx must be able to look up where shader path is, to compile all variants
 // TODO(Isma): Implement input text multiline
-// TODO(Isma): Context per-instance, transfer() and bind?
 // TODO(Isma): The editor can have a scene that is the control center
 // TODO(Isma): Add shader hooks to editor and allow reloading default shaders
 // TODO(Isma): Create some pipelines up front by setting the render state desired
 // TODO(Isma): Drag & drop tests?
-// TODO(Isma): Use tkit defer for audio to return errors instead of ensuring!!!
 // TODO(Isma): Implement my own argparse. Use it in tests
 // TODO(Isma): Rename overlay to ui?
-// TODO(Isma): the WaitFor blabla, warning and tell the user what to do
-// TODO(Isma): Remove [EDITOR] blabla from error msgs
-// TODO(Isma): For sliders and drags, input numeric does not work
 // TODO(Isma): Resolution change does nothing
 // TODO(Isma): Add a way to edit project settings (window promotions for instance)
 // TODO(Isma): Add a way to open/create new projects from editor (use same popup)
