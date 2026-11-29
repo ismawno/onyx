@@ -5519,11 +5519,10 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         midAdvances.Reserve(advCap);
 
         f32 textWidth;
-        f32 textAdv;
         // advances may be regenerated when inserting, as they are needed to advance or lower scrolling
         const auto generateAdvances = [&] {
+            f32 textAdv = 0.f;
             textWidth = 0.f;
-            textAdv = 0.f;
 
             advances.Clear();
             midAdvances.Clear();
@@ -5531,12 +5530,16 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             advances.Append(0.f);
             midAdvances.Append(0.f);
             finfo.WalkText(str, [&](const WalkInfo &info) {
-                const f32 adv = fs * info.Advance;
-                const f32 width = fs * info.ComputeWidth();
+                if (info.EndOfLine)
+                    textWidth = fs * info.ComputeWidth();
+                else
+                {
+                    const f32 adv = fs * info.Advance;
 
-                midAdvances.Append(textAdv + 0.5f * adv);
-                advances.Append(adv);
-                textWidth += width;
+                    midAdvances.Append(textAdv + 0.5f * adv);
+                    textAdv += adv;
+                    advances.Append(textAdv);
+                }
             });
         };
         generateAdvances();
