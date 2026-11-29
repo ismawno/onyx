@@ -286,7 +286,7 @@ f32v2 FontInfo::ComputeTextSize(const TKit::StringView text) const
     f32 width = 0.f;
     f32 lastWidth = 0.f;
 
-    WalkText(text, [&](const u32, const CodePoint code, const f32 w) {
+    WalkText(text, [&](const u32, const GlyphData *, const CodePoint code, const f32 w) {
         if (code == '\n')
         {
             ++nlcount;
@@ -343,7 +343,7 @@ TKit::TierString FontInfo::WrapText(const TKit::StringView text, const f32 maxWi
     f32 lastSize = 0.f;
     u32 lastSpace = TKIT_U32_MAX;
 
-    WalkText(text, [&](const u32 i, const CodePoint code, const f32 width) {
+    WalkText(text, [&](const u32 i, const GlyphData *, const CodePoint code, const f32 width) {
         if (code == '\n')
         {
             size = 0.f;

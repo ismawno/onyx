@@ -551,43 +551,23 @@ void IRenderContext<D>::addGlyphData(TKit::StringView text, const f32m<D> &trans
     lines.Reserve(size);
 
     CharLine line{};
-    u32 lastCode = TKIT_U32_MAX;
-    for (u32 i = 0; i < size;)
-    {
-        u32 byteCount;
-        const CodePoint code = DecodeUTF8(&text[i], &byteCount);
+    finfo.WalkText(text, [&](const u32, const GlyphData *, const CodePoint code, const f32 width) {
         if (code == '\n')
         {
             lines.Append(line);
             line.Start = line.End;
             line.Width = 0.f;
-            i += byteCount;
-            continue;
+            return true;
         }
-
         const Resource glyph = Font_GetGlyph(font, code);
-        if (glyph == NullHandle)
-        {
-            TKIT_LOG_ERROR("[ONYX][CONTEXT] The code U+{:04X} ({}) was not found as an available code point", code,
-                           TKit::StringView{&text[i], byteCount});
-            i += byteCount;
-            continue;
-        }
-
-        const GlyphData &gdata = Glyph_GetData(glyph);
-        f32 advance = 0.f;
-        if (line.Start < line.End)
-            advance = finfo.GetKerning(lastCode, code);
-
-        advance += gdata.Advance + params.Kerning;
-        chars.Append(glyph, advance);
+        chars.Append(glyph, width);
 
         ++line.End;
-        line.Width += advance;
+        line.Width += width;
 
-        i += byteCount;
-        lastCode = code;
-    }
+        return true;
+    });
+
     if (line.Start < line.End)
         lines.Append(line);
     if (lines.IsEmpty())

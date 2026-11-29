@@ -149,32 +149,40 @@ struct FontInfo
 
     template <typename F> void WalkText(const TKit::StringView text, F func) const
     {
-        u32 lastCode = TKIT_U32_MAX;
+        if (text.IsEmpty())
+            return;
+
+        u32 bcount;
+        CodePoint code = DecodeUTF8(&text[0], &bcount);
         for (u32 i = 0; i < text.GetSize();)
         {
-            u32 byteCount;
-            const CodePoint code = DecodeUTF8(&text[i], &byteCount);
+            const u32 nextIdx = i + bcount;
+            const CodePoint nextCode = nextIdx < text.GetSize() ? DecodeUTF8(&text[nextIdx], &bcount) : TKIT_U32_MAX;
             if (code == '\n')
             {
-                if (!func(i, code, 0.f))
+                if (!func(i, nullptr, code, 0.f))
                     return;
-                i += byteCount;
+                i = nextIdx;
+                code = nextCode;
                 continue;
             }
+
             const GlyphData *gdata = GetGlyphData(code);
             if (!gdata)
             {
                 TKIT_LOG_ERROR("[ONYX][FONT] The code U+{:04X} ({}) was not found as an available code point", code,
-                               TKit::StringView{&text[i], byteCount});
-                i += byteCount;
+                               TKit::StringView{&text[i], nextIdx - i});
+                i = nextIdx;
+                code = nextCode;
                 continue;
             }
-            const f32 width = gdata->Advance + GetKerning(lastCode, code);
-            if (!func(i, code, width))
+
+            const f32 adv = gdata->Advance + GetKerning(code, nextCode);
+            if (!func(i, gdata, code, adv))
                 return;
 
-            i += byteCount;
-            lastCode = code;
+            i = nextIdx;
+            code = nextCode;
         }
     }
 

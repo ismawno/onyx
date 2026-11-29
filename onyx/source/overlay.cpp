@@ -5552,7 +5552,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
 
             advances.Append(0.f);
             midAdvances.Append(0.f);
-            finfo.WalkText(str, [&](const u32, const CodePoint, const f32 w) {
+            finfo.WalkText(str, [&](const u32, const GlyphData *, const CodePoint, const f32 w) {
                 const f32 width = fs * w;
                 // widths.Append(width);
 
