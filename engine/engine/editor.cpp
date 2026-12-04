@@ -421,10 +421,10 @@ static ProjectLauncherResult runProjectLauncher()
     return res;
 }
 
+// TODO(Isma): MSAA we should support editing this at runtime
+// TODO(Isma): Automate component display with reflection?
 // TODO(Isma): To make outlines dont draw on top of an already outlined object, tweak the stencil values
-// TODO(Isma): Async shader compilation
 // TODO(Isma): Implement forward rendering+
-// TODO(Isma): Fix ENGINE_BUGS.md
 // TODO(Isma): Ability to destroy hooks
 // TODO(Isma): onyx must be able to look up where shader path is, to compile all variants
 // TODO(Isma): Implement input text multiline

@@ -1258,6 +1258,7 @@ enum OverlayInputFlagBit : OverlayInputFlags
     OverlayInputFlag_StepButtons = 1U << 8,
     OverlayInputFlag_NoUndoRedo = 1U << 9,
     OverlayInputFlag_CursorBlink = 1U << 10,
+    OverlayInputFlag_MultiLine = 1U << 11,
 };
 
 // flex sizing is fit and grow at once: it takes the free space, but its content also counts towards the size of a fit
@@ -3077,12 +3078,30 @@ class Overlay
             m_WidgetStates[id] |= bit;
     }
 
-    TKit::TierString m_InputWidgetBuffer{};
-    u32 m_CursorStart = 0;
-    u32 m_CursorEnd = 0;
-    f32 m_InputTextScroll = 0.f;
-    TKit::Clock m_CursorBlinkClock{};
-    bool m_CursorVisible = true;
+    struct CursorState
+    {
+        u32v2 Start{0};
+        u32v2 End{0};
+    };
+
+    struct TextInputState
+    {
+        TKit::TierString Text;
+        CursorState Cursor;
+    };
+
+    struct TextInputInfo
+    {
+        TKit::TierString InputWidgetBuffer{};
+        CursorState Cursor{};
+        TKit::TierArray<TextInputState> UndoStack{};
+        TKit::TierArray<TextInputState> RedoStack{};
+        TKit::Clock CursorBlinkClock{};
+        f32 InputTextScroll = 0.f;
+        bool CursorVisible = true;
+        bool CanGetDoubles = true;
+        bool CanGetTriples = true;
+    } m_TextInputInfo;
 
     LastItemData m_LastItem{};
     NextItemData m_NextItem{};
@@ -3096,16 +3115,6 @@ class Overlay
     Color m_PickerOriginal{};
 
     TKit::TierArray<LayoutId> m_TabBarStack{};
-
-    struct TextInputStateInfo
-    {
-        u32 CursorStart;
-        u32 CursorEnd;
-        TKit::TierString Text;
-    };
-
-    TKit::TierArray<TextInputStateInfo> m_UndoStack{};
-    TKit::TierArray<TextInputStateInfo> m_RedoStack{};
 
     /////////////////////////////////////////////
     /// END WIDGETS PRIVATE

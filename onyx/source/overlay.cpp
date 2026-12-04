@@ -5368,6 +5368,8 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
                            const InputConvertInfoFlags cflags)
 {
     TKIT_ASSERT(capacity != 0, "[ONYX][OVERLAY] Buffer capacity for text input cannot be zero");
+    TextInputInfo &m = m_TextInputInfo;
+
     Layout *ly = m_Active->GetActiveLayout();
     const u32 bufSize = u32(std::strlen(buf));
     TKIT_ASSERT(bufSize < capacity,
@@ -5397,6 +5399,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         col = OverlayColor_InputBackgroundHovered;
 
     ly->BeginPanel(iboxId, LyPnPar{.FillColor = m_Style[col],
+                                   .Direction = LayoutDirection_TopToBottom,
                                    .Alignment = CenterLeft,
                                    .Sizing = {grow(), fit()},
                                    .Shape = rect(m_Style[OverlayStyle_InputBoxRadius]),
@@ -5419,6 +5422,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
     if (pressed || hovered)
         m_Active->Flags |= WindowInternalFlag_InputHovered;
 
+    const bool multiline = flags & OverlayInputFlag_MultiLine;
     bool updated = false;
     if ((iflags & OverlayInteractionQueryFlag_Active) || mustConvert)
     {
@@ -5427,124 +5431,142 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         NativeWindow *nw = m_Active->GetNative();
         const bool ctrl = nw->Window->IsKeyPressed(Graph::Key_LeftControl);
 
-        TKit::TierString &str = m_InputWidgetBuffer;
+        TKit::TierString &str = m.InputWidgetBuffer;
+
         const bool overrideHighlight = cflags & InputConvertFlag_MustOverrideHighlight;
         const bool activated = (iflags & OverlayInteractionQueryFlag_Activated) || overrideHighlight;
-        const bool undoRedo = !(flags & OverlayInputFlag_NoUndoRedo);
-
         if (activated)
         {
-            str.Clear();
+            m = {};
             str.Insert(str.end(), buf, buf + bufSize);
-
-            m_UndoStack.Clear();
-            m_RedoStack.Clear();
-            m_InputTextScroll = 0.f;
-
-            m_CursorBlinkClock.Restart();
-            m_CursorVisible = true;
+            str.Replace("\r\n", "\n");
+            str.Replace('\r', '\n');
+            if (!multiline)
+                str.Replace('\n', ' ');
         }
 
-        if (undoRedo && ctrl && !m_UndoStack.IsEmpty() && nw->EventKeys[Graph::Key_Z])
+        const bool undoRedo = !(flags & OverlayInputFlag_NoUndoRedo);
+        if (undoRedo && ctrl && !m.UndoStack.IsEmpty() && nw->EventKeys[Graph::Key_Z])
         {
-            const TextInputStateInfo &info = m_UndoStack.GetBack();
-            m_RedoStack.Append(m_CursorStart, m_CursorEnd, str);
+            const TextInputState &state = m.UndoStack.GetBack();
+            m.RedoStack.Append(str, m.Cursor);
 
-            m_CursorStart = info.CursorStart;
-            m_CursorEnd = info.CursorEnd;
-            str = info.Text;
+            m.Cursor = state.Cursor;
+            str = state.Text;
 
-            m_UndoStack.Pop();
+            m.UndoStack.Pop();
             updated = true;
         }
-        if (undoRedo && ctrl && !m_RedoStack.IsEmpty() && nw->EventKeys[Graph::Key_Y])
+        if (undoRedo && ctrl && !m.RedoStack.IsEmpty() && nw->EventKeys[Graph::Key_Y])
         {
-            const TextInputStateInfo &info = m_RedoStack.GetBack();
-            m_UndoStack.Append(m_CursorStart, m_CursorEnd, str);
+            const TextInputState &state = m.RedoStack.GetBack();
+            m.UndoStack.Append(str, m.Cursor);
 
-            m_CursorStart = info.CursorStart;
-            m_CursorEnd = info.CursorEnd;
-            str = info.Text;
+            m.Cursor = state.Cursor;
+            str = state.Text;
 
-            m_RedoStack.Pop();
+            m.RedoStack.Pop();
             updated = true;
         }
+        struct Line
+        {
+            f32 Width;
+            u32 CharStart;
+            u32 CharCount;
+
+            TKit::TierArray<f32> Advances{};
+            TKit::TierArray<f32> MidAdvances{};
+        };
+
+        TKit::TierArray<Line> lines{};
+        TKit::StackArray<u32> byteOffsets{};
+        // + input because we may need to acommodate more characters
+        // + 1 because byteOffset[str.GetSize()] is legal: its the "end" offset
+        // + 1 pressing "Enter" in multiline adds a \n not initially reported by textInput
+        byteOffsets.Reserve(str.GetSize() + nw->TextInput.GetSize() + 1 + 1);
+        const auto generateLines = [&] {
+            lines.Clear();
+            byteOffsets.Clear();
+
+            Line current{};
+            current.Advances.Append(0.f);
+            current.MidAdvances.Append(0.f);
+
+            f32 cumAdv = 0.f;
+
+            u32 charStart = 0;
+            u32 lastEndOfLineCharIdx = TKIT_U32_MAX;
+            finfo.WalkText(str, [&](const WalkInfo &info) {
+                if (info.EndOfLine)
+                {
+                    Line &l = lines.Append(current);
+                    l.Width = fs * info.ComputeWidth();
+                    if (lastEndOfLineCharIdx != TKIT_U32_MAX && str[lastEndOfLineCharIdx] == '\n')
+                    {
+                        ++charStart;
+                        // --l.CharCount;
+                    }
+                    l.CharStart = charStart;
+                    charStart += l.CharCount;
+
+                    lastEndOfLineCharIdx = info.CodeIndex;
+                    cumAdv = 0.f;
+                    current = {};
+                    current.Advances.Append(0.f);
+                    current.MidAdvances.Append(0.f);
+                }
+                else
+                {
+                    const f32 adv = fs * info.Advance;
+                    ++current.CharCount;
+                    current.MidAdvances.Append(cumAdv + 0.5f * adv);
+                    cumAdv += adv;
+                    current.Advances.Append(cumAdv);
+                }
+                byteOffsets.Append(info.CodeIndex == TKIT_U32_MAX ? str.GetSize() : info.CodeIndex);
+            });
+        };
+        generateLines();
 
         const auto pushUndo = [&] {
             if (undoRedo)
             {
-                m_UndoStack.Append(m_CursorStart, m_CursorEnd, str);
-                m_RedoStack.Clear();
+                m.UndoStack.Append(str, m.Cursor);
+                m.RedoStack.Clear();
             }
         };
 
         const bool escapeEnds = flags & OverlayInputFlag_EscapeEndsEdit;
         const bool enterEnds = flags & OverlayInputFlag_EnterEndsEdit;
-        if ((escapeEnds && nw->EventKeys[Graph::Key_Escape]) || (enterEnds && nw->EventKeys[Graph::Key_Enter]))
+        const bool pressedEnter = nw->EventKeys[Graph::Key_Enter] || nw->EventKeys[Graph::Key_KPEnter];
+        if ((escapeEnds && nw->EventKeys[Graph::Key_Escape]) || (enterEnds && pressedEnter))
             m_ActiveId = NullLayoutId;
 
         const bool escapeClears = flags & OverlayInputFlag_EscapeClearsAll;
-        const u32 charCount = str.GetSize();
-        const u32 advCount = charCount + 1;
-
         if (escapeClears && nw->EventKeys[Graph::Key_Escape])
         {
             pushUndo();
             str.Clear();
             updated = true;
-            m_CursorStart = 0;
-            m_CursorEnd = 0;
+            m.Cursor = {};
+            generateLines();
         }
 
         if (nw->EventKeys[Graph::Key_Home])
         {
             pushUndo();
-            m_CursorStart = 0;
-            m_CursorEnd = 0;
+            m.Cursor.End[0] = 0;
+            m.Cursor.Start = m.Cursor.End;
         }
 
         if (nw->EventKeys[Graph::Key_End])
         {
             pushUndo();
-            m_CursorStart = charCount;
-            m_CursorEnd = charCount;
+            m.Cursor.End[0] = lines[m.Cursor.End[1]].CharCount;
+            m.Cursor.Start = m.Cursor.End;
         }
 
-        TKit::StackArray<f32> advances{};
-        // advances may be regenerated with more characters, up to the current text input
-        const u32 advCap = str.GetSize() + 1 + nw->TextInput.GetSize();
-        advances.Reserve(advCap);
-
-        TKit::StackArray<f32> midAdvances{};
-        midAdvances.Reserve(advCap);
-
-        f32 textWidth;
-        // advances may be regenerated when inserting, as they are needed to advance or lower scrolling
-        const auto generateAdvances = [&] {
-            f32 textAdv = 0.f;
-            textWidth = 0.f;
-
-            advances.Clear();
-            midAdvances.Clear();
-
-            advances.Append(0.f);
-            midAdvances.Append(0.f);
-            finfo.WalkText(str, [&](const WalkInfo &info) {
-                if (info.EndOfLine)
-                    textWidth = fs * info.ComputeWidth();
-                else
-                {
-                    const f32 adv = fs * info.Advance;
-
-                    midAdvances.Append(textAdv + 0.5f * adv);
-                    textAdv += adv;
-                    advances.Append(textAdv);
-                }
-            });
-        };
-        generateAdvances();
-
-        const f32 boxPos = box ? (box->Position[0] + m_Style[OverlayStyle_WidgetPadding]) : 0.f;
+        const f32v2 boxPos = box ? (box->Position + m_Style[OverlayStyle_WidgetPadding]) : f32v2{0.f};
         const bool clicked = iflags & OverlayInteractionQueryFlag_LeftClicked;
 
         const bool autoSelectAll = flags & OverlayInputFlag_AutoSelectAll;
@@ -5554,160 +5576,282 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         // const f32 textOffset =
         //     noHorScroll ? 0.f : Math::Min(0.f, boxSize - textWidth - m_Style[OverlayStyle_CursorWidth]);
 
-        if (pressed || clicked)
-        {
-            m_CursorVisible = true;
-            m_CursorBlinkClock.Restart();
-
-            const f32 onPress = nw->WorldMouseOnPress[0] - boxPos - m_InputTextScroll;
-            const f32 mpos = nw->WorldMouse[0] - boxPos - m_InputTextScroll;
-
-            const bool mustUseCurrent = !clicked && Math::Approximately(mpos, onPress, 1.f);
-            const f32 pixelStartPos = mustUseCurrent ? advances[m_CursorStart] : onPress;
-            const f32 pixelEndPos = mustUseCurrent ? advances[m_CursorEnd] : mpos;
-
-            m_CursorStart = 0;
-            m_CursorEnd = 0;
-
-            bool startReady = false;
-            bool endReady = false;
-            for (u32 i = 0; i < advCount; ++i)
-            {
-                const f32 hadv = midAdvances[i];
-                startReady = hadv >= pixelStartPos;
-                if (!startReady)
-                    m_CursorStart = i;
-
-                endReady = hadv >= pixelEndPos;
-                if (!endReady)
-                    m_CursorEnd = i;
-            }
-            if (!startReady)
-                m_CursorStart = charCount;
-            if (!endReady)
-                m_CursorEnd = charCount;
-        }
-
         const auto scrollLeftIfNeeded = [&] {
             if (horScroll)
             {
-                const u32 idx = m_CursorStart <= m_CursorEnd ? m_CursorStart : m_CursorEnd;
-                m_InputTextScroll -= Math::Min(0.f, advances[idx] + m_InputTextScroll);
+                const u32v2 &cursor = m.Cursor.Start[0] <= m.Cursor.End[0] ? m.Cursor.Start : m.Cursor.End;
+                m.InputTextScroll -= Math::Min(0.f, lines[cursor[1]].Advances[cursor[0]] + m.InputTextScroll);
             }
         };
         const auto scrollRightIfNeeded = [&] {
             if (horScroll)
-                m_InputTextScroll -= Math::Max(0.f, advances[m_CursorEnd] - boxSize + m_InputTextScroll + cwidth);
+            {
+                const u32v2 &cursor = m.Cursor.Start[0] <= m.Cursor.End[0] ? m.Cursor.End : m.Cursor.Start;
+                m.InputTextScroll -=
+                    Math::Max(0.f, lines[cursor[1]].Advances[cursor[0]] - boxSize + m.InputTextScroll + cwidth);
+            }
         };
 
-        if (nw->OverflowReleases == 2 || (activated && autoSelectAll))
-        {
-            m_CursorStart = 0;
-            m_CursorEnd = charCount;
-        }
-        else if (nw->OverflowReleases == 1)
-        {
-            if (m_CursorEnd != 0)
+        const auto locateCursorChar = [&](u32v2 &cursor, const f32 pixelPos) {
+            const u32 lidx = cursor[1];
+            const Line &line = lines[lidx];
+            const u32 advCount = line.CharCount + 1;
+            for (u32 i = 0; i < advCount; ++i)
             {
-                u32 start = m_CursorEnd - 1;
-                while (start != 0 && str[start - 1] != ' ')
-                    --start;
-                m_CursorStart = start;
+                const f32 hadv = line.MidAdvances[i];
+                if (hadv >= pixelPos)
+                {
+                    cursor[0] = i == 0 ? 0 : (i - 1);
+                    return;
+                }
             }
-            if (m_CursorEnd != charCount)
-            {
-                u32 end = m_CursorEnd - 1;
-                while (end != charCount - 1 && str[end + 1] != ' ')
-                    ++end;
-                m_CursorEnd = end + 1;
-            }
-        }
-        else if (nw->EventKeys[Graph::Key_Left] || nw->EventKeys[Graph::Key_Right])
-        {
-            const bool left = nw->EventKeys[Graph::Key_Left];
+            cursor[0] = line.CharCount;
+        };
 
-            const u32 limit = left ? 0 : charCount;
-            const i32 hlen = i32(m_CursorEnd) - i32(m_CursorStart);
+        const auto xmoveCursor = [&](u32v2 &cursor, i32 diff) {
+            const bool left = diff < 0;
+            const i32 sign = left ? -1 : 1;
+
+            u32 &lineIdx = cursor[1];
+            while (lineIdx < lines.GetSize())
+            {
+                // always >= 0
+                const i32 remaining = left ? cursor[0] : (lines[lineIdx].CharCount - cursor[0]);
+                //
+                if (remaining >= sign * diff)
+                {
+                    cursor[0] += diff;
+                    return;
+                }
+                if ((left && lineIdx == 0) || (!left && lineIdx == lines.GetSize() - 1))
+                    break;
+
+                // why +1? because the effect of jumping a line also expends a move. this is because in the lines we
+                // dont count the \n characters
+                diff -= sign * (remaining + 1);
+                lineIdx += sign;
+                cursor[0] = left ? lines[lineIdx].CharCount : 0;
+                if (diff == 0)
+                    return;
+            }
+            cursor[0] = left ? 0 : lines.GetBack().CharCount;
+        };
+
+        const auto ymoveCursor = [&](u32v2 &cursor, const i32 diff) {
+            const bool up = diff < 0;
+            u32 &lineIdx = cursor[1];
+            if ((up && lineIdx == 0) || (!up && lineIdx == lines.GetSize() - 1))
+                return;
+
+            const f32 refAdv = lines[lineIdx].Advances[cursor[0]];
+            lineIdx += diff;
+            locateCursorChar(cursor, refAdv);
+        };
+
+        if (pressed || clicked)
+        {
+            if (clicked)
+                pushUndo();
+
+            m.CursorVisible = true;
+            m.CursorBlinkClock.Restart();
+
+            const f32v2 onPress = nw->WorldMouseOnPress - boxPos - f32v2{m.InputTextScroll, 0.f};
+            const f32v2 mpos = nw->WorldMouse - boxPos - f32v2{m.InputTextScroll, 0.f};
+
+            const bool mustUseCurrent = false; // !clicked && Math::Approximately(mpos, onPress, 1.f);
+            const f32v2 pixelStartPos = mustUseCurrent ? lines[m.Cursor.Start[1]].Advances[m.Cursor.Start[0]] : onPress;
+            const f32v2 pixelEndPos = mustUseCurrent ? lines[m.Cursor.End[1]].Advances[m.Cursor.End[0]] : mpos;
+
+            const u32 lcount = lines.GetSize();
+            m.Cursor = {};
+
+            const auto locateCursorLine = [&](u32 &lineCursor, const f32 pixelPos) {
+                for (u32 i = 0; i < lcount; ++i)
+                {
+                    const f32 halfHeight = fs * f32(i + 1) * finfo.LineHeight;
+                    if (halfHeight >= pixelPos)
+                    {
+                        lineCursor = lcount - i - 1;
+                        return;
+                    }
+                }
+                lineCursor = 0;
+            };
+            locateCursorLine(m.Cursor.Start[1], pixelStartPos[1]);
+            locateCursorLine(m.Cursor.End[1], pixelEndPos[1]);
+
+            locateCursorChar(m.Cursor.Start, pixelStartPos[0]);
+            locateCursorChar(m.Cursor.End, pixelEndPos[0]);
+        }
+
+        // useful when checking whether the start cursor is ahead of the end cursor. we first need to compare the lines,
+        // and if they are equal, the chars
+        const auto getCursorCompIdx = [&] { return m.Cursor.Start[1] == m.Cursor.End[1] ? 0 : 1; };
+
+        const auto moveCursorWithKeys = [&](const Graph::Key negKey, const auto moveFunc) {
+            const bool neg = nw->EventKeys[negKey];
+            const u32 compIdx = getCursorCompIdx();
+            const i32 hlen = i32(m.Cursor.End[compIdx]) - i32(m.Cursor.Start[compIdx]);
 
             const bool lshift = nw->Window->IsKeyPressed(Graph::Key_LeftShift);
-            const i32 diff = left ? -1 : 1;
+            const i32 diff = neg ? -1 : 1;
             if (!lshift && hlen != 0)
             {
                 if (diff * hlen > 0)
-                    m_CursorStart = m_CursorEnd;
+                    m.Cursor.Start = m.Cursor.End;
                 else
-                    m_CursorEnd = m_CursorStart;
+                    m.Cursor.End = m.Cursor.Start;
             }
-            else if (m_CursorEnd != limit)
+            else
             {
-                if (lshift)
-                    m_CursorEnd += diff;
-                else
-                {
-                    m_CursorEnd += diff;
-                    if (m_CursorStart != limit)
-                        m_CursorStart += diff;
-                }
-                if (left)
-                    scrollLeftIfNeeded();
-                else
-                    scrollRightIfNeeded();
+                moveFunc(m.Cursor.End, diff);
+                if (!lshift)
+                    moveFunc(m.Cursor.Start, diff);
+            }
+        };
+
+        bool tripleClick = false;
+        bool doubleClick = false;
+        if (nw->OverflowReleases == 2 || (activated && autoSelectAll))
+        {
+            tripleClick = m.CanGetTriples;
+            m.CanGetTriples = false;
+        }
+        else if (nw->OverflowReleases == 1)
+        {
+            doubleClick = m.CanGetDoubles;
+            m.CanGetDoubles = false;
+        }
+        else
+        {
+            m.CanGetDoubles = true;
+            m.CanGetTriples = true;
+        }
+
+        if (tripleClick)
+        {
+            m.Cursor.Start = {0, 0};
+            m.Cursor.End = {lines.GetBack().CharCount, lines.GetSize() - 1};
+        }
+        else if (doubleClick)
+        {
+            const u32 lidx = m.Cursor.End[1]; // really doesnt matter much start or end
+            const Line &line = lines[lidx];
+
+            u32 &cstart = m.Cursor.Start[0];
+            u32 &cend = m.Cursor.End[0];
+            if (cend != 0)
+            {
+                u32 start = line.CharStart + cend - 1;
+                while (start != 0 && str[start - 1] != ' ' && str[start - 1] != '\n')
+                    --start;
+                cstart = start - line.CharStart;
+            }
+            if (cend != line.CharCount)
+            {
+                u32 end = line.CharStart + cend - 1;
+                while (end != str.GetSize() - 1 && str[end + 1] != ' ' && str[end + 1] != '\n')
+                    ++end;
+                cend = end + 1 - line.CharStart;
             }
         }
+        else if (nw->EventKeys[Graph::Key_Left] || nw->EventKeys[Graph::Key_Right])
+            moveCursorWithKeys(Graph::Key_Left, xmoveCursor);
+        else if (nw->EventKeys[Graph::Key_Up] || nw->EventKeys[Graph::Key_Down])
+            moveCursorWithKeys(Graph::Key_Up, ymoveCursor);
 
-        const bool negSel = m_CursorStart > m_CursorEnd;
-        u32 selStart = negSel ? m_CursorEnd : m_CursorStart;
-        u32 selEnd = negSel ? m_CursorStart : m_CursorEnd;
+        const u32 compIdx = getCursorCompIdx();
+        const bool hasHighlight = m.Cursor.Start != m.Cursor.End;
+        const bool negSel = m.Cursor.Start[compIdx] > m.Cursor.End[compIdx];
 
-        const f32 selStartAdv = advances[selStart];
-        const f32 selEndAdv = advances[selEnd];
-        const f32 textEndAdv = advances[m_CursorEnd];
+        // these are global, indices to str array
 
-        const f32 hLength = selEndAdv - selStartAdv;
-        const bool hasHighlight = hLength != 0.f;
-
-        tparams.Offset[0] = ofix(m_InputTextScroll);
         const bool useHint = str.IsEmpty() && !hint.IsEmpty();
-        if (useHint)
+        u32v2 &cursorStart = negSel ? m.Cursor.End : m.Cursor.Start;
+        u32v2 &cursorEnd = negSel ? m.Cursor.Start : m.Cursor.End;
+        for (u32 i = 0; i < lines.GetSize(); ++i)
         {
-            tparams.FillColor.rgba[3] = m_Style[OverlayStyle_HintOpacity];
-            // tparams.FillColor *= m_Style[OverlayStyle_HintOpacity];
-            ly->Text(hint, tparams);
-        }
-        else
-            ly->Text(str, tparams);
+            const Line &line = lines[i];
 
-        // bc of layout solving, cursor is gonna be offsetted by the text. we have to work out how much to "bring it
-        // back", that is, if cursor is in front of the first char (advance == 0), we need to offset it by
-        // -textWidth. same goes for highlight
+            u32 lineSelStart;
+            u32 lineSelEnd;
 
-        f32 cursorOffset = textEndAdv - textWidth + m_InputTextScroll;
-        if (useHint)
-            cursorOffset -= fs * finfo.ComputeTextWidth(hint);
-        else
-            // the 0.1f is because some rounding errors clipping the cursor against the left edge of the input box
-            cursorOffset += 0.1f;
+            const bool onEndCursor = i == m.Cursor.End[1];
+            bool lineHasHighlight = hasHighlight;
+            // why the + i on the selStart and selEnd? line ranges dont include the \n char. each line we are missing an
+            // actual character from str. 0 for first line, 1 for the second etc. so we adjust selStart and selEnd
+            // exactly when the start and end cursor match
+            if (i == cursorStart[1])
+                lineSelStart = cursorStart[0];
+            else if (i < cursorStart[1])
+                lineHasHighlight = false;
+            else
+                lineSelStart = 0;
 
-        const bool blink = flags & OverlayInputFlag_CursorBlink;
-        const bool visible = !blink || m_CursorVisible;
-        if (m_CursorBlinkClock.GetElapsed().AsSeconds() >= 1.f / m_Style[OverlayStyle_CursorBlinkFrequency])
-        {
-            m_CursorVisible = !m_CursorVisible;
-            m_CursorBlinkClock.Restart();
-        }
+            if (i == cursorEnd[1])
+                lineSelEnd = cursorEnd[0];
+            else if (i < cursorEnd[1])
+                lineSelEnd = line.CharCount;
+            else
+                lineHasHighlight = false;
 
-        ly->Panel(
-            LyPnPar{.FillColor = visible ? Color{m_Style[OverlayColor_InputCursor], m_Style[OverlayStyle_CursorOpacity]}
+            tparams.Offset[0] = ofix(m.InputTextScroll);
+            ly->BeginPanel(LyPnPar{.Sizing = {grow(), fit()}});
+            if (useHint)
+            {
+                tparams.FillColor.rgba[3] = m_Style[OverlayStyle_HintOpacity];
+                // tparams.FillColor *= m_Style[OverlayStyle_HintOpacity];
+                ly->Text(hint, tparams);
+            }
+            else
+                ly->Text(str.SubString(byteOffsets[line.CharStart], byteOffsets[line.CharCount]), tparams);
+
+            // the 0.1f is because some rounding errors clipping the cursor against the left edge of the input
+            // box
+            f32 cursorOffset = m.InputTextScroll;
+            if (onEndCursor)
+            {
+                // bc of layout solving, cursor is gonna be offsetted by the text. we have to work out how much to
+                // "bring it back", that is, if cursor is in front of the first char (advance == 0), we need to offset
+                // it by -textWidth. same goes for highlight
+
+                cursorOffset += line.Advances[m.Cursor.End[0]] - line.Width;
+                if (useHint)
+                    cursorOffset -= fs * finfo.ComputeTextWidth(hint);
+
+                const bool blink = flags & OverlayInputFlag_CursorBlink;
+                const bool visible = !blink || m.CursorVisible;
+                if (m.CursorBlinkClock.GetElapsed().AsSeconds() >= 1.f / m_Style[OverlayStyle_CursorBlinkFrequency])
+                {
+                    m.CursorVisible = !m.CursorVisible;
+                    m.CursorBlinkClock.Restart();
+                }
+
+                ly->Panel(LyPnPar{
+                    .FillColor = visible ? Color{m_Style[OverlayColor_InputCursor], m_Style[OverlayStyle_CursorOpacity]}
                                          : Color_Transparent,
                     .Sizing = {sfix(cwidth), grow()},
                     .SelfOffset = ofix({cursorOffset, 0.f})});
-        if (hasHighlight)
-        {
-            const f32 hoffset = negSel ? cursorOffset : (cursorOffset - hLength);
-            ly->Panel(LyPnPar{.FillColor = Color{m_Style[OverlayColor_InputHighlight], 0.4f},
-                              .Sizing = {sfix(hLength), grow()},
-                              .SelfOffset = ofix({hoffset - cwidth, 0.f})});
+            }
+            else if (negSel)
+                cursorOffset -= line.Width;
+
+            if (lineHasHighlight)
+            {
+                const f32 hLen = line.Advances[lineSelEnd] - line.Advances[lineSelStart];
+                f32 hoffset = negSel ? cursorOffset : (cursorOffset - hLen);
+                if (onEndCursor)
+                    hoffset -= cwidth;
+                ly->Panel(LyPnPar{.FillColor = Color{m_Style[OverlayColor_InputHighlight], 0.4f},
+                                  .Sizing = {sfix(hLen), grow()},
+                                  .SelfOffset = ofix({hoffset, 0.f})});
+            }
+            ly->EndPanel();
         }
+
+        u32 selStart = lines[cursorStart[1]].CharStart + cursorStart[0];
+        u32 selEnd = lines[cursorEnd[1]].CharStart + cursorEnd[0];
 
         const u32 toRemoveBegin = hasHighlight ? selStart : (selStart - 1);
         const u32 toRemoveEnd = selEnd;
@@ -5715,17 +5859,23 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         if (ctrl && nw->EventKeys[Graph::Key_V])
         {
             const char *cp = Graph::GetClipboard();
-
             // could maybe append one by one, as that = operator is constructing a TKit::TierString temp
             if (cp && cp[0])
+            {
                 nw->TextInput = cp;
+                nw->TextInput.Replace("\r\n", "\n");
+                nw->TextInput.Replace('\r', '\n');
+                if (!multiline)
+                    nw->TextInput.Replace('\n', ' ');
+            }
         }
 
         if (!str.IsEmpty())
         {
-            if (ctrl && nw->EventKeys[Graph::Key_C])
+            if (hasHighlight && ctrl && nw->EventKeys[Graph::Key_C])
             {
-                const TKit::StackString clipboard{str.begin() + toRemoveBegin, str.begin() + toRemoveEnd};
+                const TKit::StackString clipboard{str.begin() + byteOffsets[toRemoveBegin],
+                                                  str.begin() + byteOffsets[toRemoveEnd]};
                 Graph::SetClipboard(clipboard.CString());
             }
 
@@ -5735,30 +5885,29 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
                 pushUndo();
 
                 updated = true;
-                str.RemoveOrdered(str.begin() + begin, str.begin() + end);
+                str.RemoveOrdered(str.begin() + byteOffsets[begin], str.begin() + byteOffsets[end]);
 
                 if (shiftCursor)
                 {
-                    const u32 removeCount = toRemoveEnd - toRemoveBegin;
+                    const u32 removeCount = end - begin;
                     if (!hasHighlight || negSel)
-                        m_CursorStart -= removeCount;
+                        xmoveCursor(m.Cursor.Start, -i32(removeCount));
                     if (!hasHighlight || !negSel)
-                        m_CursorEnd -= removeCount;
+                        xmoveCursor(m.Cursor.End, -i32(removeCount));
                 }
-
+                generateLines();
                 selEnd = toRemoveBegin;
             };
             // when at the start of the string, toRemoveBegin is u32 max, and so backspace cannot go through. however,
             // del does. and precisely, adding 1 to u32 max brings us back to 0
             if (toRemoveBegin < toRemoveEnd && (backSpace || ((del || !nw->TextInput.IsEmpty()) && hasHighlight)))
-            {
                 eraseRange(toRemoveBegin, toRemoveEnd, true);
-                if (!hasHighlight)
-                    scrollLeftIfNeeded();
-            }
             else if (del && toRemoveEnd < str.GetSize())
                 eraseRange(toRemoveBegin + 1, toRemoveEnd + 1, false);
         }
+
+        if (multiline && pressedEnter)
+            nw->TextInput.Append('\n');
 
         const u32 insertionsLeft = capacity - 1 - str.GetSize();
         const u32 insertions = Math::Min(nw->TextInput.GetSize(), insertionsLeft);
@@ -5767,19 +5916,16 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         {
             pushUndo();
             for (u32 i = 0; i < insertions; ++i)
-                str.Insert(str.begin() + selEnd + i, nw->TextInput[i]);
+                str.Insert(str.begin() + byteOffsets[selEnd] + i, nw->TextInput[i]);
             updated = true;
-            generateAdvances();
+            generateLines();
+            xmoveCursor(m.Cursor.Start, insertions);
+            xmoveCursor(m.Cursor.End, insertions);
         }
 
-        m_CursorStart += insertions;
-        m_CursorEnd += insertions;
-        scrollRightIfNeeded();
-
-        const bool enterCommits = flags & OverlayInputFlag_EnterCommitsBuffer;
-
+        const bool enterCommits = !multiline && (flags & OverlayInputFlag_EnterCommitsBuffer);
         if (enterCommits)
-            updated = nw->EventKeys[Graph::Key_Enter] || nw->EventKeys[Graph::Key_KPEnter];
+            updated = pressedEnter;
         if (updated)
         {
             // copy the new string into the buffer and we are done :)
@@ -5793,8 +5939,10 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         {
             const bool enterTrue = flags & OverlayInputFlag_EnterReturnsTrue;
             if (enterTrue)
-                updated = nw->EventKeys[Graph::Key_Enter] || nw->EventKeys[Graph::Key_KPEnter];
+                updated = pressedEnter;
         }
+        scrollLeftIfNeeded();
+        scrollRightIfNeeded();
     }
     else
     {
@@ -5805,14 +5953,22 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         const bool useHint = bufSize == 0 && !hint.IsEmpty();
 
         tparams.Offset[0] = ofix(textOffset);
+        // note that to draw this text, we are not looping over the lines. we are letting the draw itself use the \n
+        // characters to create the lines themselves
         if (useHint)
         {
             tparams.FillColor.rgba[3] = m_Style[OverlayStyle_HintOpacity];
             // tparams.FillColor *= m_Style[OverlayStyle_HintOpacity];
             ly->Text(hint, tparams);
         }
-        else
+        else if (multiline)
             ly->Text(buf, tparams);
+        else
+        {
+            TKit::StackString str = buf;
+            str.Replace('\n', ' ');
+            ly->Text(str, tparams);
+        }
     }
 
     ly->EndPanel();
@@ -7660,9 +7816,13 @@ static void drawDemoContents(Overlay *ov, OverlayFlags &flags, const OverlayWind
         ov->CheckBoxFlags("OverlayInputFlag_StepButtons", &iflags, Onyx::OverlayInputFlag_StepButtons);
         ov->CheckBoxFlags("OverlayInputFlag_NoUndoRedo", &iflags, Onyx::OverlayInputFlag_NoUndoRedo);
         ov->CheckBoxFlags("OverlayInputFlag_CursorBlink", &iflags, Onyx::OverlayInputFlag_CursorBlink);
+        ov->CheckBoxFlags("OverlayInputFlag_MultiLine", &iflags, Onyx::OverlayInputFlag_MultiLine);
 
         static char buf1[128] = "This is some nice text";
         ov->InputText("Text 1", buf1, 128, "I am a little hint", iflags);
+
+        static char buf2[128] = "This is some\nmultiline\ntext\n(enable the flag!)";
+        ov->InputText("Text 2", buf2, 128, {}, iflags);
 
         static i32 iival = 4;
         ov->InputNumeric("Some integer", &iival, "{}", "Add a number!", iflags);

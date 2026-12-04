@@ -198,9 +198,12 @@ struct FontInfo
         {
             const u32 nextIdx = i + bcount;
             const CodePoint nextCode = nextIdx < text.GetSize() ? DecodeUTF8(&text[nextIdx], &bcount) : TKIT_U32_MAX;
-            if (code == '\n')
+            const bool nline = code == '\n';
+            if (nline || code == '\r')
             {
-                TKIT_EACH_LIKE_DECIDE(func(WalkInfo{nullptr, i, lindex++, code, pen, 0.f, inkLeft, inkRight, true}));
+                TKIT_EACH_LIKE_DECIDE(func(WalkInfo{nullptr, i, lindex, code, pen, 0.f, inkLeft, inkRight, nline}));
+                if (nline)
+                    ++lindex;
 
                 i = nextIdx;
                 code = nextCode;
