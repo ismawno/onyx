@@ -5726,7 +5726,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             m.CanGetTriples = true;
         }
 
-        if ((ctrl && nw->EventKeys[Graph::Key_A]))
+        if (ctrl && nw->EventKeys[Graph::Key_A])
         {
             m.Cursor.Start = {0, 0};
             m.Cursor.End = {lines.GetBack().CharCount, lines.GetSize() - 1};
