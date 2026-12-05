@@ -421,28 +421,23 @@ static ProjectLauncherResult runProjectLauncher()
     return res;
 }
 
+// TODO(Isma): wireframe
 // TODO(Isma): MSAA we should support editing this at runtime
 // TODO(Isma): Automate component display with reflection?
 // TODO(Isma): To make outlines dont draw on top of an already outlined object, tweak the stencil values
 // TODO(Isma): Implement forward rendering+
 // TODO(Isma): Ability to destroy hooks
 // TODO(Isma): onyx must be able to look up where shader path is, to compile all variants
-// TODO(Isma): Implement input text multiline
 // TODO(Isma): The editor can have a scene that is the control center
 // TODO(Isma): Add shader hooks to editor and allow reloading default shaders
-// TODO(Isma): Create some pipelines up front by setting the render state desired
-// TODO(Isma): Drag & drop tests?
 // TODO(Isma): Implement my own argparse. Use it in tests
 // TODO(Isma): Rename overlay to ui?
 // TODO(Isma): Resolution change does nothing
 // TODO(Isma): Add a way to edit project settings (window promotions for instance)
-// TODO(Isma): Add a way to open/create new projects from editor (use same popup)
 // TODO(Isma): Disable promotion when parent window is fullscreen, in general (overlay)
 // TODO(Isma): Console is extremely bugged?
 // TODO(Isma): Log the project save action into the console
 // TODO(Isma): Implement undo/redo on all editables
-// TODO(Isma): Implement a custom instance data API and a way to hook shaders into the existing pipeline
-// TODO(Isma): Implement a custom "mini"-graphics API to submit your own pipelines
 // TODO(Isma): Implement a way of selecting entities from the viewport
 // TODO(Isma): Implement guizmos
 

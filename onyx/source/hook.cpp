@@ -173,6 +173,19 @@ ONYX_NO_DISCARD Result<> Hook_UpdateFromFile(const Resource handle, const TKit::
     return Result<>::Ok();
 }
 
+template <Dimension D> void Hook_Destroy(const Resource handle)
+{
+    Hook &hook = getHook<D>(handle);
+    destroyShaders(hook.VertexOrOpaque);
+    destroyShaders(hook.Transparent);
+
+    const ResourceType rtype = Handle_GetResourceType(handle);
+    if (rtype == Resource_VertexHook)
+        s_Data->At(D - 2).Hooks[HookStage_Vertex].Remove(Handle_GetResourceId(handle));
+    else
+        s_Data->At(D - 2).Hooks[HookStage_Fragment].Remove(Handle_GetResourceId(handle));
+}
+
 template <Dimension D> HookStage Hook_GetStage(const Resource handle)
 {
     return getHook<D>(handle).Stage;
@@ -533,6 +546,9 @@ template Result<> Hook_UpdateFromFile<D3>(Resource hook, const TKit::TierPath &f
 
 template Result<> Hook_Precompile<D2>(Resource handle, const HookPrecompileOptions &opts);
 template Result<> Hook_Precompile<D3>(Resource handle, const HookPrecompileOptions &opts);
+
+template void Hook_Destroy<D2>(Resource handle);
+template void Hook_Destroy<D3>(Resource handle);
 
 template bool vertexHook_IsResourceValid<D2>(u32 id);
 template bool vertexHook_IsResourceValid<D3>(u32 id);

@@ -77,6 +77,7 @@ template <Dimension D>
 ONYX_NO_DISCARD Result<> Hook_UpdateFromFile(Resource hook, const TKit::TierPath &filepath,
                                              const HookSpecs &specs = {});
 
+template <Dimension D> void Hook_Destroy(Resource hook);
 template <Dimension D> HookStage Hook_GetStage(Resource hook);
 
 using HookPrecompileOptions = ten<bool, RenderPass_Count, Geometry_Count>;
