@@ -3090,6 +3090,17 @@ class Overlay
         CursorState Cursor;
     };
 
+    enum UndoGrouping : u8
+    {
+        UndoGrouping_None,
+        UndoGrouping_Typing,
+        UndoGrouping_Backspace,
+        UndoGrouping_Delete,
+        // do dynamic groups, use a u32 or smth in TextInputInfo. NO. _None group always performs the undo
+        // UndoGrouping_
+        // claude's bug arised!
+    };
+
     struct TextInputInfo
     {
         TKit::TierString InputWidgetBuffer{};
@@ -3098,6 +3109,7 @@ class Overlay
         TKit::TierArray<TextInputState> RedoStack{};
         TKit::Clock CursorBlinkClock{};
         f32 InputTextScroll = 0.f;
+        UndoGrouping Grouping = UndoGrouping_None;
         bool CursorVisible = true;
         bool CanGetDoubles = true;
         bool CanGetTriples = true;

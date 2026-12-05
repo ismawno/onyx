@@ -5430,6 +5430,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
 
         NativeWindow *nw = m_Active->GetNative();
         const bool ctrl = nw->Window->IsKeyPressed(Graph::Key_LeftControl);
+        const bool lshift = nw->Window->IsKeyPressed(Graph::Key_LeftShift);
 
         TKit::TierString &str = m.InputWidgetBuffer;
 
@@ -5446,28 +5447,22 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         }
 
         const bool undoRedo = !(flags & OverlayInputFlag_NoUndoRedo);
-        if (undoRedo && ctrl && !m.UndoStack.IsEmpty() && nw->EventKeys[Graph::Key_Z])
-        {
-            const TextInputState &state = m.UndoStack.GetBack();
-            m.RedoStack.Append(str, m.Cursor);
+        const auto popUndoRedo = [&](TKit::TierArray<TextInputState> &popper, TKit::TierArray<TextInputState> &pusher,
+                                     const Graph::Key key) {
+            if (undoRedo && ctrl && !popper.IsEmpty() && nw->EventKeys[key])
+            {
+                const TextInputState &state = popper.GetBack();
+                pusher.Append(state);
 
-            m.Cursor = state.Cursor;
-            str = state.Text;
-
-            m.UndoStack.Pop();
-            updated = true;
-        }
-        if (undoRedo && ctrl && !m.RedoStack.IsEmpty() && nw->EventKeys[Graph::Key_Y])
-        {
-            const TextInputState &state = m.RedoStack.GetBack();
-            m.UndoStack.Append(str, m.Cursor);
-
-            m.Cursor = state.Cursor;
-            str = state.Text;
-
-            m.RedoStack.Pop();
-            updated = true;
-        }
+                m.Cursor = state.Cursor;
+                m.Grouping = UndoGrouping_None;
+                str = state.Text;
+                popper.Pop();
+                updated = true;
+            }
+        };
+        popUndoRedo(m.UndoStack, m.RedoStack, Graph::Key_Z);
+        popUndoRedo(m.RedoStack, m.UndoStack, Graph::Key_Y);
         struct Line
         {
             f32 Width;
@@ -5528,9 +5523,10 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         };
         generateLines();
 
-        const auto pushUndo = [&] {
-            if (undoRedo)
+        const auto pushUndo = [&](const UndoGrouping group, const bool force = false) {
+            if (undoRedo && (force || m.Grouping != group || group == UndoGrouping_None))
             {
+                m.Grouping = group;
                 m.UndoStack.Append(str, m.Cursor);
                 m.RedoStack.Clear();
             }
@@ -5545,7 +5541,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         const bool escapeClears = flags & OverlayInputFlag_EscapeClearsAll;
         if (escapeClears && nw->EventKeys[Graph::Key_Escape])
         {
-            pushUndo();
+            pushUndo(UndoGrouping_None);
             str.Clear();
             updated = true;
             m.Cursor = {};
@@ -5554,16 +5550,21 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
 
         if (nw->EventKeys[Graph::Key_Home])
         {
-            pushUndo();
-            m.Cursor.End[0] = 0;
-            m.Cursor.Start = m.Cursor.End;
+            if (ctrl)
+                m.Cursor.End = {0, 0};
+            else
+                m.Cursor.End[0] = 0;
+            if (!lshift)
+                m.Cursor.Start = m.Cursor.End;
         }
 
         if (nw->EventKeys[Graph::Key_End])
         {
-            pushUndo();
+            if (ctrl)
+                m.Cursor.End = {lines.GetBack().CharCount, lines.GetSize() - 1};
             m.Cursor.End[0] = lines[m.Cursor.End[1]].CharCount;
-            m.Cursor.Start = m.Cursor.End;
+            if (!lshift)
+                m.Cursor.Start = m.Cursor.End;
         }
 
         const f32v2 boxPos = box ? (box->Position + m_Style[OverlayStyle_WidgetPadding]) : f32v2{0.f};
@@ -5650,9 +5651,6 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
 
         if (pressed || clicked)
         {
-            if (clicked)
-                pushUndo();
-
             m.CursorVisible = true;
             m.CursorBlinkClock.Restart();
 
@@ -5694,7 +5692,6 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             const u32 compIdx = getCursorCompIdx();
             const i32 hlen = i32(m.Cursor.End[compIdx]) - i32(m.Cursor.Start[compIdx]);
 
-            const bool lshift = nw->Window->IsKeyPressed(Graph::Key_LeftShift);
             const i32 diff = neg ? -1 : 1;
             if (!lshift && hlen != 0)
             {
@@ -5729,10 +5726,15 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             m.CanGetTriples = true;
         }
 
-        if (tripleClick)
+        if (ctrl && nw->EventKeys[Graph::Key_A])
         {
             m.Cursor.Start = {0, 0};
             m.Cursor.End = {lines.GetBack().CharCount, lines.GetSize() - 1};
+        }
+        else if (tripleClick)
+        {
+            m.Cursor.Start[0] = 0;
+            m.Cursor.End[0] = lines[m.Cursor.End[1]].CharCount;
         }
         else if (doubleClick)
         {
@@ -5743,17 +5745,17 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             u32 &cend = m.Cursor.End[0];
             if (cend != 0)
             {
-                u32 start = line.CharStart + cend - 1;
+                u32 start = line.CharStart + cend;
                 while (start != 0 && str[start - 1] != ' ' && str[start - 1] != '\n')
                     --start;
                 cstart = start - line.CharStart;
             }
             if (cend != line.CharCount)
             {
-                u32 end = line.CharStart + cend - 1;
-                while (end != str.GetSize() - 1 && str[end + 1] != ' ' && str[end + 1] != '\n')
+                u32 end = line.CharStart + cend;
+                while (end != str.GetSize() && str[end] != ' ' && str[end] != '\n')
                     ++end;
-                cend = end + 1 - line.CharStart;
+                cend = end - line.CharStart;
             }
         }
         else if (nw->EventKeys[Graph::Key_Left] || nw->EventKeys[Graph::Key_Right])
@@ -5839,10 +5841,16 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
 
             if (lineHasHighlight)
             {
-                const f32 hLen = line.Advances[lineSelEnd] - line.Advances[lineSelStart];
-                f32 hoffset = negSel ? cursorOffset : (cursorOffset - hLen);
+                f32 hLen;
+                if (line.CharCount == 0)
+                    hLen = fs * finfo.GetGlyphData(' ')->Advance;
+                else
+                    hLen = line.Advances[lineSelEnd] - line.Advances[lineSelStart];
+
+                f32 hoffset = (negSel || line.CharCount == 0) ? cursorOffset : (cursorOffset - hLen);
                 if (onEndCursor)
                     hoffset -= cwidth;
+
                 ly->Panel(LyPnPar{.FillColor = Color{m_Style[OverlayColor_InputHighlight], 0.4f},
                                   .Sizing = {sfix(hLen), grow()},
                                   .SelfOffset = ofix({hoffset, 0.f})});
@@ -5856,8 +5864,13 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         const u32 toRemoveBegin = hasHighlight ? selStart : (selStart - 1);
         const u32 toRemoveEnd = selEnd;
 
-        if (ctrl && nw->EventKeys[Graph::Key_V])
-        {
+        const auto copyToClipboard = [&] {
+            const TKit::StackString clipboard{str.begin() + byteOffsets[toRemoveBegin],
+                                              str.begin() + byteOffsets[toRemoveEnd]};
+            Graph::SetClipboard(clipboard.CString());
+        };
+
+        const auto pasteFromClipboard = [&] {
             const char *cp = Graph::GetClipboard();
             // could maybe append one by one, as that = operator is constructing a TKit::TierString temp
             if (cp && cp[0])
@@ -5868,21 +5881,25 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
                 if (!multiline)
                     nw->TextInput.Replace('\n', ' ');
             }
-        }
+        };
+
+        if (ctrl && nw->EventKeys[Graph::Key_V])
+            pasteFromClipboard();
 
         if (!str.IsEmpty())
         {
-            if (hasHighlight && ctrl && nw->EventKeys[Graph::Key_C])
+            bool cut = false;
+            if (hasHighlight && ctrl && (nw->EventKeys[Graph::Key_C] || nw->EventKeys[Graph::Key_X]))
             {
-                const TKit::StackString clipboard{str.begin() + byteOffsets[toRemoveBegin],
-                                                  str.begin() + byteOffsets[toRemoveEnd]};
-                Graph::SetClipboard(clipboard.CString());
+                copyToClipboard();
+                cut = nw->EventKeys[Graph::Key_X];
             }
 
             const bool backSpace = nw->EventKeys[Graph::Key_Backspace];
             const bool del = nw->EventKeys[Graph::Key_Delete];
-            const auto eraseRange = [&](const u32 begin, const u32 end, const bool shiftCursor) {
-                pushUndo();
+            const auto eraseRange = [&](const u32 begin, const u32 end, const UndoGrouping group,
+                                        const bool shiftCursor) {
+                pushUndo(group);
 
                 updated = true;
                 str.RemoveOrdered(str.begin() + byteOffsets[begin], str.begin() + byteOffsets[end]);
@@ -5900,10 +5917,17 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             };
             // when at the start of the string, toRemoveBegin is u32 max, and so backspace cannot go through. however,
             // del does. and precisely, adding 1 to u32 max brings us back to 0
-            if (toRemoveBegin < toRemoveEnd && (backSpace || ((del || !nw->TextInput.IsEmpty()) && hasHighlight)))
-                eraseRange(toRemoveBegin, toRemoveEnd, true);
-            else if (del && toRemoveEnd < str.GetSize())
-                eraseRange(toRemoveBegin + 1, toRemoveEnd + 1, false);
+            const bool legalBackRemove = toRemoveBegin < toRemoveEnd;
+            const bool singleBackRemove = backSpace || cut;
+            const bool highlightRemove = hasHighlight && (del || !nw->TextInput.IsEmpty());
+
+            const bool legalForwRemove = toRemoveEnd < str.GetSize();
+            const bool singleForwRemove = del;
+            if (legalBackRemove && (singleBackRemove || highlightRemove))
+                eraseRange(toRemoveBegin, toRemoveEnd, singleBackRemove ? UndoGrouping_Backspace : UndoGrouping_None,
+                           true);
+            else if (legalForwRemove && singleForwRemove)
+                eraseRange(toRemoveBegin + 1, toRemoveEnd + 1, UndoGrouping_Delete, false);
         }
 
         if (multiline && pressedEnter)
@@ -5914,7 +5938,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
 
         if (insertions != 0)
         {
-            pushUndo();
+            pushUndo(UndoGrouping_Typing, nw->TextInput.Contains(' ') || nw->TextInput.Contains('\n'));
             for (u32 i = 0; i < insertions; ++i)
                 str.Insert(str.begin() + byteOffsets[selEnd] + i, nw->TextInput[i]);
             updated = true;
