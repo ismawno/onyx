@@ -5657,7 +5657,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             const f32v2 onPress = nw->WorldMouseOnPress - boxPos - f32v2{m.InputTextScroll, 0.f};
             const f32v2 mpos = nw->WorldMouse - boxPos - f32v2{m.InputTextScroll, 0.f};
 
-            const bool mustUseCurrent = false; // !clicked && Math::Approximately(mpos, onPress, 1.f);
+            const bool mustUseCurrent = !clicked && Math::Approximately(mpos, onPress, 1.f);
             const f32v2 pixelStartPos = mustUseCurrent ? lines[m.Cursor.Start[1]].Advances[m.Cursor.Start[0]] : onPress;
             const f32v2 pixelEndPos = mustUseCurrent ? lines[m.Cursor.End[1]].Advances[m.Cursor.End[0]] : mpos;
 
@@ -5726,7 +5726,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             m.CanGetTriples = true;
         }
 
-        if (ctrl && nw->EventKeys[Graph::Key_A])
+        if ((ctrl && nw->EventKeys[Graph::Key_A]))
         {
             m.Cursor.Start = {0, 0};
             m.Cursor.End = {lines.GetBack().CharCount, lines.GetSize() - 1};
