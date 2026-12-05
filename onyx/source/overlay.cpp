@@ -7222,6 +7222,7 @@ void Overlay::Draw()
                 RenderContext<D2> *context = native->Context;
                 context->Push();
                 context->Scale(native->GetSize());
+                context->AddRenderState(BlendMode_OIT);
                 context->Alpha(0.2f);
                 context->Quad();
                 context->Pop();
