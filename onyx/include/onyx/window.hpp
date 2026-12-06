@@ -60,8 +60,8 @@ struct Event
     }
 };
 
-class Overlay;
-struct OverlaySpecs;
+class Gui;
+struct GuiSpecs;
 
 u32 ToFrequency(TKit::Timespan deltaTime);
 TKit::Timespan ToDeltaTime(u32 frameRate);
@@ -84,7 +84,7 @@ enum WindowFlagBit : WindowFlags
     WindowFlag_DoNotInstallCallbacks = 1U << 7,
     // the window ignores the real mouse and keyboard. its input queries (mouse position, hover, key and button state)
     // answer from the events given to PushEvent, and the platform's input events are not installed. everything that
-    // reads input through the window (overlays, camera controls) then follows those events. meant for tests and input
+    // reads input through the window (guis, camera controls) then follows those events. meant for tests and input
     // replay: drive it with the Inject* methods
     WindowFlag_VirtualInput = 1U << 8,
 };
@@ -318,9 +318,9 @@ class Window final : public RenderTarget
         return info;
     }
 
-    Overlay *CreateOverlay();
-    Overlay *CreateOverlay(const OverlaySpecs &specs);
-    void DestroyOverlay(const Overlay *overlay);
+    Gui *CreateGui();
+    Gui *CreateGui(const GuiSpecs &specs);
+    void DestroyGui(const Gui *gui);
 
     template <Dimension D>
     void ControlCamera(TKit::Timespan deltaTime, Camera<D> *camera, const CameraControls<D> &controls = {}) const;
@@ -401,9 +401,9 @@ class Window final : public RenderTarget
     TKit::Timespan m_MonitorDeltaTime{};
 
     Graph::Swapchain m_Swapchain = Graph::NullHandle;
-    // NOTE(Isma, 03/07/26): Overlays create their own views so as of right now they are bound by that limit. overlays
+    // NOTE(Isma, 03/07/26): Guis create their own views so as of right now they are bound by that limit. guis
     // could share the same view if allocated the same window, so the limit is not very accurate
-    TKit::StaticArray<Overlay *, ONYX_MAX_VIEWS> m_Overlays{};
+    TKit::StaticArray<Gui *, ONYX_MAX_VIEWS> m_Guis{};
 
     mutable f32v2 m_PrevMousePos{0.f};
 

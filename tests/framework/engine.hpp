@@ -1,6 +1,6 @@
 #pragma once
 
-// The overlay test engine: a person at the mouse and keyboard of an overlay, in the spirit of Dear ImGui's test engine.
+// The gui test engine: a person at the mouse and keyboard of an gui, in the spirit of Dear ImGui's test engine.
 //
 // A test hands the engine its gui (Gui, declared again every frame: immediate mode) and then plays the user from the
 // test body, what Dear ImGui calls the test function. Actions name items by path, the way a person names what they see:
@@ -11,7 +11,7 @@
 //   ui.MenuClick("File/Open");             // its menu bar: open "File", then click "Open"
 //   ui.ItemClick("//Popup/Close");         // "//" starts from the root: a popup is a window of its own
 //
-// Paths are the ids the overlay builds, so they follow the same rules as labels: "Same##a" is its own item, "###id"
+// Paths are the ids the gui builds, so they follow the same rules as labels: "Same##a" is its own item, "###id"
 // names one by id alone, and "a\/b" is a label with a slash. Child windows, popups, menus, dropdowns, tab bars and
 // trees all push ids, so their items are reached through them: "Test/Tabs/Two" is the header of the tab "Two" in the
 // tab bar "Tabs". "##MenuBar" stands for a window's menu bar. Two more stand for what docking adds to a window and no
@@ -19,10 +19,10 @@
 // "Window/##DockDivider" the divider between its node and the one it is split with.
 //
 // Every action runs the frames it needs, injecting what a real mouse and keyboard send through a window with virtual
-// input (so the desktop's own input never reaches it), and the overlay sees hovers, presses, holds and releases as it
+// input (so the desktop's own input never reaches it), and the gui sees hovers, presses, holds and releases as it
 // would on a desktop. The test owns the loop, so there are no coroutines: an action returns once its frames ran.
 //
-// An item is looked up the way it is on screen: in the layout the overlay drew on the last frame, of a window the gui
+// An item is looked up the way it is on screen: in the layout the gui drew on the last frame, of a window the gui
 // submitted on this one. Before acting on it the engine waits until it holds still (the same place two frames in a
 // row), so a window manager resizing the window, or a layout that settles over a few frames, does not make it miss.
 //
@@ -34,18 +34,18 @@
 
 #include "harness.hpp"
 #include "options.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "tkit/profiling/clock.hpp"
 
 namespace OnyxTest
 {
-// an item as the overlay laid it out on the last frame, in logical pixels of the native window. Min/Max are its visible
+// an item as the gui laid it out on the last frame, in logical pixels of the native window. Min/Max are its visible
 // part (clipped widgets are hit where they show), FullMin/FullMax all of it, wherever it was scrolled to
 struct ItemInfo
 {
     bool Found = false;
     Onyx::LayoutId Id{};
-    Onyx::OverlayWindow *Window = nullptr;
+    Onyx::GuiWindow *Window = nullptr;
     f32v2 Min{0.f};
     f32v2 Max{0.f};
     f32v2 FullMin{0.f};
@@ -64,7 +64,7 @@ struct ItemInfo
 struct WindowInfo
 {
     bool Found = false;
-    Onyx::OverlayWindow *Window = nullptr;
+    Onyx::GuiWindow *Window = nullptr;
     f32v2 Min{0.f};
     f32v2 Max{0.f};
     // the header bar, to drag the window by. not found for windows without one
@@ -81,20 +81,20 @@ struct WindowInfo
 class UiEngine
 {
   public:
-    explicit UiEngine(const u32v2 &size = {640, 480}, Onyx::OverlayFlags flags = 0);
+    explicit UiEngine(const u32v2 &size = {640, 480}, Onyx::GuiFlags flags = 0);
     UiEngine(const UiEngine &) = delete;
     UiEngine &operator=(const UiEngine &) = delete;
     ~UiEngine();
 
-    Function<void(Onyx::Overlay *)> Func;
+    Function<void(Onyx::Gui *)> Func;
 
     Onyx::Window *GetWindow() const
     {
         return m_Window;
     }
-    Onyx::Overlay *GetOverlay() const
+    Onyx::Gui *GetGui() const
     {
-        return m_Overlay;
+        return m_Gui;
     }
     u64 GetFrame() const
     {
@@ -113,7 +113,7 @@ class UiEngine
     //  Frames
     // -----------------------------------------------------------------------------------------------------------------
 
-    // runs frames: poll, gui, overlay draw, transfer, render
+    // runs frames: poll, gui, gui draw, transfer, render
     void Yield(u32 frames = 1);
     // runs frames until the condition holds (checked after each one). false if it never did
     template <typename F> bool YieldUntil(F condition, const u32 maxFrames = 240)
@@ -212,7 +212,7 @@ class UiEngine
     ItemInfo waitItem(const char *path, const char *action);
     WindowInfo waitWindow(const char *path, const char *action);
 
-    // separate clicks must not land within the overlay's double click window, or they would count as one. the overlay
+    // separate clicks must not land within the gui's double click window, or they would count as one. the gui
     // counts both presses and releases
     void waitClickWindow();
     // logs the action and attaches it to the next check
@@ -223,7 +223,7 @@ class UiEngine
     void noteText(const String &text);
 
     Onyx::Window *m_Window = nullptr;
-    Onyx::Overlay *m_Overlay = nullptr;
+    Onyx::Gui *m_Gui = nullptr;
     Speed m_Speed = Speed_Fast;
     String m_Ref{};
 

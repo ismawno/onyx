@@ -1,6 +1,6 @@
 #include "pch.hpp"
 #include "onyx/window.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "onyx/camera.hpp"
 #include "state.hpp"
 #include "graph/execution.hpp"
@@ -130,8 +130,8 @@ Window::Window(const WindowSpecs &specs)
     const Graph::WindowFlags wflags = toGraph(specs.Flags) | Graph::WindowFlag_NoClientApi |
                                       Graph::WindowFlag_ScaleToMonitor | Graph::WindowFlag_ScaleFramebuffer;
 
-    m_Window = Graph::Window_Create(
-        {.Title = specs.Title, .ScreenSize = specs.ScreenSize, .Flags = wflags, .UserData = this});
+    m_Window =
+        Graph::Window_Create({.Title = specs.Title, .ScreenSize = specs.ScreenSize, .Flags = wflags, .UserData = this});
     if (specs.Position != f32v2{TKIT_F32_MAX} && Graph::GetPlatformBackendInfo().Platform != Graph::Platform_Wayland)
         SetPosition(specs.Position);
 
@@ -149,8 +149,8 @@ Window::~Window()
     Graph::Swapchain_Destroy(m_Swapchain);
 
     TKit::TierAllocator *tier = TKit::GetTier();
-    for (const Overlay *ov : m_Overlays)
-        tier->Destroy(ov);
+    for (const Gui *gui : m_Guis)
+        tier->Destroy(gui);
 
     Graph::Window_Destroy(m_Window);
 }
@@ -316,31 +316,31 @@ TKit::Timespan Window::UpdateMonitorDeltaTime(const TKit::Timespan tdefault)
     return m_MonitorDeltaTime;
 }
 
-Overlay *Window::CreateOverlay()
+Gui *Window::CreateGui()
 {
-    return CreateOverlay({});
+    return CreateGui({});
 }
-Overlay *Window::CreateOverlay(const OverlaySpecs &specs)
+Gui *Window::CreateGui(const GuiSpecs &specs)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    Overlay *ov = tier->Create<Overlay>(this, specs);
-    return m_Overlays.Append(ov);
+    Gui *gui = tier->Create<Gui>(this, specs);
+    return m_Guis.Append(gui);
 }
-void Window::DestroyOverlay(const Overlay *overlay)
+void Window::DestroyGui(const Gui *gui)
 {
-    for (u32 i = 0; i < m_Overlays.GetSize(); ++i)
+    for (u32 i = 0; i < m_Guis.GetSize(); ++i)
     {
-        const Overlay *ov = m_Overlays[i];
-        if (ov == overlay)
+        const Gui *g = m_Guis[i];
+        if (g == gui)
         {
             TKit::TierAllocator *tier = TKit::GetTier();
-            tier->Destroy(ov);
-            m_Overlays.RemoveUnordered(m_Overlays.begin() + i);
+            tier->Destroy(gui);
+            m_Guis.RemoveUnordered(m_Guis.begin() + i);
             return;
         }
     }
-    TKIT_FATAL("[ONYX][WINDOW] Failed to find overlay to destroy. Ensure the overlay was created with the "
-               "CreateOverlay() window function");
+    TKIT_FATAL("[ONYX][WINDOW] Failed to find gui to destroy. Ensure the gui was created with the "
+               "CreateGui() window function");
 }
 
 static void windowMoveCallback(const Graph::Window win, const i32v2)

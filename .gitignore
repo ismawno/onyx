@@ -10,8 +10,8 @@ demo/sandbox/lattice*
 .clangd
 .cache/
 imgui.ini
-onyx-overlay.yaml
-onyx-overlay-floating.yaml
+onyx-gui.yaml
+onyx-gui-floating.yaml
 docs/html/
 docs/latex/
 __pycache__/

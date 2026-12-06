@@ -9,9 +9,9 @@ add_executable(onyx-layout layout.cpp)
 tkit_default_configure(onyx-layout)
 target_link_libraries(onyx-layout PRIVATE onyx)
 
-add_executable(onyx-overlay overlay.cpp)
-tkit_default_configure(onyx-overlay)
-target_link_libraries(onyx-overlay PRIVATE onyx)
+add_executable(onyx-gui gui.cpp)
+tkit_default_configure(onyx-gui)
+target_link_libraries(onyx-gui PRIVATE onyx)
 
 add_executable(onyx-lights lights.cpp)
 tkit_default_configure(onyx-lights)

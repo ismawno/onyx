@@ -22,7 +22,7 @@ enum QuitFlagBit : QuitFlags
 {
     QuitFlag_Quit = 1U << 0,
     QuitFlag_DestroyWindows = 1U << 1,
-    QuitFlag_DestroyFloatingOverlays = 1U << 2,
+    QuitFlag_DestroyFloatingGuis = 1U << 2,
 };
 
 struct OpenWindowSpecs
@@ -49,9 +49,9 @@ void SetTargetDeltaTime(Window *win, TKit::Timespan target);
 bool CanRenderImGui(Window *window);
 #endif
 
-Overlay *CreateFloatingOverlay(const OverlaySpecs &specs);
-Overlay *CreateFloatingOverlay();
-void DestroyFloatingOverlay(const Overlay *ov);
+Gui *CreateFloatingGui(const GuiSpecs &specs);
+Gui *CreateFloatingGui();
+void DestroyFloatingGui(const Gui *gui);
 
 template <Dimension D> RenderContext<D> *CreateRenderContext(const RenderContextSpecs &specs = {});
 template <Dimension D> void DestroyRenderContext(const RenderContext<D> *ctx);

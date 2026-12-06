@@ -1,7 +1,7 @@
 #include "onyx/resources.hpp"
 #include "onyx/core.hpp"
 #include "onyx/onyx.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "onyx/sanitizer_options.hpp"
 
 using namespace TKit::Alias;
@@ -20,7 +20,7 @@ int main()
     Onyx::Resources_CreateDefault<D2>();
 
     Onyx::Window *win = Onyx::OpenWindow();
-    Onyx::Overlay *ui = win->CreateOverlay({.Flags = Onyx::OverlayFlag_Docking});
+    Onyx::Gui *ui = win->CreateGui({.Flags = Onyx::GuiFlag_Docking});
 
     u32v2 rdims1 = {800, 600};
     u32v2 rdims2 = {800, 600};
@@ -41,7 +41,7 @@ int main()
     ctx->AddTarget(wview);
     ctx->AddTarget(rview1);
 
-    // overlay's context targets its internal view (by default, not explicitly set here) and we also make it target the
+    // gui's context targets its internal view (by default, not explicitly set here) and we also make it target the
     // second render texture's view
     // this means rt2 will only show the ui being drawn, NOT the shapes directly. for that, another view must be created
     // for rt2 with `cam` and make ctx target that one as well
@@ -93,14 +93,14 @@ int main()
         ctx->FillColor(Onyx::Color_Blue);
         ctx->Circle();
 
-        if (ui->BeginWindow("Main viewport", Onyx::OverlayWindowFlag_AutoResize))
+        if (ui->BeginWindow("Main viewport", Onyx::GuiWindowFlag_AutoResize))
         {
             editDimensions(rt1, rdims1);
             ui->Image(*rt1, 0.5f * f32v2{rdims1});
             ui->EndWindow();
         }
 
-        if (ui->BeginWindow("Screen sharing", Onyx::OverlayWindowFlag_AutoResize))
+        if (ui->BeginWindow("Screen sharing", Onyx::GuiWindowFlag_AutoResize))
         {
             editDimensions(rt2, rdims2);
 

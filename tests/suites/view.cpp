@@ -152,7 +152,7 @@ ONYX_TEST(view, viewport_mode_is_one_unit_per_pixel,
 
 // Fails until fixed: setViewport changes the viewport at once, but the projection only follows when the renderer caches
 // it on the next render. In between, ScreenToWorld and WorldToScreen mix the new viewport with the old projection. The
-// overlay maps through them, so on the first frame after every resize it lays out and hit tests with distances off by
+// gui maps through them, so on the first frame after every resize it lays out and hit tests with distances off by
 // the old/new size ratio (a tiling compositor resizes each window right after mapping it; a drag resize does it every
 // frame). Calling CacheMatrices at the end of setViewport fixes it
 ONYX_TEST(view, conversions_follow_a_resize_before_the_next_render,

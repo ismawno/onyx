@@ -12,7 +12,7 @@ enum OutputFormat : u8
     Output_Events,
 };
 
-// how fast the overlay test engine plays the user (engine.hpp)
+// how fast the gui test engine plays the user (engine.hpp)
 enum Speed : u8
 {
     Speed_Fast,
@@ -48,7 +48,7 @@ constexpr usz SupervisorMaxAllocation = usz(1) << 20;
 constexpr usz WorkerMaxAllocation = usz(1) << 16;
 
 bool ParseOptions(int argc, char **argv, Options &options);
-// the options in force, for code that runs inside a test (the overlay test engine reads the speed)
+// the options in force, for code that runs inside a test (the gui test engine reads the speed)
 const Options &GetOptions();
 
 int RunWorker(const Options &options);

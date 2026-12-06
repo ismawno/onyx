@@ -147,7 +147,7 @@ void ReleaseTestObjects(const bool destroy)
         for (u32 i = s_TestRenderTextures.GetSize(); i-- > 0;)
             Onyx::DestroyRenderTexture(s_TestRenderTextures[i]);
         // Quit closes every window on the next Running, which also takes the request back
-        Onyx::Quit(Onyx::QuitFlag_DestroyWindows | Onyx::QuitFlag_DestroyFloatingOverlays);
+        Onyx::Quit(Onyx::QuitFlag_DestroyWindows | Onyx::QuitFlag_DestroyFloatingGuis);
         Onyx::Running();
     }
     testContexts<D2>().Clear();

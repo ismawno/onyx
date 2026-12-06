@@ -1284,7 +1284,7 @@ template <Dimension D> Resource DynamicMesh_Register()
 {
     TKit::StaticHive<DynamicMeshData<D>, ONYX_MAX_MESH_IDS_PER_POOL> &meshes = getData<D>().DynamicMeshes;
     TKIT_ASSERT(meshes.GetSize() < ONYX_MAX_MESH_IDS_PER_POOL,
-                "[ONYX][RESOURCES] There are already ONYX_MAX_MESH_IDS_PER_POOL = {} {}D dynamic meshes (every overlay "
+                "[ONYX][RESOURCES] There are already ONYX_MAX_MESH_IDS_PER_POOL = {} {}D dynamic meshes (every gui "
                 "registers 96 2D ones). Raise it at compile time by defining ONYX_MAX_MESH_IDS_PER_POOL yourself",
                 ONYX_MAX_MESH_IDS_PER_POOL, u8(D));
     const u32 mid = meshes.Insert();

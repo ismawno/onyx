@@ -9,13 +9,13 @@ namespace OnyxTest
 //  Finding windows
 // ---------------------------------------------------------------------------------------------------------------------
 
-// The overlay keeps its windows private and has no public lookup, and the engine needs one that never creates a window
-// (BeginWindow would). Overlay::findWindow is exactly that. Names in an explicit instantiation are not access checked
-// ([temp.spec.general]), which is how this reaches it without changing Onyx. A public Overlay::FindWindow would replace
-// it (proposals/overlay-find-window.diff)
+// The gui keeps its windows private and has no public lookup, and the engine needs one that never creates a window
+// (BeginWindow would). Gui::findWindow is exactly that. Names in an explicit instantiation are not access checked
+// ([temp.spec.general]), which is how this reaches it without changing Onyx. A public Gui::FindWindow would replace
+// it (proposals/gui-find-window.diff)
 namespace
 {
-using FindWindowMember = Onyx::OverlayWindow *(Onyx::Overlay::*)(Onyx::LayoutId);
+using FindWindowMember = Onyx::GuiWindow *(Onyx::Gui::*)(Onyx::LayoutId);
 struct FindWindowTag
 {
 };
@@ -27,15 +27,15 @@ template <FindWindowMember Member> struct FindWindowAccess
         return Member;
     }
 };
-template struct FindWindowAccess<&Onyx::Overlay::findWindow>;
+template struct FindWindowAccess<&Onyx::Gui::findWindow>;
 } // namespace
 
-static Onyx::OverlayWindow *findWindow(Onyx::Overlay *overlay, const usz id)
+static Onyx::GuiWindow *findWindow(Onyx::Gui *gui, const usz id)
 {
-    return (overlay->*findWindowMember(FindWindowTag{}))(Onyx::LayoutId{id});
+    return (gui->*findWindowMember(FindWindowTag{}))(Onyx::LayoutId{id});
 }
 // begun on this frame. capture() runs between the gui and Draw, while this still holds
-static bool isSubmitted(const Onyx::OverlayWindow *win)
+static bool isSubmitted(const Onyx::GuiWindow *win)
 {
     return win && win->SubmissionOrder != TKIT_U32_MAX;
 }
@@ -44,7 +44,7 @@ static bool isSubmitted(const Onyx::OverlayWindow *win)
 //  Paths
 // ---------------------------------------------------------------------------------------------------------------------
 
-// what Overlay::IdFromStack does: the parent is hashed as a LayoutId and the id as a plain integer (std::hash differs
+// what Gui::IdFromStack does: the parent is hashed as a LayoutId and the id as a plain integer (std::hash differs
 // for them on some standard libraries)
 static usz stackId(const usz parent, const usz id)
 {
@@ -52,7 +52,7 @@ static usz stackId(const usz parent, const usz id)
 }
 static usz labelId(const String &label)
 {
-    return Onyx::OverlayLabel(StringView{label.GetData(), label.GetSize()}).Id.Id;
+    return Onyx::GuiLabel(StringView{label.GetData(), label.GetSize()}).Id.Id;
 }
 static usz nameId(const char *name)
 {
@@ -86,7 +86,7 @@ static Array<String> splitPath(const String &path)
     return segments;
 }
 
-static ItemInfo toItem(Onyx::OverlayWindow *win, const Onyx::LayoutElementQueryInfo *info)
+static ItemInfo toItem(Onyx::GuiWindow *win, const Onyx::LayoutElementQueryInfo *info)
 {
     ItemInfo item{};
     if (!info)
@@ -126,7 +126,7 @@ ItemInfo UiEngine::resolveItem(const String &path) const
 
     // a root window begins with an empty id stack: its label's id is both its window id and the top of the stack
     usz chain = labelId(segments[0]);
-    Onyx::OverlayWindow *root = findWindow(m_Overlay, chain);
+    Onyx::GuiWindow *root = findWindow(m_Gui, chain);
     if (!isSubmitted(root))
         return {};
     if (segments.GetSize() == 1)
@@ -142,7 +142,7 @@ ItemInfo UiEngine::resolveItem(const String &path) const
 
     // the tab of a docked window and the divider of the split it sits in. neither has an id a path could spell (dock
     // nodes are named after their address), so they are reached through the window. its tab is drawn by its node's tab
-    // bar when the overlay draws, with an empty id stack: a selectable given IdFromStack(window id) under the id of
+    // bar when the gui draws, with an empty id stack: a selectable given IdFromStack(window id) under the id of
     // the bar, which PushId stacks once more (endTabBar). the divider is the border of the node's parent
     if (segments.GetSize() == 2 && (segments[1] == "##DockTab" || segments[1] == "##DockDivider"))
     {
@@ -157,7 +157,7 @@ ItemInfo UiEngine::resolveItem(const String &path) const
     }
 
     // windows met along the way (child windows, popups): the item lives in the layout of the innermost one
-    TKit::StaticArray<Onyx::OverlayWindow *, 16> windows{};
+    TKit::StaticArray<Onyx::GuiWindow *, 16> windows{};
     windows.Append(root);
     usz parent = chain;
     for (usize i = 1; i < segments.GetSize(); ++i)
@@ -173,9 +173,9 @@ ItemInfo UiEngine::resolveItem(const String &path) const
         if (i + 1 == segments.GetSize() || windows.GetSize() == windows.GetCapacity())
             continue;
         // child windows and popups are found by their label's id, or by the stacked one with MergeIdWithStack
-        Onyx::OverlayWindow *win = findWindow(m_Overlay, id);
+        Onyx::GuiWindow *win = findWindow(m_Gui, id);
         if (!isSubmitted(win))
-            win = findWindow(m_Overlay, chain);
+            win = findWindow(m_Gui, chain);
         if (isSubmitted(win) && win != windows.GetBack())
             windows.Append(win);
     }
@@ -192,7 +192,7 @@ ItemInfo UiEngine::resolveItem(const String &path) const
     };
     for (u32 i = windows.GetSize() - 1; i < windows.GetSize(); --i)
     {
-        Onyx::OverlayWindow *win = windows[i];
+        Onyx::GuiWindow *win = windows[i];
         const Onyx::Layout *layout = win->GetActiveLayout();
         for (const usz id : candidates)
             if (const Onyx::LayoutElementQueryInfo *info = layout->QueryElement(Onyx::LayoutId{id}))
@@ -207,13 +207,13 @@ WindowInfo UiEngine::resolveWindow(const String &path) const
     if (segments.IsEmpty())
         return {};
     usz chain = labelId(segments[0]);
-    Onyx::OverlayWindow *win = findWindow(m_Overlay, chain);
+    Onyx::GuiWindow *win = findWindow(m_Gui, chain);
     for (usize i = 1; i < segments.GetSize() && win; ++i)
     {
         const usz id = labelId(segments[i]);
         chain = stackId(chain, id);
-        Onyx::OverlayWindow *child = findWindow(m_Overlay, id);
-        win = child ? child : findWindow(m_Overlay, chain);
+        Onyx::GuiWindow *child = findWindow(m_Gui, id);
+        win = child ? child : findWindow(m_Gui, chain);
     }
     if (!isSubmitted(win))
         return {};
@@ -235,16 +235,16 @@ WindowInfo UiEngine::resolveWindow(const String &path) const
 //  Engine
 // ---------------------------------------------------------------------------------------------------------------------
 
-UiEngine::UiEngine(const u32v2 &size, const Onyx::OverlayFlags flags) : m_Speed(GetOptions().PlaySpeed)
+UiEngine::UiEngine(const u32v2 &size, const Onyx::GuiFlags flags) : m_Speed(GetOptions().PlaySpeed)
 {
     // named after the test, for whoever watches a slow run
     const String title = String::Format("onyx-tests: {}", Catch::getResultCapture().getCurrentTestName());
     m_Window = OpenTestWindow({.Size = size, .Flags = Onyx::WindowFlag_VirtualInput, .Title = title.CString()});
-    Onyx::OverlaySpecs specs{};
+    Onyx::GuiSpecs specs{};
     specs.Flags = flags;
-    m_Overlay = m_Window->CreateOverlay(specs);
+    m_Gui = m_Window->CreateGui(specs);
 
-    // the injected mouse moves no real cursor: draw one, in a view of its own above the overlay's
+    // the injected mouse moves no real cursor: draw one, in a view of its own above the gui's
     if (m_Speed != Speed_Fast)
     {
         m_CursorCamera.Mode = Onyx::CameraMode_Viewport;
@@ -256,7 +256,7 @@ UiEngine::UiEngine(const u32v2 &size, const Onyx::OverlayFlags flags) : m_Speed(
     }
 
     // render once before the first gui frame: views only get their viewport on their first render, and windows
-    // declared before it are clamped against a placeholder (overlay.windows_declared_before_the_first_render_keep_
+    // declared before it are clamped against a placeholder (gui.windows_declared_before_the_first_render_keep_
     // their_place covers that bug)
     Frame(1);
     // a press counts as part of a double click only if it follows another within the click window. the first one
@@ -285,9 +285,9 @@ void UiEngine::frame()
 {
     Onyx::Running();
     if (Func)
-        Func(m_Overlay);
+        Func(m_Gui);
     capture();
-    m_Overlay->Draw();
+    m_Gui->Draw();
     drawCursor();
     Onyx::Transfer();
     Onyx::Render();
@@ -358,7 +358,7 @@ bool UiEngine::ResizeNative(const f32v2 &size, const u32 maxFrames)
         Yield();
         if (Math::Approximately(m_Window->GetSize(), size, 1.f))
         {
-            // the overlay sees the resize event on the next draw, and lays out for it on the one after
+            // the gui sees the resize event on the next draw, and lays out for it on the one after
             Yield(3);
             return true;
         }
@@ -468,7 +468,7 @@ void UiEngine::MouseMove(const f32v2 &position, u32 steps)
 
 void UiEngine::waitClickWindow()
 {
-    const f64 window = f64(m_Overlay->GetStyle(Onyx::OverlayStyle_ClickMilliseconds)) + 30.0;
+    const f64 window = f64(m_Gui->GetStyle(Onyx::GuiStyle_ClickMilliseconds)) + 30.0;
     const f64 sincePress = m_SincePress.GetElapsed().AsMilliseconds<f64>();
     const f64 sinceRelease = m_SinceRelease.GetElapsed().AsMilliseconds<f64>();
     const f64 elapsed = sincePress < sinceRelease ? sincePress : sinceRelease;
@@ -494,7 +494,7 @@ void UiEngine::MouseClick(const Onyx::Mouse button)
 {
     MouseDown(button);
     MouseUp(button);
-    // the overlay sees the release when it draws, the gui reacts on the next frame, and anything that appears because
+    // the gui sees the release when it draws, the gui reacts on the next frame, and anything that appears because
     // of it is on screen (and can be looked up) one frame after that
     Yield(3);
     pause(300.0);
@@ -576,7 +576,7 @@ void UiEngine::ItemDragAndDrop(const char *source, const char *target)
     note("drag '{}' onto '{}'", absolute(source), absolute(target));
     MouseMove(from.Center());
     MouseDown();
-    // a few pixels first, so the overlay sees a drag start on the source
+    // a few pixels first, so the gui sees a drag start on the source
     MouseMove(from.Center() + f32v2{6.f, 0.f}, 3);
     const ItemInfo to = waitItem(target, "drop onto");
     MouseMove(to.Center(), m_Speed == Speed_Fast ? 12 : 0);
@@ -626,7 +626,7 @@ void UiEngine::MenuClick(const char *path)
         }
         // into the menu: straight down from where the mouse is, a few pixels a frame, then across onto the item. an
         // open menu closes when the cursor crosses the gap below its header too quickly
-        // (overlay.menus_survive_a_quick_move_onto_their_items)
+        // (gui.menus_survive_a_quick_move_onto_their_items)
         const f32v2 below{m_Mouse[0], item.Min[1] + 2.f};
         const f32 distance = Math::Norm(below - m_Mouse);
         MouseMove(below, distance < 36.f ? 12 : u32(distance / 3.f));

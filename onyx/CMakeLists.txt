@@ -17,7 +17,7 @@ set(SOURCES
     source/color.cpp
     source/transform.cpp
     source/layout.cpp
-    source/overlay.cpp
+    source/gui.cpp
     source/conversion.cpp
     source/window.cpp)
 

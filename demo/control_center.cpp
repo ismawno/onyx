@@ -52,12 +52,12 @@
 //     2. Visual review bookkeeping: visual checks, categories and saved verdicts
 //     3. UI helpers: text, badges, tooltips, help popups and check rows
 //     4. Application state, the automated test runner's included
-//     5. Setup: resources, window, views, contexts, render textures, overlay
+//     5. Setup: resources, window, views, contexts, render textures, gui
 //     6. Layouts, events and camera control
 //     7. Usage meters: what a frame and the resources use of every maximum Onyx has
 //     8. Scene drawing, one function per view
 //     9. Audio: procedural sources and spatial orbit
-//    10. Overlay panels: visual review, automated tests, report, manual, dashboard, docked galleries, category panels
+//    10. Gui panels: visual review, automated tests, report, manual, dashboard, docked galleries, category panels
 //    11. Categories: titles, help, visual checks and the functions behind each panel
 //    12. Main loop
 //
@@ -67,7 +67,7 @@
 #include "onyx/context.hpp"
 #include "onyx/core.hpp"
 #include "onyx/onyx.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "onyx/sanitizer_options.hpp"
 #ifdef ONYX_ENABLE_AUDIO
 #    include "onyx/audio.hpp"
@@ -386,18 +386,18 @@ constexpr const char *VerdictMeanings[Verdict_Count] = {
     "TODO: visual check waiting for your verdict", "GOOD: visual check you judged right",
     "BAD: visual check you judged broken", "SKIP: visual check you chose to skip"};
 
-static void text(Onyx::Overlay *ui, const Onyx::Color &color, const TKit::StringView str,
+static void text(Onyx::Gui *ui, const Onyx::Color &color, const TKit::StringView str,
                  const Onyx::LayoutTextMode mode = Onyx::TextMode_Unbounded)
 {
-    ui->PushStyleColor(Onyx::OverlayColor_Text, color);
+    ui->PushStyleColor(Onyx::GuiColor_Text, color);
     ui->TextRaw(mode, str);
     ui->PopStyleColor();
 }
 
-static void badge(Onyx::Overlay *ui, const char *label, const Onyx::Color &color)
+static void badge(Onyx::Gui *ui, const char *label, const Onyx::Color &color)
 {
     ui->BeginPanel({.FillColor = color,
-                    .Alignment = Onyx::Overlay::Center,
+                    .Alignment = Onyx::Gui::Center,
                     .Sizing = {Onyx::LayoutSizing::Fit(48.f), Onyx::LayoutSizing::Fit()},
                     .Shape = Onyx::LayoutShape::Rectangle(4.f),
                     .Padding = f32v4{5.f, 5.f, 1.f, 1.f}});
@@ -407,7 +407,7 @@ static void badge(Onyx::Overlay *ui, const char *label, const Onyx::Color &color
 
 // a small square in the tint of the view a check concerns. checks about no view in particular keep the slot empty, so
 // names stay aligned
-static void swatch(Onyx::Overlay *ui, const PaneId pane)
+static void swatch(Onyx::Gui *ui, const PaneId pane)
 {
     ui->Panel({.FillColor = pane == Pane_None ? Onyx::Color_Transparent : PaneInfos[pane].Tint,
                .Sizing = Onyx::LayoutSizing::Fixed(f32v2{10.f}),
@@ -415,25 +415,25 @@ static void swatch(Onyx::Overlay *ui, const PaneId pane)
 }
 
 // a measured value: dim label, then the value
-static void field(Onyx::Overlay *ui, const char *label, const TKit::StringView value)
+static void field(Onyx::Gui *ui, const char *label, const TKit::StringView value)
 {
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     text(ui, Theme::Dim, label);
     text(ui, Theme::Info, value);
     ui->PopPanel();
 }
 
 // explanations live in tooltips, so they take no room from the scene. they are drawn in the main view on Wayland,
-// where windows are not promoted: NoPromotion keeps them inside the window elsewhere too, and the overlay clamps them
+// where windows are not promoted: NoPromotion keeps them inside the window elsewhere too, and the gui clamps them
 // to its right and bottom edges. the fixed maximum width keeps long ones from stretching
-static void tooltip(Onyx::Overlay *ui, const Onyx::Color &color, const char *heading, const TKit::StringView body,
-                    const Onyx::OverlayFocusFlags flags = 0)
+static void tooltip(Onyx::Gui *ui, const Onyx::Color &color, const char *heading, const TKit::StringView body,
+                    const Onyx::GuiFocusFlags flags = 0)
 {
-    if (!ui->IsItemHovered(Onyx::OverlayFocusFlag_ShortDelay | flags))
+    if (!ui->IsItemHovered(Onyx::GuiFocusFlag_ShortDelay | flags))
         return;
-    ui->BeginTooltip(Onyx::OverlayTooltipFlag_Reset);
+    ui->BeginTooltip(Onyx::GuiTooltipFlag_Reset);
     ui->BeginPanel({.Direction = Onyx::LayoutDirection_TopToBottom,
-                    .Alignment = Onyx::Overlay::TopLeft,
+                    .Alignment = Onyx::Gui::TopLeft,
                     .Sizing = {Onyx::LayoutSizing::Fit(0.f, TooltipWidth), Onyx::LayoutSizing::Fit()},
                     .ChildGap = 4.f});
     text(ui, color, heading, Onyx::TextMode_Wrapped);
@@ -444,16 +444,16 @@ static void tooltip(Onyx::Overlay *ui, const Onyx::Color &color, const char *hea
 }
 
 // long explanations go behind a small help button that opens a popup, read at leisure and closed. the popup id must be
-// unique across the whole overlay
-static void helpButton(Onyx::Overlay *ui, const TKit::StringView popup, const char *title, const char *body)
+// unique across the whole gui
+static void helpButton(Onyx::Gui *ui, const TKit::StringView popup, const char *title, const char *body)
 {
-    if (ui->Button("?##help", Onyx::OverlayButtonFlag_Small))
+    if (ui->Button("?##help", Onyx::GuiButtonFlag_Small))
         ui->OpenPopup(Onyx::LayoutId{popup});
     tooltip(ui, Theme::Accent, title, "Click for the full explanation");
-    if (!ui->BeginPopup(popup, Onyx::OverlayWindowFlag_AutoResize))
+    if (!ui->BeginPopup(popup, Onyx::GuiWindowFlag_AutoResize))
         return;
     ui->BeginPanel({.Direction = Onyx::LayoutDirection_TopToBottom,
-                    .Alignment = Onyx::Overlay::TopLeft,
+                    .Alignment = Onyx::Gui::TopLeft,
                     .Sizing = {Onyx::LayoutSizing::Fixed(PopupWidth), Onyx::LayoutSizing::Fit()},
                     .ChildGap = 6.f});
     text(ui, Theme::Accent, title);
@@ -465,13 +465,13 @@ static void helpButton(Onyx::Overlay *ui, const TKit::StringView popup, const ch
 }
 
 // returns true when the verdict changed, so it can be saved
-static bool drawVisualCheck(Onyx::Overlay *ui, VisualCheck &check, const bool applicable)
+static bool drawVisualCheck(Onyx::Gui *ui, VisualCheck &check, const bool applicable)
 {
     ui->PushId(Onyx::LayoutId{&check});
     ui->BeginPanel(ui->IdFromStack("row"), {.Direction = Onyx::LayoutDirection_LeftToRight,
-                                            .Alignment = Onyx::Overlay::CenterLeft,
+                                            .Alignment = Onyx::Gui::CenterLeft,
                                             .Sizing = {Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Fit()},
-                                            .ChildGap = ui->GetStyle(Onyx::OverlayStyle_ChildGap)});
+                                            .ChildGap = ui->GetStyle(Onyx::GuiStyle_ChildGap)});
     if (applicable)
         badge(ui, VerdictBadges[check.Mark], VerdictColors[check.Mark]);
     else
@@ -519,7 +519,7 @@ struct Pane
     Onyx::RenderContext<D2> *Context = nullptr; // the context that draws into Frame
     Onyx::RenderTexture *Texture = nullptr;     // what the pane renders into in the docked layout
 
-    // where the overlay drew the docked texture last frame, in logical window pixels, and whether it was hovered
+    // where the gui drew the docked texture last frame, in logical window pixels, and whether it was hovered
     f32v2 ImagePos{0.f};
     f32v2 ImageSize{0.f};
     bool ImageHovered = false;
@@ -741,7 +741,7 @@ static f32 usageFill(const UsageMeters &meters, const u32 meter)
 // the view lab: one more 2D view on the window, reconfigured from its panel
 enum LabPlacement : u8
 {
-    LabPlacement_AboveScene, // over the four views, under the overlay
+    LabPlacement_AboveScene, // over the four views, under the gui
     LabPlacement_BelowScene,
 };
 
@@ -774,7 +774,7 @@ enum InspectedView : u8
     Inspect_Gallery3,
     Inspect_Labels3,
     Inspect_Textures,
-    Inspect_Overlay,
+    Inspect_Gui,
     Inspect_RtScaled,
     Inspect_RtFixed,
     Inspect_Lab,
@@ -899,7 +899,7 @@ enum TestState : u8
 // one failed check, as Catch2 reports it
 struct TestFailure
 {
-    String Where;      // tests/suites/overlay.cpp:179
+    String Where;      // tests/suites/gui.cpp:179
     String Expression; // CHECK( presses == 1u )
     String Expansion;  // 0 == 1
     String Info;       // the messages in force, one a line: CHECK_MSG, INFO, the engine's last actions
@@ -1102,7 +1102,7 @@ struct ShaderState
 struct App
 {
     Onyx::Window *Window = nullptr;
-    Onyx::Overlay *Ui = nullptr;
+    Onyx::Gui *Ui = nullptr;
 
     // cameras live here, render views only keep a pointer to them. a pane's window and texture views share its camera
     Onyx::Camera<D2> PixelCam{};
@@ -1176,7 +1176,7 @@ struct App
     // ui state
     bool ShowManual = true;
     bool ShowTests = false;
-    bool ShowOverlayDemo = false;
+    bool ShowGuiDemo = false;
     // how many frames each inspected view rendered with each of its framebuffers
     TKit::FixedArray<TKit::FixedArray<u32, 4>, Inspect_Count> FramebufferUse{};
     bool LabMouseInside = false;  // over the part of the lab view its scissor lets through
@@ -1277,7 +1277,7 @@ static void setup(App &app)
         app.View3[m] = targets[Pane_Gallery3]->CreateRenderView<D3>(&app.Cam3, {.Flags = galleryFlags});
         // 2D views can sit on top of 3D ones: this transparent view shares the 3D gallery's viewport and draws its
         // title, corner brackets and cursor. it only shows if 2D and 3D views are composited by layer. the clear color
-        // is transparent black, like the overlay's
+        // is transparent black, like the gui's
         app.Panes[Pane_Gallery3].Frame[m] = targets[Pane_Gallery3]->CreateRenderView<D2>(&app.LabelCam);
         app.Panes[Pane_Textures].Frame[m] = targets[Pane_Textures]->CreateRenderView<D2>(&app.TexturesCam);
 
@@ -1319,10 +1319,10 @@ static void setup(App &app)
     app.LabCtx = Onyx::CreateRenderContext<D2>();
     app.LabCtx->AddTarget(app.LabView);
 
-    // -- overlay ----------------------------------------------------------------------------------------------------
+    // -- gui ----------------------------------------------------------------------------------------------------
     // created last and explicitly brought to the top, so it is drawn above every scene view. docking is off unless
     // asked for at creation
-    app.Ui = win->CreateOverlay({.Flags = Onyx::OverlayFlag_Docking});
+    app.Ui = win->CreateGui({.Flags = Onyx::GuiFlag_Docking});
     win->BringToTop(app.Ui->GetMainNativeWindow()->View);
 }
 
@@ -1335,7 +1335,7 @@ static void setup(App &app)
 // frame, so it would never show again. undocking happens at the end of the frame
 static void undockPanels(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     for (const Category &cat : app.Categories)
         ui->UndockWindow(Onyx::LayoutId{cat.Title});
     ui->UndockWindow(Onyx::LayoutId{ControlCenterTitle});
@@ -1381,7 +1381,7 @@ static void setLayout(App &app, const LayoutMode mode)
 }
 
 // docked textures follow the logical size of their panels at the window's content scale, and the mouse is mapped from
-// the panel's image into the texture. the image rectangle and its hover state come from last frame's overlay pass
+// the panel's image into the texture. the image rectangle and its hover state come from last frame's gui pass
 static void updatePanes(App &app)
 {
     const f32v2 mouse = app.Window->GetMousePosition();
@@ -1463,7 +1463,7 @@ static void processEvents(App &app)
             break;
         case Onyx::Event_Scrolled:
             in.LastScroll = event.ScrollOffset;
-            // docked galleries live inside overlay windows, so only the direct layout defers to the overlay here. a
+            // docked galleries live inside gui windows, so only the direct layout defers to the gui here. a
             // docked pane only counts as hovered when its image is the topmost thing under the mouse
             if (app.Mode == Mode_Direct && app.Ui->WantCaptureScroll())
                 break;
@@ -1500,14 +1500,14 @@ static void processEvents(App &app)
     }
 }
 
-// only the hovered gallery's camera moves, and never while the overlay wants the keyboard. note that
-// Window::GetMouseRenderView<D2>() is not usable here: the overlay's own view is a 2D view covering the whole window,
-// and it is always on top. in the docked layout the mouse is always over an overlay window, so the mouse capture is
+// only the hovered gallery's camera moves, and never while the gui wants the keyboard. note that
+// Window::GetMouseRenderView<D2>() is not usable here: the gui's own view is a 2D view covering the whole window,
+// and it is always on top. in the docked layout the mouse is always over an gui window, so the mouse capture is
 // ignored there and the image hover decides
 static void controlCameras(App &app)
 {
-    const bool overlayMouse = app.Mode == Mode_Direct && app.Ui->WantCaptureMouse();
-    if (app.Ui->WantCaptureKeyboard() || overlayMouse)
+    const bool guiMouse = app.Mode == Mode_Direct && app.Ui->WantCaptureMouse();
+    if (app.Ui->WantCaptureKeyboard() || guiMouse)
         return;
     const TKit::Timespan dt = Onyx::GetDeltaTime(app.Window);
     if (app.Panes[Pane_Gallery2].MouseInside)
@@ -1865,7 +1865,7 @@ static void measureUsage(UsageMeters &meters, const PoolLimits &pools,
         meters.Peak[i] = Math::Max(meters.Peak[i], now[i]);
 }
 
-// every context the renderer transfers. the overlay's floating windows, when promoted to windows of their own, have
+// every context the renderer transfers. the gui's floating windows, when promoted to windows of their own, have
 // contexts of their own that are not reachable from here
 static void measureUsage(App &app)
 {
@@ -2795,7 +2795,7 @@ static void setupAudio(App &app)
 }
 
 // one column of the audio scope: a bar of height |value| * half, above the middle line when positive
-static void scopeColumn(Onyx::Overlay *ui, const f32 value, const f32 height, const Onyx::Color &color)
+static void scopeColumn(Onyx::Gui *ui, const f32 value, const f32 height, const Onyx::Color &color)
 {
     const f32 half = 0.5f * height;
     const f32 v = Math::Clamp(value, -1.f, 1.f);
@@ -2865,7 +2865,7 @@ static void updateAudio(App &app)
 #endif
 
 // =====================================================================================================================
-//  10. OVERLAY PANELS
+//  10. GUI PANELS
 // =====================================================================================================================
 
 constexpr const char *LegendPopup = "Legend##popup";
@@ -2903,15 +2903,15 @@ static bool isApplicable(const App &app, const VisualCheck &check)
 // panels float in the direct layout, where they were born, and never dock: NoDocking also undocks a window that was
 // docked. leaving the docked layout puts them back in place for two frames, since the first one only undocks them. in
 // the docked layout the dock tree places them
-static Onyx::OverlayWindowFlags placeWindow(const App &app, const f32v2 &position, const f32v2 &size)
+static Onyx::GuiWindowFlags placeWindow(const App &app, const f32v2 &position, const f32v2 &size)
 {
     if (app.Mode == Mode_Docked)
         return 0;
-    const Onyx::OverlayCondition cond =
-        app.PlacePanels > 0 ? Onyx::OverlayCondition_Always : Onyx::OverlayCondition_OnBirth;
+    const Onyx::GuiCondition cond =
+        app.PlacePanels > 0 ? Onyx::GuiCondition_Always : Onyx::GuiCondition_OnBirth;
     app.Ui->SetNextWindowPosition(position, cond);
     app.Ui->SetNextWindowSize(size, cond);
-    return Onyx::OverlayWindowFlag_NoDocking;
+    return Onyx::GuiWindowFlag_NoDocking;
 }
 
 static void startPresentCycle(App &app)
@@ -3433,8 +3433,8 @@ static bool matchesFilter(const TestRunner &tr, const TestEntry &test)
     return tr.Filter[0] == '\0' || test.Id.Contains(tr.Filter);
 }
 
-// the overlay's own fold arrows, or plain characters with a font that lacks them
-static Onyx::CodePoint foldArrow(const Onyx::Overlay *ui, const bool open)
+// the gui's own fold arrows, or plain characters with a font that lacks them
+static Onyx::CodePoint foldArrow(const Onyx::Gui *ui, const bool open)
 {
     const Onyx::Resource font = ui->GetMainNativeWindow()->Context->GetState().Font;
     const Onyx::CodePoint arrow = open ? Onyx::CodePoint_ArrowDown : Onyx::CodePoint_ArrowRight;
@@ -3442,13 +3442,13 @@ static Onyx::CodePoint foldArrow(const Onyx::Overlay *ui, const bool open)
 }
 
 // what went wrong, the way the runner reports it: for each failed check its source line and expression, the values
-// it saw, and the messages in force (CHECK_MSG, INFO, the overlay test engine's last actions). then how the process
+// it saw, and the messages in force (CHECK_MSG, INFO, the gui test engine's last actions). then how the process
 // ended and the last lines it printed
-static void drawFailures(Onyx::Overlay *ui, const TestEntry &test, const u32 maxOutputLines)
+static void drawFailures(Onyx::Gui *ui, const TestEntry &test, const u32 maxOutputLines)
 {
     for (const TestFailure &failure : test.Failures)
     {
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
         text(ui, Theme::Dim, failure.Where);
         if (!failure.Expression.IsEmpty())
             text(ui, Theme::Fail, failure.Expression);
@@ -3470,7 +3470,7 @@ static void drawFailures(Onyx::Overlay *ui, const TestEntry &test, const u32 max
     if (!test.Output.IsEmpty() && ui->PushTree(formatLine("Output ({} lines)###output", test.Output.GetSize()).View()))
     {
         const u32 size = Math::Min(maxOutputLines, test.Output.GetSize());
-        ui->BeginScroll("Output", 320.f, Onyx::OverlayScrollFlag_Borders);
+        ui->BeginScroll("Output", 320.f, Onyx::GuiScrollFlag_Borders);
         for (u32 i = 0; i < size; ++i)
             text(ui, Theme::Dim, test.Output[i], Onyx::TextMode_Wrapped);
         ui->EndScroll();
@@ -3480,16 +3480,16 @@ static void drawFailures(Onyx::Overlay *ui, const TestEntry &test, const u32 max
 
 static void drawTestRow(App &app, TestEntry &test, const bool running, const u32 maxOutputLines)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     ui->PushId(Onyx::LayoutId{&test});
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     ui->BeginDisabled(running);
     ui->CheckBox("##selected", &test.Selected);
     ui->EndDisabled();
     badge(ui, TestBadges[test.State], TestColors[test.State]);
     // the buttons before the id: a long id would push them out of the window
     ui->BeginDisabled(running);
-    if (ui->Button("Run##run", Onyx::OverlayButtonFlag_Small))
+    if (ui->Button("Run##run", Onyx::GuiButtonFlag_Small))
     {
         TestPicks one{};
         one.Append(&test);
@@ -3499,7 +3499,7 @@ static void drawTestRow(App &app, TestEntry &test, const bool running, const u32
     tooltip(ui, Theme::Accent, "Runs this test alone", "");
     if (isBadTest(test.State) || test.State == Test_Known)
     {
-        if (ui->Button("Copy##copy", Onyx::OverlayButtonFlag_Small))
+        if (ui->Button("Copy##copy", Onyx::GuiButtonFlag_Small))
         {
             String report = String::Format("{} {}\n", TestBadges[test.State], test.Id);
             appendFailures(report, test, "  ");
@@ -3529,7 +3529,7 @@ static void drawTestRow(App &app, TestEntry &test, const bool running, const u32
 // that runs just this suite
 static void drawSuite(App &app, const u32 begin, const u32 end, const bool running)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     TestRunner &tr = app.Tests;
     const String &suite = tr.Tests[begin].Suite;
 
@@ -3552,16 +3552,16 @@ static void drawSuite(App &app, const u32 begin, const u32 end, const bool runni
 
     ui->PushId(Onyx::LayoutId{suite});
     bool open = isSuiteOpen(tr, suite);
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     if (ui->Button(
-            Onyx::OverlayLabel{Onyx::LayoutId{"fold"}, Onyx::OverlayTitle{TKit::StringView{}, foldArrow(ui, open)}},
-            Onyx::OverlayButtonFlag_Small))
+            Onyx::GuiLabel{Onyx::LayoutId{"fold"}, Onyx::GuiTitle{TKit::StringView{}, foldArrow(ui, open)}},
+            Onyx::GuiButtonFlag_Small))
     {
         open = !open;
         setSuiteOpen(tr, suite, open);
     }
     ui->BeginDisabled(running);
-    if (ui->Button("Run suite##run", Onyx::OverlayButtonFlag_Small))
+    if (ui->Button("Run suite##run", Onyx::GuiButtonFlag_Small))
         startTests(app, tests, suite);
 
     bool select = allSelected;
@@ -3590,7 +3590,7 @@ static void drawSuite(App &app, const u32 begin, const u32 end, const bool runni
 
 static void drawAutomatedTests(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     TestRunner &tr = app.Tests;
     const bool running = tr.Running.load();
 
@@ -3599,7 +3599,7 @@ static void drawAutomatedTests(App &app)
          "processes, so a crash or an assert only takes its own test down. Tests open small windows while they run.",
          Onyx::TextMode_Wrapped);
 
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     if (ui->Button("Refresh list"))
         listTests(tr);
     tooltip(ui, Theme::Accent, "Lists the tests again",
@@ -3628,7 +3628,7 @@ static void drawAutomatedTests(App &app)
     }
 
     ui->BeginDisabled(running);
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     if (ui->Button(formatLine("Run all ({})###run all", all.GetSize()).View()))
         startTests(app, all, "all");
     if (ui->Button(formatLine("Run selected ({})###run selected", selected.GetSize()).View()))
@@ -3646,14 +3646,14 @@ static void drawAutomatedTests(App &app)
             "More is faster. Timing sensitive tests (frame pacing) are more reliable with fewer.");
 
     ui->BeginDisabled(running);
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
-    text(ui, Theme::Dim, "Overlay tests play at");
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
+    text(ui, Theme::Dim, "Gui tests play at");
     ui->RadioButton("Fast", &tr.Speed, u32(Speed_Fast));
     ui->RadioButton("Normal", &tr.Speed, u32(Speed_Normal));
     ui->RadioButton("Cinematic", &tr.Speed, u32(Speed_Cinematic));
     ui->PopPanel();
     ui->EndDisabled();
-    tooltip(ui, Theme::Accent, "How fast the overlay test engine plays the user",
+    tooltip(ui, Theme::Accent, "How fast the gui test engine plays the user",
             "Fast moves the mouse as quickly as frames go. Normal and cinematic move it like a person would and draw "
             "it, so a test can be watched: run one, or a suite with one test at a time.");
 
@@ -3664,7 +3664,7 @@ static void drawAutomatedTests(App &app)
                         "{} {} of {} ({}), {:.1f} s", running ? "Running" : "Ran", tr.Finished, tr.Planned, tr.Label,
                         tr.Seconds);
         const u32 bad = tr.Counts[Test_Fail] + tr.Counts[Test_Crash] + tr.Counts[Test_Timeout];
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
         badge(ui, running ? "RUN" : (bad ? "FAIL" : "PASS"), running ? Theme::Info : (bad ? Theme::Fail : Theme::Pass));
         text(ui, Theme::Text,
              formatLine("{} passed, {} failed, {} crashed, {} timed out, {} skipped, {} known", tr.Counts[Test_Pass],
@@ -3676,12 +3676,12 @@ static void drawAutomatedTests(App &app)
 
     // -- list ---------------------------------------------------------------------------------------------------------
     ui->HorizontalSeparator("Tests");
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
-    ui->InputText("Filter", tr.Filter, sizeof(tr.Filter), "Part of an id, e.g. overlay. or resize");
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
+    ui->InputText("Filter", tr.Filter, sizeof(tr.Filter), "Part of an id, e.g. gui. or resize");
     ui->CheckBox("Problems only", &tr.OnlyProblems);
     ui->PopPanel();
 
-    ui->BeginScroll("Test list", 520.f, Onyx::OverlayScrollFlag_Borders);
+    ui->BeginScroll("Test list", 520.f, Onyx::GuiScrollFlag_Borders);
     u32 i = 0;
     while (i < tr.Tests.GetSize())
     {
@@ -3696,7 +3696,7 @@ static void drawAutomatedTests(App &app)
 
 static void drawVisualReview(App &app, const GuideStep &step)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     text(ui, Theme::Dim,
          "What a program cannot judge: crisp text, blending, motion, sound. Each check says what to do in the showcase "
          "and what to look at, and you give the verdict. Verdicts are saved as you give them.",
@@ -3710,7 +3710,7 @@ static void drawVisualReview(App &app, const GuideStep &step)
     {
         ui->ProgressBar("##review", step.Total ? f32(step.Done) / f32(step.Total) : 1.f, "{} of {} judged", step.Done,
                         step.Total);
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
         badge(ui, "TODO", Theme::Todo);
         swatch(ui, step.Visual->Pane);
         text(ui, Theme::Text, step.Visual->Name);
@@ -3766,13 +3766,13 @@ static void drawTests(App &app, const GuideStep &step)
     app.ReviewTabOpen = false;
     if (!app.ShowTests)
         return;
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     const f32v2 wsize = f32v2{app.Window->GetSize()};
-    const Onyx::OverlayWindowFlags flags = placeWindow(app, f32v2{wsize[0] - 620.f, 16.f}, f32v2{604.f, 760.f});
+    const Onyx::GuiWindowFlags flags = placeWindow(app, f32v2{wsize[0] - 620.f, 16.f}, f32v2{604.f, 760.f});
     if (!ui->BeginWindow(TestsTitle, &app.ShowTests, flags))
         return;
 
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     if (ui->Button("Copy report"))
         copyReport(app);
     tooltip(ui, Theme::Accent, "Copies a plain text report",
@@ -3783,7 +3783,7 @@ static void drawTests(App &app, const GuideStep &step)
     ui->PopPanel();
 
     ui->BeginTabBar("Test kinds");
-    if (ui->BeginTab("Automated", Onyx::OverlayTabFlag_StartOpen))
+    if (ui->BeginTab("Automated", Onyx::GuiTabFlag_StartOpen))
     {
         drawAutomatedTests(app);
         ui->EndTab();
@@ -3802,9 +3802,9 @@ static void drawManual(App &app)
 {
     if (!app.ShowManual)
         return;
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     const f32v2 wsize = f32v2{app.Window->GetSize()};
-    const Onyx::OverlayWindowFlags flags = placeWindow(app, f32v2{0.5f * wsize[0] - 280.f, 50.f}, f32v2{560.f, 690.f});
+    const Onyx::GuiWindowFlags flags = placeWindow(app, f32v2{0.5f * wsize[0] - 280.f, 50.f}, f32v2{560.f, 690.f});
     if (!ui->BeginWindow(ManualTitle, &app.ShowManual, flags))
         return;
 
@@ -3818,7 +3818,7 @@ static void drawManual(App &app)
     ui->HorizontalSeparator("The four views");
     for (u32 i = 0; i < Pane_Count; ++i)
     {
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
         swatch(ui, PaneId(i));
         text(ui, PaneInfos[i].Tint, PaneInfos[i].Name);
         text(ui, Theme::Dim, formatLine("({} in the direct layout)", PaneInfos[i].Corner).View());
@@ -3828,12 +3828,12 @@ static void drawManual(App &app)
     text(ui, Theme::Dim, "Every visual check about a view is tagged with that view's tint.", Onyx::TextMode_Wrapped);
 
     ui->HorizontalSeparator("Badges");
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     for (const TestState state : {Test_Pass, Test_Fail, Test_Crash, Test_Known})
         badge(ui, TestBadges[state], TestColors[state]);
     text(ui, Theme::Text, "Automated tests");
     ui->PopPanel();
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     for (u32 i = 0; i < Verdict_Count; ++i)
         badge(ui, VerdictBadges[i], VerdictColors[i]);
     text(ui, Theme::Text, "Visual checks: your verdict");
@@ -3862,7 +3862,7 @@ static void drawManual(App &app)
 
 static void drawFrameTimes(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     const TKit::Timespan active = Onyx::GetTargetDeltaTime(app.Window);
     const TKit::Timespan reference = active > TKit::Timespan{} ? active : app.Window->GetMonitorDeltaTime();
     const f32 target = Math::Max(reference.AsSeconds(), 1e-4f);
@@ -3870,7 +3870,7 @@ static void drawFrameTimes(App &app)
     constexpr f32 height = 44.f;
 
     ui->BeginPanel("Frame times", {.Direction = Onyx::LayoutDirection_LeftToRight,
-                                   .Alignment = Onyx::Overlay::BottomLeft,
+                                   .Alignment = Onyx::Gui::BottomLeft,
                                    .Sizing = {Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Fixed(height)},
                                    .ChildGap = 1.f});
     const u32 count = app.FrameTimes.GetSize();
@@ -3886,10 +3886,10 @@ static void drawFrameTimes(App &app)
 
 static void drawDashboard(App &app, const GuideStep &step)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     const f32v2 wsize = f32v2{app.Window->GetSize()};
-    const Onyx::OverlayWindowFlags flags = placeWindow(app, f32v2{16.f}, f32v2{390.f, wsize[1] - 32.f});
-    if (!ui->BeginWindow(ControlCenterTitle, Onyx::OverlayWindowFlag_MenuBar | flags))
+    const Onyx::GuiWindowFlags flags = placeWindow(app, f32v2{16.f}, f32v2{390.f, wsize[1] - 32.f});
+    if (!ui->BeginWindow(ControlCenterTitle, Onyx::GuiWindowFlag_MenuBar | flags))
         return;
 
     TestRunner &tr = app.Tests;
@@ -3899,7 +3899,7 @@ static void drawDashboard(App &app, const GuideStep &step)
         {
             if (ui->MenuItem("Direct: views in window quadrants", app.Mode == Mode_Direct))
                 app.RequestedMode = Mode_Direct;
-            const bool docking = ui->Flags & Onyx::OverlayFlag_Docking;
+            const bool docking = ui->Flags & Onyx::GuiFlag_Docking;
             ui->BeginDisabled(!docking);
             if (ui->MenuItem("Docked: every view in its own panel", app.Mode == Mode_Docked) && docking)
                 app.RequestedMode = Mode_Docked;
@@ -3911,9 +3911,9 @@ static void drawDashboard(App &app, const GuideStep &step)
                         "a full screen tab next to All panels.");
             else
                 tooltip(ui, Theme::Accent, "Docking is off",
-                        "OverlayFlag_Docking was turned off (the overlay demo's Configuration section can do it). Turn "
+                        "GuiFlag_Docking was turned off (the gui demo's Configuration section can do it). Turn "
                         "it back on to use the docked layout.",
-                        Onyx::OverlayFocusFlag_AllowBlockedByDisabled);
+                        Onyx::GuiFocusFlag_AllowBlockedByDisabled);
             ui->EndMenu();
         }
         if (ui->BeginMenu("Panels"))
@@ -3953,24 +3953,24 @@ static void drawDashboard(App &app, const GuideStep &step)
             ui->MenuItem(ManualTitle, &app.ShowManual);
             if (ui->MenuItem("Legend and controls"))
                 ui->OpenPopup(LegendPopup);
-            ui->MenuItem("Overlay demo (Overlay::ShowDemo)", &app.ShowOverlayDemo);
+            ui->MenuItem("Gui demo (Gui::ShowDemo)", &app.ShowGuiDemo);
             ui->EndMenu();
         }
         ui->EndMenuBar();
     }
 
-    if (ui->BeginPopup(LegendPopup, Onyx::OverlayWindowFlag_AutoResize))
+    if (ui->BeginPopup(LegendPopup, Onyx::GuiWindowFlag_AutoResize))
     {
         for (u32 i = Test_Pass; i < Test_StateCount; ++i)
         {
-            ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+            ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
             badge(ui, TestBadges[i], TestColors[i]);
             text(ui, Theme::Text, TestMeanings[i]);
             ui->PopPanel();
         }
         for (u32 i = 0; i < Verdict_Count; ++i)
         {
-            ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+            ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
             badge(ui, VerdictBadges[i], VerdictColors[i]);
             text(ui, Theme::Text, VerdictMeanings[i]);
             ui->PopPanel();
@@ -3991,7 +3991,7 @@ static void drawDashboard(App &app, const GuideStep &step)
 
     // -- tests -------------------------------------------------------------------------------------------------------
     ui->HorizontalSeparator("Tests");
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     if (tr.Running.load())
     {
         badge(ui, "RUN", Theme::Info);
@@ -4013,7 +4013,7 @@ static void drawDashboard(App &app, const GuideStep &step)
                                 : formatLine("Automated: {} tests, not run", tr.Tests.GetSize()).View());
     }
     ui->PopPanel();
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     u32 broken = 0;
     for (const Category &cat : app.Categories)
         for (const VisualCheck &check : cat.Visuals)
@@ -4061,7 +4061,7 @@ static void drawDashboard(App &app, const GuideStep &step)
                 bad += check.Mark == Verdict_Broken;
             }
         ui->PushId(Onyx::LayoutId{&cat});
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
         ui->CheckBox(cat.Title, &cat.Open);
         tooltip(ui, Theme::Accent, cat.Title, cat.Summary);
         if (bad)
@@ -4078,11 +4078,11 @@ static void drawDashboard(App &app, const GuideStep &step)
 // back next frame for updatePanes(), which resizes the texture and maps the mouse into it
 static void drawGalleryPanels(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
-    const Onyx::RenderView<D2> *overlay = ui->GetMainNativeWindow()->View;
-    const Onyx::OverlayWindowFlags flags = Onyx::OverlayWindowFlag_NoScrollBar |
-                                           Onyx::OverlayWindowFlag_NoVerticalScroll |
-                                           Onyx::OverlayWindowFlag_NoCloseButton;
+    Onyx::Gui *ui = app.Ui;
+    const Onyx::RenderView<D2> *gui = ui->GetMainNativeWindow()->View;
+    const Onyx::GuiWindowFlags flags = Onyx::GuiWindowFlag_NoScrollBar |
+                                           Onyx::GuiWindowFlag_NoVerticalScroll |
+                                           Onyx::GuiWindowFlag_NoCloseButton;
     for (u32 i = 0; i < Pane_Count; ++i)
     {
         Pane &pane = app.Panes[i];
@@ -4090,14 +4090,14 @@ static void drawGalleryPanels(App &app)
         if (!ui->BeginWindow(PaneInfos[i].Name, flags))
             continue;
         ui->Image(ui->IdFromStack("image"), *pane.Texture,
-                  Onyx::Overlay::LySz2{Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Grow()});
+                  Onyx::Gui::LySz2{Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Grow()});
         pane.ImageHovered = ui->IsItemHovered();
 
-        // the layout reports last frame's rectangle in the overlay's world space, by its bottom left corner
+        // the layout reports last frame's rectangle in the gui's world space, by its bottom left corner
         if (const Onyx::LayoutElementQueryInfo *info = ui->QueryLastItem())
         {
-            const f32v2 a = overlay->WorldToScreen(info->Position);
-            const f32v2 b = overlay->WorldToScreen(info->Position + info->Size);
+            const f32v2 a = gui->WorldToScreen(info->Position);
+            const f32v2 b = gui->WorldToScreen(info->Position + info->Size);
             pane.ImagePos = Math::Min(a, b);
             pane.ImageSize = Math::Absolute(b - a);
         }
@@ -4107,18 +4107,18 @@ static void drawGalleryPanels(App &app)
 
 static void drawCategoryPanels(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     for (u32 i = 0; i < Category_Count; ++i)
     {
         Category &cat = app.Categories[i];
         if (!cat.Open)
             continue;
         const f32 offset = 26.f * f32(i);
-        const Onyx::OverlayWindowFlags flags =
+        const Onyx::GuiWindowFlags flags =
             placeWindow(app, f32v2{430.f + offset, 40.f + offset}, f32v2{480.f, 640.f});
         if (!ui->BeginWindow(cat.Title, &cat.Open, flags))
             continue;
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
         const Line popup = formatLine("{}##help", cat.Title);
         helpButton(ui, popup.View(), cat.Title, cat.Concepts);
         text(ui, Theme::Dim, cat.Summary);
@@ -4130,7 +4130,7 @@ static void drawCategoryPanels(App &app)
 
 static void panelDpi(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     Onyx::Window *win = app.Window;
     const Graph::Window handle = win->GetHandle();
     const f32v2 scale = win->GetContentScale();
@@ -4164,7 +4164,7 @@ constexpr const char *FXAAModes = "Fast#Console#Quality low#Quality medium#Quali
 constexpr const char *FXAAModeNames[] = {"Fast", "Console", "Quality low", "Quality medium", "Quality high"};
 constexpr const char *InspectNames[Inspect_Count] = {
     "Pixel view", "2D gallery",          "3D gallery",         "3D gallery labels", "Textures",
-    "Overlay",    "Scaled texture view", "Fixed texture view", "Lab view",
+    "Gui",    "Scaled texture view", "Fixed texture view", "Lab view",
 };
 constexpr const char *SizingNames[] = {"proportional", "fixed"};
 
@@ -4197,7 +4197,7 @@ template <Onyx::Dimension D>
 static void inspectView(App &app, const InspectedView slot, const Onyx::RenderView<D> *rv, const char *target,
                         const bool mouseInside, const f32v2 &mouse)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     const Onyx::RenderViewFlags flags = rv->GetFlags();
     const Line tags = formatLine("{}{}{}{}", flags & Onyx::RenderViewFlag_Shadows ? " shadows" : "",
                                  flags & Onyx::RenderViewFlag_Outlines ? " outlines" : "",
@@ -4260,7 +4260,7 @@ static void inspectView(App &app, const InspectedView slot, const Onyx::RenderVi
 
 static void panelViews(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     const f32v2 mouse = app.Window->GetMousePosition();
     const char *paneTarget = app.Mode == Mode_Direct ? "the window" : "its panel's render texture";
     const Pane &pixel = app.Panes[Pane_Pixel];
@@ -4274,7 +4274,7 @@ static void panelViews(App &app)
     inspectView(app, Inspect_Gallery3, app.View3[app.Mode], paneTarget, gallery3.MouseInside, gallery3.Mouse);
     inspectView(app, Inspect_Labels3, gallery3.Frame[app.Mode], paneTarget, gallery3.MouseInside, gallery3.Mouse);
     inspectView(app, Inspect_Textures, textures.Frame[app.Mode], paneTarget, textures.MouseInside, textures.Mouse);
-    inspectView(app, Inspect_Overlay, app.Ui->GetMainNativeWindow()->View, "the window", app.Window->IsHovered(),
+    inspectView(app, Inspect_Gui, app.Ui->GetMainNativeWindow()->View, "the window", app.Window->IsHovered(),
                 mouse);
     inspectView(app, Inspect_RtScaled, app.RtScaledView, "the scaled render texture", false, mouse);
     inspectView(app, Inspect_RtFixed, app.RtFixedView, "the fixed render texture", false, mouse);
@@ -4296,8 +4296,8 @@ static void panelViews(App &app)
         f32 fov = Math::Degrees(persp.FieldOfView);
         if (ui->HorizontalSlider("Field of view (deg)", &fov, 10.f, 150.f, "{:.0f}"))
             persp.FieldOfView = Math::Radians(fov);
-        ui->HorizontalSlider("Near##persp", &persp.Near, 0.01f, 5.f, "{:.2f}", 1, Onyx::OverlaySliderFlag_Logarithmic);
-        ui->HorizontalSlider("Far##persp", &persp.Far, 5.f, 500.f, "{:.0f}", 1, Onyx::OverlaySliderFlag_Logarithmic);
+        ui->HorizontalSlider("Near##persp", &persp.Near, 0.01f, 5.f, "{:.2f}", 1, Onyx::GuiSliderFlag_Logarithmic);
+        ui->HorizontalSlider("Far##persp", &persp.Far, 5.f, 500.f, "{:.0f}", 1, Onyx::GuiSliderFlag_Logarithmic);
         persp.Far = Math::Max(persp.Far, persp.Near + 0.01f);
     }
     else
@@ -4326,7 +4326,7 @@ static void panelViews(App &app)
 // every setting of the lab view. its checks compare the view against these
 static void panelLab(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     Onyx::Window *win = app.Window;
     LabSettings &lab = app.Lab;
     Onyx::RenderView<D2> *rv = app.LabView;
@@ -4390,7 +4390,7 @@ static void panelLab(App &app)
     if (lab.FXAA)
         ui->DropDown("Lab FXAA mode", &lab.FXAAMode, FXAAModes);
     ui->CheckBox("Transparent background", &lab.TransparentBackground);
-    tooltip(ui, Theme::Accent, "Clears to transparent black, like the overlay",
+    tooltip(ui, Theme::Accent, "Clears to transparent black, like the gui",
             "The views below must show through the lab, with FXAA on as well.");
 
     ui->HorizontalSeparator("Camera");
@@ -4410,10 +4410,10 @@ static void panelLab(App &app)
         lab.Rotation = Math::Radians(degrees);
 
     ui->HorizontalSeparator("Layer");
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     if (ui->Button("Above the scene"))
     {
-        // the overlay goes back on top right after
+        // the gui goes back on top right after
         win->BringToTop(rv);
         win->BringToTop(app.Ui->GetMainNativeWindow()->View);
         lab.Placement = LabPlacement_AboveScene;
@@ -4446,7 +4446,7 @@ static void panelLab(App &app)
 
 static void panelRendering(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     RenderSettings &rs = app.Render;
 
     ui->HorizontalSeparator("Controls");
@@ -4495,7 +4495,7 @@ static void panelRendering(App &app)
 
 static void panelLights(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     LightSettings &ls = app.Lights;
 
     ui->HorizontalSeparator("2D gallery");
@@ -4584,9 +4584,9 @@ static void panelLights(App &app)
 
 static void panelTextures(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     const f32v2 imageSize = f32v2{RenderTextureSize};
-    ui->HorizontalSeparator("Sampled in the overlay");
+    ui->HorizontalSeparator("Sampled in the gui");
     ui->PushPanel(Onyx::LayoutDirection_LeftToRight);
     ui->Image(*app.RtScaled, imageSize);
     ui->Image(*app.RtFixed, imageSize);
@@ -4600,7 +4600,7 @@ static void panelTextures(App &app)
     {
         const Pane &pane = app.Panes[i];
         const u32v2 size = pane.Texture->GetSize();
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
         swatch(ui, PaneId(i));
         field(ui, PaneInfos[i].Name,
               formatLine("  texture {} x {} at {:.2f}, panel {:.0f} x {:.0f}", size[0], size[1],
@@ -4612,7 +4612,7 @@ static void panelTextures(App &app)
 
 static void panelInput(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     Onyx::Window *win = app.Window;
     const InputTracking &in = app.Input;
 
@@ -4633,7 +4633,7 @@ static void panelInput(App &app)
     field(ui, "Last key pressed ", TKit::StringView{in.LastKey});
     field(ui, "Last scroll ", formatLine("({:.2f}, {:.2f})", in.LastScroll[0], in.LastScroll[1]).View());
     field(ui, "Typed text ", formatLine("\"{}\"", TKit::StringView{in.Typed, in.TypedSize}).View());
-    field(ui, "Overlay wants ",
+    field(ui, "Gui wants ",
           formatLine("mouse {}, scroll {}, keyboard {}", ui->WantCaptureMouse(), ui->WantCaptureScroll(),
                      ui->WantCaptureKeyboard())
               .View());
@@ -4642,12 +4642,12 @@ static void panelInput(App &app)
     ui->HorizontalSeparator("Event counters since start");
     for (u32 i = 0; i < Onyx::Event_Count; i += 2)
     {
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
         for (u32 j = i; j < i + 2 && j < Onyx::Event_Count; ++j)
         {
             const u32 count = in.EventCounts[j];
             ui->BeginPanel({.Direction = Onyx::LayoutDirection_LeftToRight,
-                            .Alignment = Onyx::Overlay::CenterLeft,
+                            .Alignment = Onyx::Gui::CenterLeft,
                             .Sizing = {Onyx::LayoutSizing::Fixed(210.f), Onyx::LayoutSizing::Fit()},
                             .ChildGap = 6.f});
             text(ui, count ? Theme::Info : Theme::Dim, formatLine("{:>6}", count).View());
@@ -4660,7 +4660,7 @@ static void panelInput(App &app)
 
 static void panelAudio([[maybe_unused]] App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
 #ifndef ONYX_ENABLE_AUDIO
     text(ui, Theme::Info, "Audio is not compiled in. Configure Onyx with ONYX_ENABLE_AUDIO=ON to test it.",
          Onyx::TextMode_Wrapped);
@@ -4680,7 +4680,7 @@ static void panelAudio([[maybe_unused]] App &app)
     ui->HorizontalSeparator("Source");
     ui->DropDown("Wave", &au.Wave, WaveNames);
     ui->HorizontalSlider("Frequency (Hz)", &au.Frequency, 110.f, 880.f, "{:.0f}");
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     if (ui->Button("Play"))
         playInstrument(au);
     if (ui->Button("Stop"))
@@ -4704,7 +4704,7 @@ static void panelAudio([[maybe_unused]] App &app)
     const Synth &synth = au.InstrumentSynth;
     const u32 head = synth.ScopeHead.load(std::memory_order_acquire);
     ui->BeginPanel({.Direction = Onyx::LayoutDirection_LeftToRight,
-                    .Alignment = Onyx::Overlay::CenterLeft,
+                    .Alignment = Onyx::Gui::CenterLeft,
                     .Sizing = {Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Fixed(60.f)},
                     .ChildGap = 1.f});
     for (u32 i = 0; i < ScopeSize; ++i)
@@ -4730,7 +4730,7 @@ static void panelAudio([[maybe_unused]] App &app)
 
 // one meter: a bar filled up to its peak, colored by how close the peak got to the maximum, and the numbers in it. the
 // tooltip names what bounds it and how to raise it
-static void usageRow(Onyx::Overlay *ui, const UsageMeters &meters, const u32 meter, const u32 dim)
+static void usageRow(Onyx::Gui *ui, const UsageMeters &meters, const u32 meter, const u32 dim)
 {
     const UsageInfo &info = UsageInfos[meter];
     const u32 now = meters.Now[meter];
@@ -4739,7 +4739,7 @@ static void usageRow(Onyx::Overlay *ui, const UsageMeters &meters, const u32 met
     const f32 fill = usageFill(meters, meter);
     const Onyx::Color &color = fill > 1.f ? Theme::Fail : (fill > 0.75f ? Theme::Todo : Theme::Pass);
 
-    ui->PushStyleColor(Onyx::OverlayColor_ProgressBarInner, Onyx::Color{color, 0.45f});
+    ui->PushStyleColor(Onyx::GuiColor_ProgressBarInner, Onyx::Color{color, 0.45f});
     const Line label = formatLine("{}##usage{}_{}", info.Name, dim, meter);
     if (limit == 0)
         ui->ProgressBar(label.View(), peak == 0 ? 0.f : 1.f, "{} now, {} peak, {} is 0", now, peak, info.Bound);
@@ -4753,19 +4753,19 @@ static void usageRow(Onyx::Overlay *ui, const UsageMeters &meters, const u32 met
 }
 
 // a maximum nothing here can measure the use of: its name and value
-static void fixedMaximum(Onyx::Overlay *ui, const char *name, const u32 value)
+static void fixedMaximum(Onyx::Gui *ui, const char *name, const u32 value)
 {
     field(ui, name, formatLine("{}", value).View());
 }
 
 static void panelResources(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     const Onyx::DefaultResources &res = Onyx::Resources_GetDefault();
     ui->HorizontalSeparator("Counts");
     field(ui, "Dynamic meshes (2D / 3D) ",
-          formatLine("{} / {} (every overlay registers {} 2D ones)", Onyx::DynamicMesh_GetCount<D2>(),
-                     Onyx::DynamicMesh_GetCount<D3>(), ONYX_OVERLAY_REGISTERED_DYNAMIC_MESHES)
+          formatLine("{} / {} (every gui registers {} 2D ones)", Onyx::DynamicMesh_GetCount<D2>(),
+                     Onyx::DynamicMesh_GetCount<D3>(), ONYX_GUI_REGISTERED_DYNAMIC_MESHES)
               .View());
     field(ui, "Font pool ",
           formatLine("{} fonts, {} glyphs", Onyx::FontPool_GetFontCount(res.FontPool),
@@ -4832,8 +4832,8 @@ static void panelResources(App &app)
         fixedMaximum(ui, "ONYX_MAX_MESH_IDS_PER_POOL ", ONYX_MAX_MESH_IDS_PER_POOL);
         fixedMaximum(ui, "ONYX_POSSIBLE_FONT_POOL_VERTICES ", ONYX_POSSIBLE_FONT_POOL_VERTICES);
         fixedMaximum(ui, "ONYX_POSSIBLE_FONT_POOL_INDICES ", ONYX_POSSIBLE_FONT_POOL_INDICES);
-        fixedMaximum(ui, "ONYX_OVERLAY_REGISTERED_DYNAMIC_MESHES (per overlay) ",
-                     ONYX_OVERLAY_REGISTERED_DYNAMIC_MESHES);
+        fixedMaximum(ui, "ONYX_GUI_REGISTERED_DYNAMIC_MESHES (per gui) ",
+                     ONYX_GUI_REGISTERED_DYNAMIC_MESHES);
         fixedMaximum(ui, "ONYX_POSSIBLE_SAMPLER_IDS ", ONYX_POSSIBLE_SAMPLER_IDS);
         fixedMaximum(ui, "ONYX_POSSIBLE_TEXTURE_OFFSET_IDS ", ONYX_POSSIBLE_TEXTURE_OFFSET_IDS);
         fixedMaximum(ui, "ONYX_POSSIBLE_TEXTURE_IDS ", ONYX_POSSIBLE_TEXTURE_IDS);
@@ -4880,7 +4880,7 @@ static void panelResources(App &app)
 
 static void panelPlatform(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     Onyx::Window *win = app.Window;
     const Graph::RenderBackendInfo rinfo = Graph::GetRenderBackendInfo();
     const Graph::PlatformBackendInfo pinfo = Graph::GetPlatformBackendInfo();
@@ -4974,15 +4974,15 @@ template <typename F> static auto measureMilliseconds(f32 &milliseconds, F &&cal
 
 // a compiler error can span dozens of lines: a heading, buttons to copy or clear it and the message in a scrolled box.
 // unused when Onyx has neither hooks nor a shader compilation backend
-[[maybe_unused]] static void errorBox(Onyx::Overlay *ui, const char *heading, String &error)
+[[maybe_unused]] static void errorBox(Onyx::Gui *ui, const char *heading, String &error)
 {
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     badge(ui, "FAIL", Theme::Fail);
     text(ui, Theme::Fail, heading);
-    if (ui->Button("Copy##error", Onyx::OverlayButtonFlag_Small))
+    if (ui->Button("Copy##error", Onyx::GuiButtonFlag_Small))
         Graph::SetClipboard(error.CString());
     tooltip(ui, Theme::Accent, "Copies the whole message", "");
-    const bool clear = ui->Button("Clear##error", Onyx::OverlayButtonFlag_Small);
+    const bool clear = ui->Button("Clear##error", Onyx::GuiButtonFlag_Small);
     tooltip(ui, Theme::Accent, "Dismisses the message", "");
     ui->PopPanel();
     if (clear)
@@ -4990,7 +4990,7 @@ template <typename F> static auto measureMilliseconds(f32 &milliseconds, F &&cal
         error.Clear();
         return;
     }
-    ui->BeginScroll("error", 220.f, Onyx::OverlayScrollFlag_Borders);
+    ui->BeginScroll("error", 220.f, Onyx::GuiScrollFlag_Borders);
     forEachLine(error, [&](const TKit::StringView line) { text(ui, Theme::Text, line, Onyx::TextMode_Wrapped); });
     ui->EndScroll();
 }
@@ -5052,10 +5052,10 @@ static void reloadDefaultShaders(App &app, const Onyx::ShaderCompileOptions &opt
 
 // a row of check boxes, one per toggle
 template <u32 Count>
-static void toggleRow(Onyx::Overlay *ui, const char *label, TKit::FixedArray<bool, Count> &toggles,
+static void toggleRow(Onyx::Gui *ui, const char *label, TKit::FixedArray<bool, Count> &toggles,
                       const char *const (&names)[Count])
 {
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     ui->PushId(Onyx::LayoutId{label});
     text(ui, Theme::Dim, label);
     for (u32 i = 0; i < Count; ++i)
@@ -5066,7 +5066,7 @@ static void toggleRow(Onyx::Overlay *ui, const char *label, TKit::FixedArray<boo
 
 static void reloadPanel(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     ShaderReloadState &rl = app.Shaders.Reload;
     ReloadSelection &sel = rl.Selection;
 
@@ -5081,7 +5081,7 @@ static void reloadPanel(App &app)
     text(ui, Theme::Dim,
          formatLine("Selected: {} geometry variants, {} post process passes", variants, standalone).View());
 
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     ui->BeginDisabled(variants + standalone == 0);
     if (ui->Button("Reload selected"))
         reloadDefaultShaders(app, opts);
@@ -5094,9 +5094,9 @@ static void reloadPanel(App &app)
         reloadDefaultShaders(app, Onyx::ShaderCompileOptions::Full());
     tooltip(ui, Theme::Accent, "Recompiles every default shader",
             formatLine("Every geometry and post process shader, from {}.", ONYX_SHADERS_PATH).View());
-    if (ui->Button("Check all##checkall", Onyx::OverlayButtonFlag_Small))
+    if (ui->Button("Check all##checkall", Onyx::GuiButtonFlag_Small))
         sel = ReloadSelection::Full();
-    if (ui->Button("Uncheck all##uncheckall", Onyx::OverlayButtonFlag_Small))
+    if (ui->Button("Uncheck all##uncheckall", Onyx::GuiButtonFlag_Small))
         sel = ReloadSelection{};
     ui->PopPanel();
 
@@ -5234,7 +5234,7 @@ static void browseHook(App &app, HookSlot &slot)
 
 // the varyings a hook is loaded with: name, type and interpolation each. a vertex hook writes them as
 // output.Varyings.<name> and a fragment hook reads them as input.Varyings.<name>
-static void varyingsEditor(Onyx::Overlay *ui, HookSlot &slot)
+static void varyingsEditor(Onyx::Gui *ui, HookSlot &slot)
 {
     text(ui, Theme::Dim, slot.Varyings.IsEmpty() ? "No varyings" : "Varyings");
     u32 remove = TKIT_U32_MAX;
@@ -5242,7 +5242,7 @@ static void varyingsEditor(Onyx::Overlay *ui, HookSlot &slot)
     {
         VaryingEntry &v = slot.Varyings[i];
         ui->PushId(Onyx::LayoutId{&v});
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
         ui->InputText("##name", v.Name, sizeof(v.Name), "name");
         ui->DropDown("##type", &v.Type, HookTypeNames);
         // integers cannot be interpolated
@@ -5252,7 +5252,7 @@ static void varyingsEditor(Onyx::Overlay *ui, HookSlot &slot)
         ui->BeginDisabled(integer);
         ui->DropDown("##interpolation", &v.Interpolation, HookInterpNames);
         ui->EndDisabled();
-        if (ui->Button("Remove##remove", Onyx::OverlayButtonFlag_Small))
+        if (ui->Button("Remove##remove", Onyx::GuiButtonFlag_Small))
             remove = i;
         ui->PopPanel();
         ui->PopId();
@@ -5261,7 +5261,7 @@ static void varyingsEditor(Onyx::Overlay *ui, HookSlot &slot)
         slot.Varyings.RemoveOrdered(slot.Varyings.begin() + remove);
 
     ui->BeginDisabled(slot.Varyings.IsFull());
-    if (ui->Button("Add varying", Onyx::OverlayButtonFlag_Small))
+    if (ui->Button("Add varying", Onyx::GuiButtonFlag_Small))
         slot.Varyings.Append(VaryingEntry{});
     ui->EndDisabled();
     tooltip(ui, Theme::Accent, "Declared before loading",
@@ -5272,7 +5272,7 @@ static void varyingsEditor(Onyx::Overlay *ui, HookSlot &slot)
 
 static void hookSlotPanel(App &app, HookSlot &slot, const HookSlot *vertex)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     const bool loaded = slot.Handle != Onyx::NullHandle;
     ui->PushId(Onyx::LayoutId{&slot});
     const Line title = loaded ? formatLine("{}: {}###hook", slot.Name, slot.File.GetFilename().GetString())
@@ -5308,7 +5308,7 @@ static void hookSlotPanel(App &app, HookSlot &slot, const HookSlot *vertex)
             }
         }
 
-        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+        ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
 #    ifdef ONYX_ENABLE_NFD
         if (ui->Button("Browse...##browse"))
             browseHook(app, slot);
@@ -5422,7 +5422,7 @@ static void updateReadback(App &app)
 
 static void readbackPanel(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     ReadbackState &rb = app.Shaders.Readback;
     text(ui, Theme::Dim,
          formatLine(
@@ -5433,7 +5433,7 @@ static void readbackPanel(App &app)
          Onyx::TextMode_Wrapped);
 
     const bool pending = rb.IsPending();
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     ui->BeginDisabled(pending);
     ui->DropDown("##gallery", &rb.Dimension, "2D gallery#3D gallery");
     if (ui->Button(pending ? "Reading back...##readback" : "Read back##readback"))
@@ -5474,8 +5474,8 @@ static void updateHooks(App &app)
 #ifdef ONYX_ENABLE_HOOKS
 static void hookCachePanel(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
-    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Overlay::CenterLeft);
+    Onyx::Gui *ui = app.Ui;
+    ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
     ui->CheckBox("Cache compiled hooks##cache", &app.Shaders.CacheHooks);
     tooltip(ui, Theme::Accent, "Saves every compiled variant and reuses it",
             formatLine("Applies to hooks loaded from now on. Compiled SPIR-V goes to {}, one folder per hook, source "
@@ -5483,7 +5483,7 @@ static void hookCachePanel(App &app)
                        "the hook, the files it imports and the default shaders are unchanged.",
                        HookCachePath)
                 .View());
-    if (ui->Button("Clear cache##clearcache", Onyx::OverlayButtonFlag_Small))
+    if (ui->Button("Clear cache##clearcache", Onyx::GuiButtonFlag_Small))
     {
         const auto removed = TKit::RemoveAll(TKit::TierPath{HookCachePath});
         if (!removed)
@@ -5498,7 +5498,7 @@ static void hookCachePanel(App &app)
 
 static void panelShaders(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     ui->HorizontalSeparator("Default shaders");
 #ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
     reloadPanel(app);
@@ -5551,7 +5551,7 @@ static void panelShaders(App &app)
 // at the end of this frame, right before the tree is applied
 static void submitDockTree(App &app, const Onyx::LayoutId dock)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
     TKit::StaticArray<Onyx::LayoutId, Category_Count> panels{};
     for (const Category &cat : app.Categories)
         panels.Append(Onyx::LayoutId{cat.Title});
@@ -5563,24 +5563,24 @@ static void submitDockTree(App &app, const Onyx::LayoutId dock)
 
     undockPanels(app);
 
-    const Onyx::OverlayDockNode *left =
+    const Onyx::GuiDockNode *left =
         Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.62f, Onyx::DockTabBar(TKit::Span<const Onyx::LayoutId>(side)),
                         Onyx::DockTabBar(guide));
-    const Onyx::OverlayDockNode *top =
+    const Onyx::GuiDockNode *top =
         Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.5f, Onyx::DockTabBar(galleries[Pane_Pixel]),
                         Onyx::DockTabBar(galleries[Pane_Gallery2]));
-    const Onyx::OverlayDockNode *bottom =
+    const Onyx::GuiDockNode *bottom =
         Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.5f, Onyx::DockTabBar(galleries[Pane_Gallery3]),
                         Onyx::DockTabBar(galleries[Pane_Textures]));
-    const Onyx::OverlayDockNode *scene = Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.5f, top, bottom);
-    const Onyx::OverlayDockNode *rest =
+    const Onyx::GuiDockNode *scene = Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.5f, top, bottom);
+    const Onyx::GuiDockNode *rest =
         Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.7f, scene, Onyx::DockTabBar(panels));
     ui->SubmitDockTree(dock, Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.24f, left, rest));
 }
 
-static void drawOverlay(App &app)
+static void drawGui(App &app)
 {
-    Onyx::Overlay *ui = app.Ui;
+    Onyx::Gui *ui = app.Ui;
 
     // the docked layout nests two dockspaces, like the editor. a full screen parent, its tab bar hidden, holds a single
     // window: All panels, whose own dockspace holds every panel. a panel dropped on the parent becomes a full screen
@@ -5598,9 +5598,9 @@ static void drawOverlay(App &app)
         const Onyx::LayoutId host{hostName.View()};
         const Onyx::LayoutId panels{panelsName.View()};
         ui->FullScreenDockSpace(parent,
-                                Onyx::OverlayDockNodeFlag_CanBeEmpty | Onyx::OverlayDockNodeFlag_StartWithTabBarHidden,
-                                Onyx::OverlayWindowFlag_NoBackground | Onyx::OverlayWindowFlag_MousePassThrough |
-                                    Onyx::OverlayWindowFlag_DockSpaceUndockWhenNotSubmitted);
+                                Onyx::GuiDockNodeFlag_CanBeEmpty | Onyx::GuiDockNodeFlag_StartWithTabBarHidden,
+                                Onyx::GuiWindowFlag_NoBackground | Onyx::GuiWindowFlag_MousePassThrough |
+                                    Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
         if (app.DockTreePending)
         {
             ui->DeclareWindow(host);
@@ -5609,13 +5609,13 @@ static void drawOverlay(App &app)
             submitDockTree(app, panels);
             app.DockTreePending = false;
         }
-        ui->PushStyleVar(Onyx::OverlayStyle_ContentAreaPadding, 0.f);
+        ui->PushStyleVar(Onyx::GuiStyle_ContentAreaPadding, 0.f);
         const bool open =
-            ui->BeginWindow(Onyx::OverlayLabel{host, "All panels"}, Onyx::OverlayWindowFlag_NoCloseButton);
+            ui->BeginWindow(Onyx::GuiLabel{host, "All panels"}, Onyx::GuiWindowFlag_NoCloseButton);
         ui->PopStyleVar();
         if (open)
         {
-            ui->DockSpace(panels, Onyx::OverlayDockNodeFlag_CanBeEmpty, Onyx::OverlayWindowFlag_ChildGrow);
+            ui->DockSpace(panels, Onyx::GuiDockNodeFlag_CanBeEmpty, Onyx::GuiWindowFlag_ChildGrow);
             ui->EndWindow();
         }
     }
@@ -5633,8 +5633,8 @@ static void drawOverlay(App &app)
     if (app.Mode == Mode_Docked)
         drawGalleryPanels(app);
     drawCategoryPanels(app);
-    if (app.ShowOverlayDemo)
-        ui->ShowDemo(&app.ShowOverlayDemo);
+    if (app.ShowGuiDemo)
+        ui->ShowDemo(&app.ShowGuiDemo);
 
     if (app.PlacePanels > 0)
         --app.PlacePanels;
@@ -5663,7 +5663,7 @@ static void setupCategories(App &app)
         "A physical pixel is a dot on the screen. A logical pixel is what your layout is written in. The content scale "
         "is the ratio between them: at 1.5x, a 100 x 100 logical rectangle covers 150 x 150 physical pixels. Onyx "
         "works "
-        "in logical pixels everywhere (window size, viewports, mouse, overlay layout) and only multiplies by the "
+        "in logical pixels everywhere (window size, viewports, mouse, gui layout) and only multiplies by the "
         "content scale where real pixels are allocated: swapchain images, view framebuffers and render textures. A DPI "
         "bug is almost always a place where the two spaces get mixed: blurry output (rendering at logical resolution "
         "on "
@@ -5714,9 +5714,9 @@ static void setupCategories(App &app)
         .Pane = Pane_None,
         .Needs = Requires_DirectLayout});
     dpi.Visuals.Append(VisualCheck{
-        .Name = "Overlay text is sharp at every scale",
+        .Name = "Gui text is sharp at every scale",
         .Do = "After a scale change, the text in these windows stays sharp, not just bigger or smaller.",
-        .More = "The overlay renders through its own view at the window's content scale. Blurry text after a change "
+        .More = "The gui renders through its own view at the window's content scale. Blurry text after a change "
                 "means that view kept the old scale.",
         .Priority = 18,
         .Pane = Pane_None,
@@ -5724,7 +5724,7 @@ static void setupCategories(App &app)
 
     Category &views = app.Categories[Category_Views];
     views.Title = "Render views and cameras";
-    views.Summary = "Viewports, coordinate conversions, camera modes, layers, the overlay's view, an inspector";
+    views.Summary = "Viewports, coordinate conversions, camera modes, layers, the gui's view, an inspector";
     views.Concepts =
         "A render target is something that can be rendered to: a window or a render texture. A render view is a "
         "rectangle (viewport) inside a target, with its own framebuffers, camera and passes. A camera decides what "
@@ -5736,7 +5736,7 @@ static void setupCategories(App &app)
         "size can each be proportional (fractions of the parent, recomputed on resize) or fixed (absolute logical "
         "pixels). Views are drawn in increasing Layer order: BringToTop and BringToBottom move a view to either end. "
         "Coordinates: screen = logical pixels from the target's top left, viewport = the same relative to the view, "
-        "world = what the camera sees.\n\nThe overlay draws through its own 2D view covering the window, on top of "
+        "world = what the camera sees.\n\nThe gui draws through its own 2D view covering the window, on top of "
         "every other view. In the docked layout every gallery's views live in its own render texture instead of a "
         "window quadrant, and a hidden view neither renders nor composites.";
     views.Panel = panelViews;
@@ -5779,9 +5779,9 @@ static void setupCategories(App &app)
         .Pane = Pane_Gallery3,
         .Needs = Requires_Nothing});
     views.Visuals.Append(VisualCheck{
-        .Name = "Overlay stays on top",
+        .Name = "Gui stays on top",
         .Do = "Drag these windows over every view, the 3D gallery included: they are always drawn above the scene.",
-        .More = "Layers order views of both dimensions together. A 3D view drawn over the overlay means the compositor "
+        .More = "Layers order views of both dimensions together. A 3D view drawn over the gui means the compositor "
                 "orders 2D and 3D views separately.",
         .Priority = 52,
         .Pane = Pane_None,
@@ -5791,7 +5791,7 @@ static void setupCategories(App &app)
         .Do = "Hover a test or a check near the right and the bottom edges of the window: its tooltip stays fully "
               "inside.",
         .More =
-            "Without window promotion, always the case on Wayland, tooltips are drawn in the main view. The overlay "
+            "Without window promotion, always the case on Wayland, tooltips are drawn in the main view. The gui "
             "shifts them left and up when they would cross the right or the bottom edge. They are kept narrow, "
             "so they fit as long as the window is wider than a tooltip.",
         .Priority = 95,
@@ -5802,7 +5802,7 @@ static void setupCategories(App &app)
     labCat.Title = "View lab";
     labCat.Summary = "One more view to reconfigure: viewport, scissor, image scale, flags, camera, layer";
     labCat.Concepts =
-        "The lab is a 2D view on the window, above the scene views and under the overlay, that you can reconfigure "
+        "The lab is a 2D view on the window, above the scene views and under the gui, that you can reconfigure "
         "at will. Its viewport can be proportional (window fractions, recomputed on every resize) or fixed (logical "
         "pixels). Its scissor is a fraction of the viewport: only that part is drawn. Its image scale renders the view "
         "at a fraction (or a multiple) of its viewport size, and the result is stretched over the viewport.\n\nIts "
@@ -5870,7 +5870,7 @@ static void setupCategories(App &app)
         .Do = "Press Below the scene: the lab disappears under the four views. Press Above the scene: it is back on "
               "top, still under these windows.",
         .More = "BringToTop and BringToBottom set a view's layer, and views are composited in increasing layer order. "
-                "The overlay is brought back on top right after the lab.",
+                "The gui is brought back on top right after the lab.",
         .Priority = 61,
         .Pane = Pane_None,
         .Needs = Requires_DirectLayout});
@@ -6157,7 +6157,7 @@ static void setupCategories(App &app)
     textures.Summary = "Offscreen targets, their content scale, sampling and docked galleries";
     textures.Concepts =
         "A render texture is an offscreen render target. You create views on it like on a window, render into them "
-        "with contexts, and then sample the result as a texture: in a context (ctx->Image) or in the overlay "
+        "with contexts, and then sample the result as a texture: in a context (ctx->Image) or in the gui "
         "(ui->Image). It has its own logical size and content scale. Rendering at the window's scale gives a texture "
         "that maps one texel to one physical pixel when drawn at its logical size.\n\nIn the docked layout every "
         "gallery "
@@ -6200,14 +6200,14 @@ static void setupCategories(App &app)
         "Window::GetNewEvents() returns the events gathered since the previous frame. Polling (IsKeyPressed, "
         "GetMousePosition) returns the state right now. Both views of the input must agree, and the event stream must "
         "be internally consistent: a release always follows a press, focus gain and loss alternate, and so on. The "
-        "overlay consumes input too: WantCaptureMouse, WantCaptureScroll and WantCaptureKeyboard tell the application "
+        "gui consumes input too: WantCaptureMouse, WantCaptureScroll and WantCaptureKeyboard tell the application "
         "when to ignore it.";
     input.Panel = panelInput;
     input.Visuals.Append(VisualCheck{
-        .Name = "Overlay captures the mouse",
-        .Do = "Drag an overlay window over a gallery and scroll inside a panel: the cameras neither move nor zoom.",
+        .Name = "Gui captures the mouse",
+        .Do = "Drag an gui window over a gallery and scroll inside a panel: the cameras neither move nor zoom.",
         .More = "In the direct layout the demo gates camera control on WantCaptureMouse and WantCaptureKeyboard, and "
-                "zoom on WantCaptureScroll. Docked galleries live inside overlay windows, so they use their image's "
+                "zoom on WantCaptureScroll. Docked galleries live inside gui windows, so they use their image's "
                 "hover instead.",
         .Priority = 53,
         .Pane = Pane_None,
@@ -6280,7 +6280,7 @@ static void setupCategories(App &app)
         "ResourceGroupCount. Overflowing one asserts.\n\nPools are sized when they are created: the vertices and "
         "indices they hold are given to ResourcePool_Create and FontPool_Create (DefaultResourcesOptions for the "
         "default pools). How many meshes, fonts, glyphs and dynamic meshes a pool holds is fixed at compile time by "
-        "ONYX_MAX_MESH_IDS_PER_POOL, and every overlay registers ONYX_OVERLAY_REGISTERED_DYNAMIC_MESHES 2D dynamic "
+        "ONYX_MAX_MESH_IDS_PER_POOL, and every gui registers ONYX_GUI_REGISTERED_DYNAMIC_MESHES 2D dynamic "
         "meshes of its own.";
     resources.Panel = panelResources;
 
@@ -6440,7 +6440,7 @@ int main()
         .Platform = DemoPlatform,
         .MaxImages = 512, // framebuffers of 14 views (up to 18 images each), textures, shadow maps
         .ListenerCount = 1,
-        // every visible glyph of the overlay is a 2D instance, and they peak with every panel open
+        // every visible glyph of the gui is a 2D instance, and they peak with every panel open
         .Specs2 = {.MaxInstances = 32000},
         // a few dozen shapes, and no 3D dynamic meshes at all. the 3D gallery targets one view at a time,
         // so the default single shadow map per light type is enough
@@ -6492,9 +6492,9 @@ int main()
         trackFramebuffers(app);
 
         // a layout change asked for last frame applies before anything is drawn, so the whole frame is consistent
-        // the overlay's flags can change at runtime (the overlay demo has checkboxes for them). without docking, the
+        // the gui's flags can change at runtime (the gui demo has checkboxes for them). without docking, the
         // docked layout cannot hold, so it falls back to the direct one
-        if (app.RequestedMode == Mode_Docked && !(app.Ui->Flags & Onyx::OverlayFlag_Docking))
+        if (app.RequestedMode == Mode_Docked && !(app.Ui->Flags & Onyx::GuiFlag_Docking))
             app.RequestedMode = Mode_Direct;
         if (app.RequestedMode != app.Mode)
             setLayout(app, app.RequestedMode);
@@ -6512,7 +6512,7 @@ int main()
 
         updateTests(app);
         drawScene(app);
-        drawOverlay(app);
+        drawGui(app);
         app.Ui->Draw();
         measureUsage(app);
         updatePacing(app);

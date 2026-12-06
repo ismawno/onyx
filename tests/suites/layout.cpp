@@ -1,5 +1,5 @@
-// Overlay layouts: Serialize writes where windows are and how they are docked, and Deserialize brings it back into
-// another overlay. A layout file is read and checked whole before anything is applied, so a broken one is reported and
+// Gui layouts: Serialize writes where windows are and how they are docked, and Deserialize brings it back into
+// another gui. A layout file is read and checked whole before anything is applied, so a broken one is reported and
 // changes nothing.
 
 #include "engine.hpp"
@@ -13,18 +13,18 @@ using namespace OnyxTest;
 // two floating windows: A placed by position, B by size, both on birth only. a loaded layout must win over both
 static void floatingGui(UiEngine &ui)
 {
-    ui.Func = [](Onyx::Overlay *ov) {
-        ov->SetNextWindowPosition({40.f, 50.f}, Onyx::OverlayCondition_OnBirth);
-        if (ov->BeginWindow("A"))
+    ui.Func = [](Onyx::Gui *gui) {
+        gui->SetNextWindowPosition({40.f, 50.f}, Onyx::GuiCondition_OnBirth);
+        if (gui->BeginWindow("A"))
         {
-            ov->Text("First window");
-            ov->EndWindow();
+            gui->Text("First window");
+            gui->EndWindow();
         }
-        ov->SetNextWindowSize({260.f, 180.f}, Onyx::OverlayCondition_OnBirth);
-        if (ov->BeginWindow("B"))
+        gui->SetNextWindowSize({260.f, 180.f}, Onyx::GuiCondition_OnBirth);
+        if (gui->BeginWindow("B"))
         {
-            ov->Text("Second window");
-            ov->EndWindow();
+            gui->Text("Second window");
+            gui->EndWindow();
         }
     };
 }
@@ -43,28 +43,28 @@ struct DockedGui
 };
 static void dockedGui(UiEngine &ui, DockedGui &state)
 {
-    ui.Func = [&state](Onyx::Overlay *ov) {
-        state.Host = ov->FullScreenDockSpace();
+    ui.Func = [&state](Onyx::Gui *gui) {
+        state.Host = gui->FullScreenDockSpace();
         if (state.Submit && !state.Submitted)
         {
             // a vertical divider: Left and Right side by side
-            ov->SubmitDockTree(state.Host, Onyx::DockSplit(Onyx::LayoutAxis_Vertical, state.Ratio,
+            gui->SubmitDockTree(state.Host, Onyx::DockSplit(Onyx::LayoutAxis_Vertical, state.Ratio,
                                                            Onyx::DockTabBar("Left"), Onyx::DockTabBar("Right")));
             state.Submitted = true;
         }
         state.LeftDocked = false;
         state.RightDocked = false;
-        if (ov->BeginWindow("Left"))
+        if (gui->BeginWindow("Left"))
         {
-            ov->Button("Left fill", Onyx::OverlayButtonFlag_SpanFullWidth);
-            state.LeftDocked = ov->IsCurrentWindowDocked();
-            ov->EndWindow();
+            gui->Button("Left fill", Onyx::GuiButtonFlag_SpanFullWidth);
+            state.LeftDocked = gui->IsCurrentWindowDocked();
+            gui->EndWindow();
         }
-        if (ov->BeginWindow("Right"))
+        if (gui->BeginWindow("Right"))
         {
-            ov->Button("Right fill", Onyx::OverlayButtonFlag_SpanFullWidth);
-            state.RightDocked = ov->IsCurrentWindowDocked();
-            ov->EndWindow();
+            gui->Button("Right fill", Onyx::GuiButtonFlag_SpanFullWidth);
+            state.RightDocked = gui->IsCurrentWindowDocked();
+            gui->EndWindow();
         }
     };
 }
@@ -89,12 +89,12 @@ ONYX_TEST(layout, windows_come_back_where_they_were_left,
         bSize = ui.GetWindowInfo("B").Size();
         REQUIRE_MSG(TKit::Math::Norm(aMin - f32v2{40.f, 50.f}) > 50.f, "A did not move: {}", aMin);
 
-        const auto saved = ui.GetOverlay()->Serialize(path);
+        const auto saved = ui.GetGui()->Serialize(path);
         REQUIRE_MSG(saved, "Serialize: {}", Describe(saved));
     }
 
     UiEngine ui{};
-    const auto loaded = ui.GetOverlay()->Deserialize(path);
+    const auto loaded = ui.GetGui()->Deserialize(path);
     REQUIRE_MSG(loaded, "Deserialize: {}", Describe(loaded));
     floatingGui(ui);
     ui.Yield(3);
@@ -109,17 +109,17 @@ ONYX_TEST(layout, dock_trees_come_back_docked,
 {
     const Path path = TempPath("docked.yaml");
     {
-        UiEngine ui{{640, 480}, Onyx::OverlayFlag_Docking};
+        UiEngine ui{{640, 480}, Onyx::GuiFlag_Docking};
         DockedGui state{.Ratio = 0.3f};
         dockedGui(ui, state);
         ui.Yield(6);
         REQUIRE((state.LeftDocked && state.RightDocked));
-        const auto saved = ui.GetOverlay()->Serialize(path);
+        const auto saved = ui.GetGui()->Serialize(path);
         REQUIRE_MSG(saved, "Serialize: {}", Describe(saved));
     }
 
-    UiEngine ui{{640, 480}, Onyx::OverlayFlag_Docking};
-    const auto loaded = ui.GetOverlay()->Deserialize(path);
+    UiEngine ui{{640, 480}, Onyx::GuiFlag_Docking};
+    const auto loaded = ui.GetGui()->Deserialize(path);
     REQUIRE_MSG(loaded, "Deserialize: {}", Describe(loaded));
     DockedGui state{.Submit = false};
     dockedGui(ui, state);
@@ -145,14 +145,14 @@ ONYX_TEST(layout, saving_needs_a_path_that_can_be_written,
     UiEngine ui{};
     floatingGui(ui);
     ui.Yield(2);
-    Onyx::Overlay *ov = ui.GetOverlay();
+    Onyx::Gui *gui = ui.GetGui();
 
-    const auto none = ov->Serialize();
+    const auto none = gui->Serialize();
     REQUIRE_MSG(!none, "Saved without a path");
     CHECK(none.GetError().GetCode() == Onyx::Error_SerializationFailed);
 
     const Path nowhere = TempPath("no-such-directory/layout.yaml");
-    const auto failed = ov->Serialize(nowhere);
+    const auto failed = gui->Serialize(nowhere);
     REQUIRE_MSG(!failed, "Saved into a directory that does not exist");
     CHECK(failed.GetError().GetCode() == Onyx::Error_SerializationFailed);
     CHECK_MSG(failed.GetError().GetMessage().Contains(nowhere.CString()), "The message does not name the path: {}",
@@ -164,21 +164,21 @@ ONYX_TEST(layout, missing_layout_files_are_reported,
                          "directory path stands for the default file name inside it")
 {
     UiEngine ui{};
-    Onyx::Overlay *ov = ui.GetOverlay();
+    Onyx::Gui *gui = ui.GetGui();
 
-    const auto missing = ov->Deserialize(TempPath("none.yaml"));
+    const auto missing = gui->Deserialize(TempPath("none.yaml"));
     REQUIRE(!missing);
     CHECK(missing.GetError().GetCode() == Onyx::Error_FileNotFound);
 
     const Path dir = TempPath("layouts");
     REQUIRE(MakeDirectory(dir));
-    ov->SetSerializationPath(dir);
-    const Path resolved = ov->GetSerializationPath();
-    REQUIRE_MSG(resolved == dir / "onyx-overlay.yaml", "A directory resolved to {}", resolved);
+    gui->SetSerializationPath(dir);
+    const Path resolved = gui->GetSerializationPath();
+    REQUIRE_MSG(resolved == dir / "onyx-gui.yaml", "A directory resolved to {}", resolved);
 
     // a directory where the layout file should be
     REQUIRE(MakeDirectory(resolved));
-    const auto notFile = ov->Deserialize();
+    const auto notFile = gui->Deserialize();
     REQUIRE(!notFile);
     CHECK(notFile.GetError().GetCode() == Onyx::Error_IsNotFile);
 }
@@ -232,7 +232,7 @@ ONYX_TEST(layout, broken_layouts_are_rejected_and_change_nothing,
     {
         const Path path = TempPath(String::Format("broken-{}.yaml", index++).CString());
         REQUIRE(WriteFile(path, c.Text));
-        const auto result = ui.GetOverlay()->Deserialize(path);
+        const auto result = ui.GetGui()->Deserialize(path);
         CHECK_MSG(!result, "{}: the layout was accepted", c.Name);
         if (!result)
             CHECK_MSG(result.GetError().GetCode() == Onyx::Error_DeserializationFailed, "{}: {}", c.Name,
@@ -261,7 +261,7 @@ ONYX_TEST(layout, files_that_are_not_yaml_are_rejected,
 
     const Path path = TempPath("not-yaml.yaml");
     REQUIRE(WriteFile(path, "Windows: [this is: not, {closed\n"));
-    const auto result = ui.GetOverlay()->Deserialize(path);
+    const auto result = ui.GetGui()->Deserialize(path);
     CHECK_MSG(!result, "A file that is not YAML was accepted");
     if (!result)
         CHECK(result.GetError().GetCode() == Onyx::Error_DeserializationFailed);
@@ -278,7 +278,7 @@ ONYX_TEST(layout, a_window_in_two_dock_leaves_is_rejected,
           .Description = "A layout that docks the same window in two places is reported as broken, like any other "
                          "layout that cannot be applied")
 {
-    UiEngine ui{{640, 480}, Onyx::OverlayFlag_Docking};
+    UiEngine ui{{640, 480}, Onyx::GuiFlag_Docking};
     DockedGui state{.Submit = false};
     dockedGui(ui, state);
     ui.Yield(2);
@@ -297,7 +297,7 @@ ONYX_TEST(layout, a_window_in_two_dock_leaves_is_rejected,
         host, left);
     const Path path = TempPath("twice-docked.yaml");
     REQUIRE(WriteFile(path, text));
-    const auto result = ui.GetOverlay()->Deserialize(path);
+    const auto result = ui.GetGui()->Deserialize(path);
     CHECK_MSG(!result, "A window docked in two leaves was accepted");
     ui.Yield(2);
 }
@@ -308,21 +308,21 @@ ONYX_TEST(layout, a_window_in_two_dock_leaves_is_rejected,
 // but ApplyDockTree gives the root new children without freeing the old ones, which stay orphaned in m_DockNodes: every
 // load leaks a tree. Undocking a host's windows and freeing its tree before applying the saved one fixes both
 ONYX_TEST(layout, a_layout_loads_over_a_docked_one,
-          .Description = "Loading a layout into an overlay whose dockspace is already docked (the app's default tree, "
+          .Description = "Loading a layout into an gui whose dockspace is already docked (the app's default tree, "
                          "or the same layout loaded before) replaces what is there",
           .KnownIssue = "In general, user should try to undock a window that wants to be re-docked. Leaving this here "
                         "in case we want to automate this process when applying a dock tree automatically")
 {
-    UiEngine ui{{640, 480}, Onyx::OverlayFlag_Docking};
+    UiEngine ui{{640, 480}, Onyx::GuiFlag_Docking};
     DockedGui state{};
     dockedGui(ui, state);
     ui.Yield(6);
     REQUIRE((state.LeftDocked && state.RightDocked));
 
     const Path path = TempPath("current.yaml");
-    const auto saved = ui.GetOverlay()->Serialize(path);
+    const auto saved = ui.GetGui()->Serialize(path);
     REQUIRE_MSG(saved, "Serialize: {}", Describe(saved));
-    const auto loaded = ui.GetOverlay()->Deserialize(path);
+    const auto loaded = ui.GetGui()->Deserialize(path);
     REQUIRE_MSG(loaded, "Deserialize: {}", Describe(loaded));
     ui.Yield(4);
     CHECK(state.LeftDocked);

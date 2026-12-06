@@ -1,7 +1,7 @@
 #pragma once
 
 #include "alias.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "tkit/container/ecs.hpp"
 
 namespace Engine
@@ -49,7 +49,7 @@ TKit::Registry &Scene_GetRegistry(Scene sc);
 struct ProjectSettings
 {
     TKIT_YAML_SERIALIZE_DECLARE(ProjectSettings)
-    Onyx::OverlayFlags OverlayFlags = Onyx::OverlayFlag_Docking;
+    Onyx::GuiFlags GuiFlags = Onyx::GuiFlag_Docking;
     Onyx::PresentMode PresentMode = Onyx::PresentMode_Immediate;
     f32 DeltaTargetMillis = 0.f;
     TKit::Timespan GetDeltaTarget() const

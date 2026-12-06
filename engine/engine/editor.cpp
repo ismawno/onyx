@@ -3,7 +3,7 @@
 #include "editor_undo_redo.hpp"
 #include "editor_console.hpp"
 #include "onyx/resources.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "onyx/onyx.hpp"
 #include "onyx/dialog.hpp"
 
@@ -18,17 +18,17 @@ struct Labels
     Onyx::LayoutId EditorDockSpace = "__onyx_editor_Dockspace";
     Onyx::LayoutId EditorWindow = "__onyx_editor_Window";
 
-    Onyx::OverlayLabel Hierarchy = "Hierarchy";
-    Onyx::OverlayLabel Entity = "Entity";
-    Onyx::OverlayLabel Console = "Console";
-    Onyx::OverlayLabel AssetBrowser = "Asset browser";
-    Onyx::OverlayLabel Scene = "Scene";
+    Onyx::GuiLabel Hierarchy = "Hierarchy";
+    Onyx::GuiLabel Entity = "Entity";
+    Onyx::GuiLabel Console = "Console";
+    Onyx::GuiLabel AssetBrowser = "Asset browser";
+    Onyx::GuiLabel Scene = "Scene";
 };
 
 struct Editor
 {
     Onyx::Window *Window = nullptr;
-    Onyx::Overlay *Overlay = nullptr;
+    Onyx::Gui *Gui = nullptr;
 
     Console Console{};
     UndoRedo UndoRedo{};
@@ -49,10 +49,10 @@ static Onyx::Window *createMainWindow()
     return Onyx::OpenWindow({.Window = {.Title = title}});
 }
 
-static Onyx::Overlay *createMainOverlay(Onyx::Window *win, const TKit::TierPath &deserializePath)
+static Onyx::Gui *createMainGui(Onyx::Window *win, const TKit::TierPath &deserializePath)
 {
-    Onyx::Overlay *ov = win->CreateOverlay({.Flags = Onyx::OverlayFlag_Docking});
-    const auto desRes = ov->Deserialize(deserializePath);
+    Onyx::Gui *gui = win->CreateGui({.Flags = Onyx::GuiFlag_Docking});
+    const auto desRes = gui->Deserialize(deserializePath);
 
     ONYX_LOG_RESULT_WARNING(desRes);
     if (!desRes)
@@ -60,12 +60,12 @@ static Onyx::Overlay *createMainOverlay(Onyx::Window *win, const TKit::TierPath 
         const Onyx::LayoutId mainViewportId = 0u;
         const Labels &ids = *s_Labels;
 
-        ov->DeclareWindow(ids.EditorWindow);
-        ov->DeclareDockSpace(ids.EditorDockSpace.Id, ids.EditorWindow);
+        gui->DeclareWindow(ids.EditorWindow);
+        gui->DeclareDockSpace(ids.EditorDockSpace.Id, ids.EditorWindow);
 
-        const Onyx::OverlayDockNode *mainTree = Onyx::DockTabBar(ids.EditorWindow);
+        const Onyx::GuiDockNode *mainTree = Onyx::DockTabBar(ids.EditorWindow);
         const Onyx::LayoutId bottomTabs[] = {ids.Console.Id, ids.AssetBrowser.Id};
-        const Onyx::OverlayDockNode *editorTree = Onyx::DockSplit(
+        const Onyx::GuiDockNode *editorTree = Onyx::DockSplit(
             Onyx::LayoutAxis_Vertical, 0.15f,
             Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.65f, Onyx::DockTabBar(ids.Hierarchy.Id),
                             Onyx::DockTabBar(ids.Entity.Id)),
@@ -74,11 +74,11 @@ static Onyx::Overlay *createMainOverlay(Onyx::Window *win, const TKit::TierPath 
                                             Onyx::DockTabBar(ids.Scene.Id)),
                             Onyx::DockTabBar(TKit::Span<const Onyx::LayoutId>(bottomTabs))));
 
-        ov->ApplyDockTree(ids.MainDockSpace, mainTree);
-        ov->ApplyDockTree(ids.EditorDockSpace, editorTree);
+        gui->ApplyDockTree(ids.MainDockSpace, mainTree);
+        gui->ApplyDockTree(ids.EditorDockSpace, editorTree);
     }
 
-    return ov;
+    return gui;
 }
 
 struct ProjectLauncherResult
@@ -110,7 +110,7 @@ struct ProjectLauncherDrawInfo
     bool DefaultScene = true;
 };
 
-static bool drawProjectLauncher(Onyx::Overlay *ov, ProjectLauncherDrawInfo &info, ProjectLauncherResult &res)
+static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, ProjectLauncherResult &res)
 {
 #define CHECK_FILESYSTEM_RESULT(expr, msg, ...)                                                                        \
     [&] {                                                                                                              \
@@ -141,9 +141,9 @@ static bool drawProjectLauncher(Onyx::Overlay *ov, ProjectLauncherDrawInfo &info
     const auto displayLastError = [&] {
         if (!info.LastError.IsEmpty())
         {
-            ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Salmon);
-            ov->TextRaw(info.LastError);
-            ov->PopStyleColor();
+            gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Salmon);
+            gui->TextRaw(info.LastError);
+            gui->PopStyleColor();
         }
     };
     const auto checkResult = [&](auto &&result) {
@@ -154,36 +154,36 @@ static bool drawProjectLauncher(Onyx::Overlay *ov, ProjectLauncherDrawInfo &info
     };
 
 #ifdef TKIT_ENABLE_ENSURE
-    ov->PushPanel(Onyx::Alignment_Center, Onyx::LayoutSizing::Fit());
-    ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Honey);
-    ov->TextRaw("Warning - Running on a debug build. Expect reduced performance");
-    ov->PopStyleColor();
-    ov->PopPanel();
+    gui->PushPanel(Onyx::Alignment_Center, Onyx::LayoutSizing::Fit());
+    gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
+    gui->TextRaw("Warning - Running on a debug build. Expect reduced performance");
+    gui->PopStyleColor();
+    gui->PopPanel();
 #endif
 
     displayLastError();
     if (info.Creating)
     {
-        ov->InputText("Project name", info.NewProjectName, 64);
-        ov->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Alignment_Center, Onyx::LayoutSizing::Fit());
-        if (ov->Button("Browse"))
+        gui->InputText("Project name", info.NewProjectName, 64);
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Alignment_Center, Onyx::LayoutSizing::Fit());
+        if (gui->Button("Browse"))
             openDialog(info.NewProjectDir);
 
         const TKit::TierPath ppath = info.NewProjectDir / info.NewProjectName;
-        ov->Text("Project path: {}", ppath);
-        ov->PopPanel();
+        gui->Text("Project path: {}", ppath);
+        gui->PopPanel();
 
-        ov->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::LayoutSizing::Fit());
-        ov->CheckBox("Default scene", &info.DefaultScene);
-        ov->PopPanel();
-        ov->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::LayoutSizing::Fit());
-        ov->RadioButton("2D", &info.StartDimension, D2);
-        ov->RadioButton("3D", &info.StartDimension, D3);
-        ov->RadioButton("Both", &info.StartDimension, 0);
-        ov->PopPanel();
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::LayoutSizing::Fit());
+        gui->CheckBox("Default scene", &info.DefaultScene);
+        gui->PopPanel();
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::LayoutSizing::Fit());
+        gui->RadioButton("2D", &info.StartDimension, D2);
+        gui->RadioButton("3D", &info.StartDimension, D3);
+        gui->RadioButton("Both", &info.StartDimension, 0);
+        gui->PopPanel();
 
-        ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
-        info.Creating = !ov->Button("Go back", Onyx::OverlayButtonFlag_SpanFullWidth);
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+        info.Creating = !gui->Button("Go back", Onyx::GuiButtonFlag_SpanFullWidth);
 
         const bool exists = TKit::PathExists(ppath);
         const auto create = [&] {
@@ -222,52 +222,52 @@ static bool drawProjectLauncher(Onyx::Overlay *ov, ProjectLauncherDrawInfo &info
             goOn = false;
         };
 
-        if (ov->BeginPopup("Warning", Onyx::OverlayWindowFlag_AutoResize | Onyx::OverlayWindowFlag_PopupModal |
-                                          Onyx::OverlayWindowFlag_PopupDoNotPlaceAtMouse |
-                                          Onyx::OverlayWindowFlag_NoHeaderBar))
+        if (gui->BeginPopup("Warning", Onyx::GuiWindowFlag_AutoResize | Onyx::GuiWindowFlag_PopupModal |
+                                          Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse |
+                                          Onyx::GuiWindowFlag_NoHeaderBar))
         {
-            ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Honey);
-            ov->TextRaw("Warning - The specified path already exists");
-            ov->PopStyleColor();
-            ov->Text("Target: {}", ppath);
+            gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
+            gui->TextRaw("Warning - The specified path already exists");
+            gui->PopStyleColor();
+            gui->Text("Target: {}", ppath);
 
-            ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
-            if (ov->Button("Cancel", Onyx::OverlayButtonFlag_SpanFullWidth))
-                ov->CloseCurrentPopup();
+            gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+            if (gui->Button("Cancel", Onyx::GuiButtonFlag_SpanFullWidth))
+                gui->CloseCurrentPopup();
 
-            ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Salmon);
+            gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Salmon);
 
-            if (ov->Button("Overwrite", Onyx::OverlayButtonFlag_SpanFullWidth) &&
+            if (gui->Button("Overwrite", Onyx::GuiButtonFlag_SpanFullWidth) &&
                 CHECK_FILESYSTEM_RESULT(TKit::RemoveAll(ppath),
                                         "[ONYX][EDITOR] Failed to create project: Could not overwrite existing project "
                                         "directory at '{}' with error: {}",
                                         ppath, TKit::ToString(result.GetError())))
                 create();
 
-            ov->PopStyleColor();
-            ov->PopPanel();
-            ov->EndPopup();
+            gui->PopStyleColor();
+            gui->PopPanel();
+            gui->EndPopup();
         }
 
-        if (ov->Button("Create", Onyx::OverlayButtonFlag_SpanFullWidth))
+        if (gui->Button("Create", Onyx::GuiButtonFlag_SpanFullWidth))
         {
             if (exists)
-                ov->OpenPopup("Warning");
+                gui->OpenPopup("Warning");
             else
                 create();
         }
 
-        ov->PopPanel();
+        gui->PopPanel();
     }
     else
     {
-        ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
-        info.Creating = ov->Button("Create project", Onyx::OverlayButtonFlag_SpanFullWidth);
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+        info.Creating = gui->Button("Create project", Onyx::GuiButtonFlag_SpanFullWidth);
 
         const bool recentSelected =
             info.RecentIndex != TKIT_U32_MAX && TKit::PathExists(info.RecentProjects[info.RecentIndex]);
-        if (ov->Button({ov, recentSelected ? "Open project" : "Browse projects"},
-                       Onyx::OverlayButtonFlag_SpanFullWidth) ||
+        if (gui->Button({gui, recentSelected ? "Open project" : "Browse projects"},
+                       Onyx::GuiButtonFlag_SpanFullWidth) ||
             info.RequestOpenRecent)
         {
             TKit::TierPath ppath;
@@ -294,61 +294,61 @@ static bool drawProjectLauncher(Onyx::Overlay *ov, ProjectLauncherDrawInfo &info
                 }
             }
         }
-        ov->PopPanel();
+        gui->PopPanel();
 
         if (!info.RecentProjects.IsEmpty())
         {
-            if (ov->BeginPopup("Erase project", Onyx::OverlayWindowFlag_AutoResize |
-                                                    Onyx::OverlayWindowFlag_PopupModal |
-                                                    Onyx::OverlayWindowFlag_PopupDoNotPlaceAtMouse |
-                                                    Onyx::OverlayWindowFlag_NoHeaderBar))
+            if (gui->BeginPopup("Erase project", Onyx::GuiWindowFlag_AutoResize |
+                                                    Onyx::GuiWindowFlag_PopupModal |
+                                                    Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse |
+                                                    Onyx::GuiWindowFlag_NoHeaderBar))
             {
-                ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Honey);
-                ov->TextRaw("Warning - The project folder and all underlying content will be removed. This action is "
+                gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
+                gui->TextRaw("Warning - The project folder and all underlying content will be removed. This action is "
                             "irreversible");
-                ov->PopStyleColor();
-                ov->Text("Target: {}", info.ProjectToRemove);
+                gui->PopStyleColor();
+                gui->Text("Target: {}", info.ProjectToRemove);
 
-                ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
-                if (ov->Button("Cancel", Onyx::OverlayButtonFlag_SpanFullWidth))
-                    ov->CloseCurrentPopup();
+                gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+                if (gui->Button("Cancel", Onyx::GuiButtonFlag_SpanFullWidth))
+                    gui->CloseCurrentPopup();
 
-                ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Salmon);
-                if (ov->Button("Proceed", Onyx::OverlayButtonFlag_SpanFullWidth))
+                gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Salmon);
+                if (gui->Button("Proceed", Onyx::GuiButtonFlag_SpanFullWidth))
                 {
                     CHECK_FILESYSTEM_RESULT(TKit::RemoveAll(info.ProjectToRemove),
                                             "[ONYX][EDITOR] Failed to remove project at '{}' with error: {}",
                                             info.ProjectToRemove, TKit::ToString(result.GetError()));
-                    ov->CloseCurrentPopup();
+                    gui->CloseCurrentPopup();
                 }
-                ov->PopStyleColor();
-                ov->PopPanel();
+                gui->PopStyleColor();
+                gui->PopPanel();
 
-                ov->EndPopup();
+                gui->EndPopup();
             }
-            ov->BeginScroll("Recent projects", ov->GetStyle(Onyx::OverlayStyle_ListBoxMaxHeight),
-                            Onyx::OverlayScrollFlag_Tight | Onyx::OverlayScrollFlag_Borders |
-                                Onyx::OverlayScrollFlag_Title | Onyx::OverlayScrollFlag_FlexWidth);
+            gui->BeginScroll("Recent projects", gui->GetStyle(Onyx::GuiStyle_ListBoxMaxHeight),
+                            Onyx::GuiScrollFlag_Tight | Onyx::GuiScrollFlag_Borders |
+                                Onyx::GuiScrollFlag_Title | Onyx::GuiScrollFlag_FlexWidth);
 
             for (u32 i = 0; i < info.RecentProjects.GetSize(); ++i)
             {
                 const bool selected = i == info.RecentIndex;
                 const TKit::TierPath &p = info.RecentProjects[i];
-                ov->PushId(&p);
+                gui->PushId(&p);
 
                 const bool missing = !TKit::PathExists(p);
 
-                ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
-                ov->BeginDisabled(missing);
-                if (ov->Button(Onyx::CodePoint_Cross))
+                gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+                gui->BeginDisabled(missing);
+                if (gui->Button(Onyx::CodePoint_Cross))
                 {
                     info.ProjectToRemove = p;
-                    ov->OpenPopup("Erase project");
+                    gui->OpenPopup("Erase project");
                 }
-                ov->EndDisabled();
+                gui->EndDisabled();
 
-                const bool clicked = ov->BeginSelectable("Project", selected);
-                const bool dclicked = ov->IsItemDoubleClicked();
+                const bool clicked = gui->BeginSelectable("Project", selected);
+                const bool dclicked = gui->IsItemDoubleClicked();
                 if (dclicked)
                 {
                     info.RecentIndex = i;
@@ -357,30 +357,30 @@ static bool drawProjectLauncher(Onyx::Overlay *ov, ProjectLauncherDrawInfo &info
                 else if (clicked)
                     info.RecentIndex = selected ? TKIT_U32_MAX : i;
 
-                ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
+                gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
 
                 if (missing)
-                    ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Salmon);
+                    gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Salmon);
 
-                ov->TextRaw(p.GetFilename());
+                gui->TextRaw(p.GetFilename());
                 if (missing)
                 {
-                    ov->SetItemTooltipRaw("This project has been deleted!", Onyx::OverlayFocusFlag_NormalDelay);
-                    ov->PopStyleColor();
+                    gui->SetItemTooltipRaw("This project has been deleted!", Onyx::GuiFocusFlag_NormalDelay);
+                    gui->PopStyleColor();
                 }
 
-                ov->BeginDisabled();
-                ov->TextRaw(p);
-                ov->EndDisabled();
+                gui->BeginDisabled();
+                gui->TextRaw(p);
+                gui->EndDisabled();
 
-                ov->PopPanel();
+                gui->PopPanel();
 
-                ov->EndSelectable();
-                ov->PopPanel();
+                gui->EndSelectable();
+                gui->PopPanel();
 
-                ov->PopId();
+                gui->PopId();
             }
-            ov->EndScroll();
+            gui->EndScroll();
         }
     }
 
@@ -390,7 +390,7 @@ static bool drawProjectLauncher(Onyx::Overlay *ov, ProjectLauncherDrawInfo &info
 
 static ProjectLauncherResult runProjectLauncher()
 {
-    Onyx::Overlay *ov = Onyx::CreateFloatingOverlay();
+    Onyx::Gui *gui = Onyx::CreateFloatingGui();
     bool running = true;
 
     ProjectLauncherResult res;
@@ -402,17 +402,17 @@ static ProjectLauncherResult runProjectLauncher()
 #else
         const char *title = "Onyx launcher - " ONYX_VERSION;
 #endif
-        if (ov->BeginWindow(title, &running, Onyx::OverlayWindowFlag_AutoResize))
+        if (gui->BeginWindow(title, &running, Onyx::GuiWindowFlag_AutoResize))
         {
-            if (!drawProjectLauncher(ov, info, res))
-                Onyx::Quit(Onyx::QuitFlag_DestroyFloatingOverlays);
+            if (!drawProjectLauncher(gui, info, res))
+                Onyx::Quit(Onyx::QuitFlag_DestroyFloatingGuis);
 
-            ov->EndWindow();
+            gui->EndWindow();
         }
         if (!running)
-            Onyx::Quit(Onyx::QuitFlag_DestroyFloatingOverlays);
+            Onyx::Quit(Onyx::QuitFlag_DestroyFloatingGuis);
 
-        ov->Draw();
+        gui->Draw();
 
         Onyx::Transfer();
         Onyx::Render();
@@ -422,7 +422,7 @@ static ProjectLauncherResult runProjectLauncher()
 }
 
 // TODO(Isma): Steps that need doing:
-// 0.0: rename overlay
+// 0.0: rename gui
 // 0.1: fix view move based on mouse pos
 // 0.2: fix context dropdown
 // 0.3: finish undo/redo. implement it along the way
@@ -442,10 +442,10 @@ static ProjectLauncherResult runProjectLauncher()
 // TODO(Isma): The editor can have a scene that is the control center
 // TODO(Isma): Add shader hooks to editor and allow reloading default shaders
 // TODO(Isma): Implement my own argparse. Use it in tests
-// TODO(Isma): Rename overlay to ui?
+// TODO(Isma): Rename gui to ui?
 // TODO(Isma): Resolution change does nothing
 // TODO(Isma): Add a way to edit project settings (window promotions for instance)
-// TODO(Isma): Disable promotion when parent window is fullscreen, in general (overlay)
+// TODO(Isma): Disable promotion when parent window is fullscreen, in general (gui)
 // TODO(Isma): Console is extremely bugged?
 // TODO(Isma): Log the project save action into the console
 // TODO(Isma): Implement undo/redo on all editables
@@ -476,7 +476,7 @@ bool Initialize()
     }
     setProject(res.Project);
     s_Editor->Window = createMainWindow();
-    s_Editor->Overlay = createMainOverlay(s_Editor->Window, s_Editor->Project.GetOverlayLayoutPath());
+    s_Editor->Gui = createMainGui(s_Editor->Window, s_Editor->Project.GetGuiLayoutPath());
 
     SetConsoleLogCallback(s_Editor->Console);
     return true;
@@ -484,62 +484,62 @@ bool Initialize()
 
 static void drawEditorWindow()
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     const Labels &ids = *s_Labels;
     static ProjectLauncherDrawInfo launcherInfo{};
 
-    ov->PushStyleVar(Onyx::OverlayStyle_ContentAreaPadding, 0.f);
-    const bool opened = ov->BeginWindow({ids.EditorWindow, s_Editor->Project.Name}, Onyx::OverlayWindowFlag_MenuBar);
-    ov->PopStyleVar();
+    gui->PushStyleVar(Onyx::GuiStyle_ContentAreaPadding, 0.f);
+    const bool opened = gui->BeginWindow({ids.EditorWindow, s_Editor->Project.Name}, Onyx::GuiWindowFlag_MenuBar);
+    gui->PopStyleVar();
     if (opened)
     {
-        ov->SetNextWindowPosition(ov->GetActiveNativeWindow()->GetLocalScreenCenter(), Onyx::OverlayCondition_Appearing,
+        gui->SetNextWindowPosition(gui->GetActiveNativeWindow()->GetLocalScreenCenter(), Onyx::GuiCondition_Appearing,
                                   -0.5f);
-        if (ov->BeginPopup("Launcher", Onyx::OverlayWindowFlag_AutoResize | Onyx::OverlayWindowFlag_PopupModal |
-                                           Onyx::OverlayWindowFlag_PopupDoNotPlaceAtMouse))
+        if (gui->BeginPopup("Launcher", Onyx::GuiWindowFlag_AutoResize | Onyx::GuiWindowFlag_PopupModal |
+                                           Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse))
         {
             ProjectLauncherResult res;
-            if (!drawProjectLauncher(ov, launcherInfo, res))
+            if (!drawProjectLauncher(gui, launcherInfo, res))
             {
                 if (!res.Canceled)
                     setProject(res.Project);
-                ov->CloseCurrentPopup();
+                gui->CloseCurrentPopup();
             }
 
-            ov->EndPopup();
+            gui->EndPopup();
         }
-        ov->DockSpace(ids.EditorDockSpace, Onyx::OverlayDockNodeFlag_CanBeEmpty, Onyx::OverlayWindowFlag_ChildGrow);
-        if (ov->BeginMenuBar())
+        gui->DockSpace(ids.EditorDockSpace, Onyx::GuiDockNodeFlag_CanBeEmpty, Onyx::GuiWindowFlag_ChildGrow);
+        if (gui->BeginMenuBar())
         {
-            if (ov->BeginMenu("File"))
+            if (gui->BeginMenu("File"))
             {
-                if (ov->MenuItem("Open launcher"))
+                if (gui->MenuItem("Open launcher"))
                 {
-                    ov->OpenPopup("Launcher");
+                    gui->OpenPopup("Launcher");
                     launcherInfo = {};
                 }
 
-                if (ov->MenuItem("Save project"))
+                if (gui->MenuItem("Save project"))
                 {
                     ONYX_LOG_EXPRESSION_ERROR(s_Editor->Project.Serialize());
-                    ONYX_LOG_EXPRESSION_ERROR(s_Editor->Overlay->Serialize());
+                    ONYX_LOG_EXPRESSION_ERROR(s_Editor->Gui->Serialize());
                 }
 
-                if (ov->MenuItem("Save as..."))
+                if (gui->MenuItem("Save as..."))
                 {
                     const auto res = Onyx::OpenFolderDialog();
                     if (res)
                     {
                         const TKit::TierPath &ppath = *res;
                         ONYX_LOG_EXPRESSION_ERROR(s_Editor->Project.Serialize(ppath));
-                        ONYX_LOG_EXPRESSION_ERROR(s_Editor->Overlay->Serialize());
+                        ONYX_LOG_EXPRESSION_ERROR(s_Editor->Gui->Serialize());
                     }
                 }
-                ov->EndMenu();
+                gui->EndMenu();
             }
-            ov->EndMenuBar();
+            gui->EndMenuBar();
         }
-        ov->EndWindow();
+        gui->EndWindow();
     }
 }
 static void drawViewportWindow()
@@ -548,11 +548,11 @@ static void drawViewportWindow()
     if (vps.IsEmpty())
         return;
 
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     const EditorScene &scene = s_Editor->Project.GetActiveScene();
     const auto drawViewportWindow = [&](const Viewport vp) {
         EditorViewport &viewport = vps[vp];
-        if (ov->BeginWindow({vp, viewport.Name}, &viewport.Visible, Onyx::OverlayWindowFlag_MenuBar))
+        if (gui->BeginWindow({vp, viewport.Name}, &viewport.Visible, Onyx::GuiWindowFlag_MenuBar))
         {
             const char *warning = nullptr;
             const bool e2 = viewport.GetViews<D2>().IsEmpty();
@@ -569,19 +569,19 @@ static void drawViewportWindow()
 
             if (warning)
             {
-                ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Honey);
-                ov->TextRaw(Onyx::TextMode_Wrapped, warning);
-                ov->PopStyleColor();
+                gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
+                gui->TextRaw(Onyx::TextMode_Wrapped, warning);
+                gui->PopStyleColor();
             }
 
-            viewport.Window = ov->GetActiveWindow();
+            viewport.Window = gui->GetActiveWindow();
 
             const Onyx::LayoutId panelId = &viewport;
             const Onyx::LayoutId imgId = &viewport.Resolution;
-            const Onyx::LayoutElementQueryInfo *vpParentElm = ov->QueryElement(panelId);
-            const Onyx::LayoutElementQueryInfo *vpElm = ov->QueryElement(imgId);
+            const Onyx::LayoutElementQueryInfo *vpParentElm = gui->QueryElement(panelId);
+            const Onyx::LayoutElementQueryInfo *vpElm = gui->QueryElement(imgId);
 
-            ov->BeginPanel(panelId, Onyx::LayoutPanelParameters{.Alignment = Onyx::Alignment_Center,
+            gui->BeginPanel(panelId, Onyx::LayoutPanelParameters{.Alignment = Onyx::Alignment_Center,
                                                                 .Sizing = Onyx::LayoutSizing::Grow()});
             if (vpElm)
                 viewport.Position = vpElm->Position;
@@ -605,21 +605,21 @@ static void drawViewportWindow()
                 }
 
                 viewport.Size = f32v2{w, h};
-                ov->Image(imgId, *viewport.Target, viewport.Size);
+                gui->Image(imgId, *viewport.Target, viewport.Size);
             }
             else
-                ov->Image(imgId, *viewport.Target, Onyx::LayoutSizing::Grow());
-            ov->EndPanel();
+                gui->Image(imgId, *viewport.Target, Onyx::LayoutSizing::Grow());
+            gui->EndPanel();
 
-            if (ov->BeginMenuBar())
+            if (gui->BeginMenuBar())
             {
-                if (ov->BeginMenu("Resolution"))
+                if (gui->BeginMenu("Resolution"))
                 {
-                    ov->BeginScroll("Scroll", 200.f,
-                                    Onyx::OverlayScrollFlag_NoBackground | Onyx::OverlayScrollFlag_FlexWidth);
+                    gui->BeginScroll("Scroll", 200.f,
+                                    Onyx::GuiScrollFlag_NoBackground | Onyx::GuiScrollFlag_FlexWidth);
                     const auto addResolution = [&](const char *name, const u32 w, const u32 h) {
                         const u32v2 r = u32v2{w, h};
-                        if (ov->MenuItem(name, viewport.Resolution == r))
+                        if (gui->MenuItem(name, viewport.Resolution == r))
                         {
                             viewport.Target->Resize(r);
                             viewport.Resolution = r;
@@ -648,29 +648,29 @@ static void drawViewportWindow()
                     addResolution("5120x2160 (21:9)", 5120, 2160);
                     addResolution("5120x2880 (16:9)", 5120, 2880);
                     addResolution("7680x4320 (16:9)", 7680, 4320);
-                    ov->EndScroll();
-                    ov->EndMenu();
+                    gui->EndScroll();
+                    gui->EndMenu();
                 }
-                ov->EndMenuBar();
+                gui->EndMenuBar();
             }
 
-            ov->EndWindow();
+            gui->EndWindow();
         }
     };
-    ov->PushStyleVar(Onyx::OverlayStyle_ContentAreaPadding, 0.f);
+    gui->PushStyleVar(Onyx::GuiStyle_ContentAreaPadding, 0.f);
     for (const Viewport vp : vps.GetValidIds())
         drawViewportWindow(vp);
-    ov->PopStyleVar();
+    gui->PopStyleVar();
 }
 static void drawHierarchyWindow()
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     const Labels &ids = *s_Labels;
-    if (ov->BeginWindow(ids.Hierarchy))
+    if (gui->BeginWindow(ids.Hierarchy))
     {
         EditorScene &scene = s_Editor->Project.GetActiveScene();
         TKit::Registry &r = scene.Registry;
-        if (ov->Button("Add entity", Onyx::OverlayButtonFlag_SpanFullWidth))
+        if (gui->Button("Add entity", Onyx::GuiButtonFlag_SpanFullWidth))
         {
             const Entity e = r.CreateEntity();
             r.AddComponent<NameComponent>(e, EDITOR_DEFAULT_NAME("Entity", e));
@@ -679,24 +679,24 @@ static void drawHierarchyWindow()
         r.IterateEntitiesByInsertionOrder([&](const Entity e) {
             const NameComponent *nc = scene.Registry.GetComponent<NameComponent>(e);
             TKIT_ASSERT(nc, "[ONYX][EDITOR] All editor entities must have a name, but entity {} does not", e);
-            ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
+            gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
 
-            ov->PushId(e);
+            gui->PushId(e);
             const bool selected = e == scene.SelectedEntity;
-            if (ov->Button(Onyx::CodePoint_Cross))
+            if (gui->Button(Onyx::CodePoint_Cross))
             {
                 scene.Registry.DestroyEntity(e);
                 if (selected)
                     scene.SelectedEntity = NullEntity;
             }
-            if (ov->Selectable(nc->Name, selected))
+            if (gui->Selectable(nc->Name, selected))
                 scene.SelectedEntity = e;
-            ov->PopId();
+            gui->PopId();
 
-            ov->PopPanel();
+            gui->PopPanel();
         });
 
-        ov->EndWindow();
+        gui->EndWindow();
     }
 }
 template <typename C, typename... Args>
@@ -705,8 +705,8 @@ static void chooseComponent(const Entity e, const char *name, TKit::Registry &re
     if (registry.HasComponent<C>(e))
         return;
 
-    Onyx::Overlay *ov = s_Editor->Overlay;
-    if (ov->Button(name, Onyx::OverlayButtonFlag_SpanFullWidth))
+    Onyx::Gui *gui = s_Editor->Gui;
+    if (gui->Button(name, Onyx::GuiButtonFlag_SpanFullWidth))
         registry.AddComponent<C>(e, std::forward<Args>(args)...);
 }
 template <template <Dimension> typename C>
@@ -718,87 +718,87 @@ static void chooseComponent(const Entity e, const char *name, TKit::Registry &re
     if (has2 && has3)
         return;
 
-    Onyx::Overlay *ov = s_Editor->Overlay;
-    ov->BeginPanel(Onyx::LayoutPanelParameters{.Direction = Onyx::LayoutDirection_LeftToRight,
-                                               .Alignment = ov->TopLeft,
+    Onyx::Gui *gui = s_Editor->Gui;
+    gui->BeginPanel(Onyx::LayoutPanelParameters{.Direction = Onyx::LayoutDirection_LeftToRight,
+                                               .Alignment = gui->TopLeft,
                                                .Sizing = {Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Fit()},
-                                               .ChildGap = ov->GetStyle()[Onyx::OverlayStyle_ChildGap]});
+                                               .ChildGap = gui->GetStyle()[Onyx::GuiStyle_ChildGap]});
 
-    ov->TextRaw(name);
+    gui->TextRaw(name);
 
-    ov->Panel(Onyx::LayoutPanelParameters{.Sizing = {Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Grow()}});
+    gui->Panel(Onyx::LayoutPanelParameters{.Sizing = {Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Grow()}});
 
-    ov->PushId(name);
+    gui->PushId(name);
 
-    ov->BeginDisabled(has2);
-    if (ov->Button("2D"))
+    gui->BeginDisabled(has2);
+    if (gui->Button("2D"))
         registry.AddComponent<C<D2>>(e, c2);
-    ov->EndDisabled();
+    gui->EndDisabled();
     if (has2)
-        ov->SetItemTooltipRaw("This entity already has this component", Onyx::OverlayFocusFlag_NormalDelay);
+        gui->SetItemTooltipRaw("This entity already has this component", Onyx::GuiFocusFlag_NormalDelay);
 
-    ov->BeginDisabled(has3);
-    if (ov->Button("3D"))
+    gui->BeginDisabled(has3);
+    if (gui->Button("3D"))
         registry.AddComponent<C<D3>>(e, c3);
-    ov->EndDisabled();
+    gui->EndDisabled();
     if (has3)
-        ov->SetItemTooltipRaw("This entity already has this component", Onyx::OverlayFocusFlag_NormalDelay);
+        gui->SetItemTooltipRaw("This entity already has this component", Onyx::GuiFocusFlag_NormalDelay);
 
-    ov->PopId();
+    gui->PopId();
 
-    ov->EndPanel();
+    gui->EndPanel();
 }
 static void displayComponents(const Entity e, const TKit::Registry &registry)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     NameComponent *name = registry.GetComponent<NameComponent>(e);
     if (name)
-        ov->InputText("Name", &name->Name, EDITOR_NAME_BUF_SIZE);
+        gui->InputText("Name", &name->Name, EDITOR_NAME_BUF_SIZE);
 }
 template <Dimension D> static void displayComponents(const Entity e, const TKit::Registry &registry)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     TransformComponent<D> *transform = registry.GetComponent<TransformComponent<D>>(e);
-    ov->PushId(u32(D));
+    gui->PushId(u32(D));
     if (transform)
     {
         Onyx::Transform<D> &t = transform->Transform;
         const auto resetPopup = [&](const char *title, auto &field, auto &&value) {
-            if (ov->BeginPopupContextItem(title,
-                                          Onyx::OverlayWindowFlag_NoHeaderBar | Onyx::OverlayWindowFlag_AutoResize))
+            if (gui->BeginPopupContextItem(title,
+                                          Onyx::GuiWindowFlag_NoHeaderBar | Onyx::GuiWindowFlag_AutoResize))
             {
-                if (ov->Button("Reset"))
+                if (gui->Button("Reset"))
                 {
                     field = value;
-                    ov->CloseCurrentPopup();
+                    gui->CloseCurrentPopup();
                 }
-                ov->EndPopup();
+                gui->EndPopup();
             }
         };
 
         if constexpr (D == D2)
-            ov->HorizontalSeparator("Transform 2D");
+            gui->HorizontalSeparator("Transform 2D");
         else
-            ov->HorizontalSeparator("Transform 3D");
+            gui->HorizontalSeparator("Transform 3D");
 
         constexpr f32 speed = 0.03f;
-        ov->HorizontalDrag("Translation", &t.Translation, speed);
+        gui->HorizontalDrag("Translation", &t.Translation, speed);
         resetPopup("Reset##Translation", t.Translation, f32v<D>{0.f});
 
-        ov->HorizontalDrag("Scale", &t.Scale, speed);
+        gui->HorizontalDrag("Scale", &t.Scale, speed);
         resetPopup("Reset##Scale", t.Scale, f32v<D>{1.f});
 
         if constexpr (D == D2)
         {
             f32 degs = Math::Degrees(t.Rotation);
-            if (ov->HorizontalDrag("Rotation", &degs, speed))
+            if (gui->HorizontalDrag("Rotation", &degs, speed))
                 t.Rotation = Math::Radians(degs);
         }
         else
         {
             f32q &q = t.Rotation;
             f32v3 euler = Math::Degrees(Math::ToEulerAngles(q));
-            if (ov->HorizontalDrag("Rotation", &euler, speed))
+            if (gui->HorizontalDrag("Rotation", &euler, speed))
                 q = f32q::FromEulerAngles(Math::Radians(euler));
         }
         resetPopup("Reset##Rotation", t.Rotation, Onyx::RotType<D>::Identity);
@@ -808,9 +808,9 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
     if (statMesh)
     {
         if constexpr (D == D2)
-            ov->HorizontalSeparator("Static mesh 2D");
+            gui->HorizontalSeparator("Static mesh 2D");
         else
-            ov->HorizontalSeparator("Static mesh 3D");
+            gui->HorizontalSeparator("Static mesh 3D");
 
         const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
         TKit::StackArray<Onyx::Resource> defShapes{};
@@ -819,25 +819,25 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
         defShapes.Append(defRes.GetResources<D>().Triangle);
         defShapes.Append(defRes.GetResources<D>().Quad);
         if constexpr (D == D2)
-            ov->DropDown("Shape", &statMesh->Type, "Triangle#Quad");
+            gui->DropDown("Shape", &statMesh->Type, "Triangle#Quad");
         else
         {
             defShapes.Append(defRes.Resources3.Box);
             defShapes.Append(defRes.Resources3.Sphere);
             defShapes.Append(defRes.Resources3.Cylinder);
-            ov->DropDown("Shape", &statMesh->Type, "Triangle#Quad#Box#Sphere#Cylinder");
+            gui->DropDown("Shape", &statMesh->Type, "Triangle#Quad#Box#Sphere#Cylinder");
         }
         statMesh->Mesh = defShapes[statMesh->Type];
-        ov->ColorEditor("Base color", &statMesh->Color);
+        gui->ColorEditor("Base color", &statMesh->Color);
     }
 
     RenderContextComponent<D> *rc = registry.GetComponent<RenderContextComponent<D>>(e);
     if (rc)
     {
         if constexpr (D == D2)
-            ov->HorizontalSeparator("Render context 2D");
+            gui->HorizontalSeparator("Render context 2D");
         else
-            ov->HorizontalSeparator("Render context 3D");
+            gui->HorizontalSeparator("Render context 3D");
 
         const EditorScene &scene = s_Editor->Project.GetActiveScene();
         const TKit::TierHive<EditorContext<D>> &ctxs = scene.GetContexts<D>();
@@ -846,7 +846,7 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
         {
             const NameArray labels = CreateNameArray(ctxs);
             u32 selected = scene.FindContextInsertionIndex(rc->Context);
-            ov->DropDown<TKit::StackString>("Context", &selected, labels.Names);
+            gui->DropDown<TKit::StackString>("Context", &selected, labels.Names);
 
             const RenderContext handle = labels.GetId(selected);
             if (handle != NullRenderContext)
@@ -854,22 +854,22 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
         }
         else
         {
-            ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Honey);
-            ov->TextRaw("No context has been added. Add one from the 'Scene' tab");
-            ov->PopStyleColor();
+            gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
+            gui->TextRaw("No context has been added. Add one from the 'Scene' tab");
+            gui->PopStyleColor();
         }
     }
-    ov->PopId();
+    gui->PopId();
 }
 
 static void drawEntityWindow()
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     const Labels &ids = *s_Labels;
     EditorScene &scene = s_Editor->Project.GetActiveScene();
 
     const Entity e = scene.SelectedEntity;
-    if (e != NullEntity && ov->BeginWindow(ids.Entity))
+    if (e != NullEntity && gui->BeginWindow(ids.Entity))
     {
         TKit::Registry &r = scene.Registry;
 
@@ -881,7 +881,7 @@ static void drawEntityWindow()
             return r.HasAllComponents(AllComponentsWithDimension<D3>{}, e);
         };
 
-        if (ov->BeginPopup("Components"))
+        if (gui->BeginPopup("Components"))
         {
             const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
 
@@ -912,61 +912,61 @@ static void drawEntityWindow()
             }
 
             if (hasAllComponents())
-                ov->CloseCurrentPopup();
-            ov->EndPopup();
+                gui->CloseCurrentPopup();
+            gui->EndPopup();
         }
 
         const bool hasAll = hasAllComponents();
-        ov->BeginDisabled(hasAll);
-        if (ov->Button("Add component", Onyx::OverlayButtonFlag_SpanFullWidth))
-            ov->OpenPopup("Components");
-        ov->EndDisabled();
+        gui->BeginDisabled(hasAll);
+        if (gui->Button("Add component", Onyx::GuiButtonFlag_SpanFullWidth))
+            gui->OpenPopup("Components");
+        gui->EndDisabled();
         if (hasAll)
-            ov->SetItemTooltipRaw("All possible components have already been added to this entity",
-                                  Onyx::OverlayFocusFlag_NormalDelay);
+            gui->SetItemTooltipRaw("All possible components have already been added to this entity",
+                                  Onyx::GuiFocusFlag_NormalDelay);
 
         displayComponents(e, r);
         displayComponents<D2>(e, r);
         displayComponents<D3>(e, r);
 
-        ov->EndWindow();
+        gui->EndWindow();
     }
 }
 static void drawAssetBrowserWindow()
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     const Labels &ids = *s_Labels;
-    if (ov->BeginWindow(ids.AssetBrowser))
+    if (gui->BeginWindow(ids.AssetBrowser))
     {
-        ov->EndWindow();
+        gui->EndWindow();
     }
 }
 static void drawConsoleWindow()
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     const Labels &ids = *s_Labels;
-    if (ov->BeginWindow(ids.Console))
+    if (gui->BeginWindow(ids.Console))
     {
-        if (ov->Button("Clear"))
+        if (gui->Button("Clear"))
             s_Editor->Console.Clear();
 
-        ov->HorizontalLine();
+        gui->HorizontalLine();
         s_Editor->Console.Each([&](const LogEntry &entry) {
             // fmt::println("[{:%Y-%m-%d %H:%M:%S}] [{}{}{}] {}", tm, color, level, TKIT_LOG_COLOR_RESET, message);
-            ov->PushStyleVar(Onyx::OverlayStyle_ChildGap, 0.f);
-            ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
+            gui->PushStyleVar(Onyx::GuiStyle_ChildGap, 0.f);
+            gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
 
-            ov->TextRaw("[");
-            ov->PushStyleColor(Onyx::OverlayColor_Text, entry.Color);
-            ov->TextRaw(entry.Level);
-            ov->PopStyleColor();
-            ov->Text("] {}", entry.Message);
+            gui->TextRaw("[");
+            gui->PushStyleColor(Onyx::GuiColor_Text, entry.Color);
+            gui->TextRaw(entry.Level);
+            gui->PopStyleColor();
+            gui->Text("] {}", entry.Message);
 
-            ov->PopPanel();
-            ov->PopStyleVar();
-            ov->HorizontalLine();
+            gui->PopPanel();
+            gui->PopStyleVar();
+            gui->HorizontalLine();
         });
-        ov->EndWindow();
+        gui->EndWindow();
     }
 }
 
@@ -987,54 +987,54 @@ struct ListBox
 
 static bool drawListBox(const ListBox &params)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
-    ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
+    Onyx::Gui *gui = s_Editor->Gui;
+    gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
 
     u32 *selected = params.Selected;
     const TKit::StackArray<TKit::StackString> &labels = *params.Labels;
 
-    ov->PushPanel(Onyx::LayoutDirection_TopToBottom, Onyx::LayoutSizing::Fit());
+    gui->PushPanel(Onyx::LayoutDirection_TopToBottom, Onyx::LayoutSizing::Fit());
     if (params.OnAdd)
     {
         const bool canAdd = params.CanAdd;
-        ov->BeginDisabled(!canAdd);
-        if (ov->Button("+"))
+        gui->BeginDisabled(!canAdd);
+        if (gui->Button("+"))
             params.OnAdd();
-        ov->EndDisabled();
+        gui->EndDisabled();
 
         if (!canAdd && !params.CannotAddTooltip.IsEmpty())
-            ov->SetItemTooltipRaw(params.CannotAddTooltip, Onyx::OverlayFocusFlag_NormalDelay);
+            gui->SetItemTooltipRaw(params.CannotAddTooltip, Onyx::GuiFocusFlag_NormalDelay);
     }
 
     if (params.OnRemove)
     {
         const bool exceeds = *selected >= labels.GetSize();
-        ov->BeginDisabled(!params.CanRemove || exceeds);
-        if (ov->Button("-", Onyx::OverlayButtonFlag_SpanFullWidth))
+        gui->BeginDisabled(!params.CanRemove || exceeds);
+        if (gui->Button("-", Onyx::GuiButtonFlag_SpanFullWidth))
             params.OnRemove();
-        ov->EndDisabled();
+        gui->EndDisabled();
 
         if (exceeds)
-            ov->SetItemTooltipRaw("Select an item to remove", Onyx::OverlayFocusFlag_NormalDelay);
+            gui->SetItemTooltipRaw("Select an item to remove", Onyx::GuiFocusFlag_NormalDelay);
         else if (!params.CanRemove && !params.CannotRemoveTooltip.IsEmpty())
-            ov->SetItemTooltipRaw(params.CannotRemoveTooltip, Onyx::OverlayFocusFlag_NormalDelay);
+            gui->SetItemTooltipRaw(params.CannotRemoveTooltip, Onyx::GuiFocusFlag_NormalDelay);
     }
 
-    ov->PopPanel();
+    gui->PopPanel();
 
     const bool result =
-        ov->ListBox<TKit::StackString>(params.Title, selected, labels, Onyx::OverlaySelectableFlag_ListBoxUnselect);
-    ov->PopPanel();
+        gui->ListBox<TKit::StackString>(params.Title, selected, labels, Onyx::GuiSelectableFlag_ListBoxUnselect);
+    gui->PopPanel();
     return result;
 }
 
 template <typename F1, typename F2> static void undoRedo_LambdaContinuousWidget(F1 &&undo, F2 &&redo)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     static LambdaCommand cmd{};
-    if (ov->IsItemActivated())
+    if (gui->IsItemActivated())
         cmd.UndoFn = std::forward<F1>(undo);
-    if (ov->IsItemDeactivated())
+    if (gui->IsItemDeactivated())
     {
         cmd.RedoFn = std::forward<F2>(redo);
         s_Editor->UndoRedo.Do(std::move(cmd));
@@ -1047,10 +1047,10 @@ template <typename F> static void undoRedo_LambdaContinuousWidget(F fun)
 
 template <Dimension D> static void displayView(EditorView<D> &view)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
 
-    ov->HorizontalSeparator(view.Name);
-    ov->InputText("Name", &view.Name, EDITOR_NAME_BUF_SIZE);
+    gui->HorizontalSeparator(view.Name);
+    gui->InputText("Name", &view.Name, EDITOR_NAME_BUF_SIZE);
 
     // Note(Isma): this is weak bc of id recycling. consider implementing a generation for ids. this only prevents
     // crashing/ub
@@ -1101,7 +1101,7 @@ template <Dimension D> static void displayView(EditorView<D> &view)
                 "[ONYX][EDITOR] Could not find the camera the render view {} is associated with", view.Name);
 
     const u32 prev = selected;
-    if (ov->DropDown<TKit::StackString>("Camera", &selected, camLabels) && selected != prev)
+    if (gui->DropDown<TKit::StackString>("Camera", &selected, camLabels) && selected != prev)
     {
         --cams[prev].RefCount;
         ++cams[selected].RefCount;
@@ -1122,7 +1122,7 @@ template <Dimension D> static void displayView(EditorView<D> &view)
         s_Editor->UndoRedo.Do(LambdaCommand{undo, redo});
     }
 
-    ov->ColorEditor("Background color", &rv->ClearColor);
+    gui->ColorEditor("Background color", &rv->ClearColor);
     undoRedo_LambdaContinuousWidget([=, col = rv->ClearColor] {
         EditorView<D> *rView = undoRedo_CheckViewExists();
         if (rView)
@@ -1130,7 +1130,7 @@ template <Dimension D> static void displayView(EditorView<D> &view)
     });
 
     Onyx::RenderViewFlags flags = rv->GetFlags();
-    ov->HorizontalSeparator("Viewport");
+    gui->HorizontalSeparator("Viewport");
 
     using View = Onyx::RenderView<D>;
 
@@ -1160,28 +1160,28 @@ template <Dimension D> static void displayView(EditorView<D> &view)
         });
     };
 
-    bool changed = ov->HorizontalDrag("Position##Viewport", &viewport.Position, speed);
+    bool changed = gui->HorizontalDrag("Position##Viewport", &viewport.Position, speed);
     undoRedo_Viewport();
 
-    changed |= ov->HorizontalDrag("Size##Viewport", &viewport.Size, speed);
+    changed |= gui->HorizontalDrag("Size##Viewport", &viewport.Size, speed);
     undoRedo_Viewport();
 
     if (changed)
         (rv->*setVp)(viewport);
 
-    ov->HorizontalSeparator("Scissor");
+    gui->HorizontalSeparator("Scissor");
 
-    changed = ov->HorizontalDrag("Position##Scissor", &scissor.Position, speed);
+    changed = gui->HorizontalDrag("Position##Scissor", &scissor.Position, speed);
     undoRedo_Scissor();
 
-    changed |= ov->HorizontalDrag("Size##Scissor", &scissor.Size, speed);
+    changed |= gui->HorizontalDrag("Size##Scissor", &scissor.Size, speed);
     undoRedo_Scissor();
 
     if (changed)
         (rv->*setSc)(scissor);
 
     const auto undoRedo_Flags = [&](const char *name, const Onyx::RenderViewFlags bits) {
-        if (ov->CheckBoxFlags(name, &flags, bits))
+        if (gui->CheckBoxFlags(name, &flags, bits))
         {
             const auto swapFlags = [=](const bool undo) {
                 EditorView<D> *rView = undoRedo_CheckViewExists();
@@ -1206,8 +1206,8 @@ template <Dimension D> static void displayView(EditorView<D> &view)
 }
 template <Dimension D> static void displayViews(const char *name, EditorViewport &viewport)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
-    if (ov->PushTree(name, Onyx::OverlayTreeFlag_DrawLines))
+    Onyx::Gui *gui = s_Editor->Gui;
+    if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
         TKit::TierHive<EditorView<D>> &views = viewport.GetViews<D>();
 
@@ -1215,26 +1215,26 @@ template <Dimension D> static void displayViews(const char *name, EditorViewport
 
         EditorScene &scene = s_Editor->Project.GetActiveScene();
         TKit::TierArray<EditorCamera<D>> &cams = scene.GetCameras<D>();
-        if (ov->BeginPopup("Choose camera"))
+        if (gui->BeginPopup("Choose camera"))
         {
             u32 camera = TKIT_U32_MAX;
 
             for (u32 i = 0; i < cams.GetSize(); ++i)
-                if (ov->Button({i, cams[i].Name}, Onyx::OverlayButtonFlag_SpanFullWidth))
+                if (gui->Button({i, cams[i].Name}, Onyx::GuiButtonFlag_SpanFullWidth))
                     camera = i;
 
             if (camera < cams.GetSize())
             {
                 scene.CreateRenderView<D>(viewport, camera);
-                ov->CloseCurrentPopup();
+                gui->CloseCurrentPopup();
             }
 
-            ov->EndPopup();
+            gui->EndPopup();
         }
 
         static u32 selected = TKIT_U32_MAX;
         ListBox lb{"Views", &selected, &labels.Names};
-        lb.OnAdd = [&] { ov->OpenPopup("Choose camera"); };
+        lb.OnAdd = [&] { gui->OpenPopup("Choose camera"); };
         lb.OnRemove = [&] { scene.DestroyRenderView<D>(labels.Ids[selected], viewport); };
 
         lb.CanAdd = !cams.IsEmpty();
@@ -1246,28 +1246,28 @@ template <Dimension D> static void displayViews(const char *name, EditorViewport
         const RenderView selectedRv = labels.GetId(selected);
         if (views.Contains(selectedRv))
             displayView(views[selectedRv]);
-        ov->PopTree();
+        gui->PopTree();
     }
 }
 
 template <Dimension D> static void displayCamera(EditorCamera<D> &camera)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     const char *elements = D == D2 ? "Orthographic#Viewport" : "Orthographic#Viewport#Perspective";
 
-    ov->HorizontalSeparator(camera.Name);
-    ov->InputText("Name", &camera.Name, EDITOR_NAME_BUF_SIZE);
+    gui->HorizontalSeparator(camera.Name);
+    gui->InputText("Name", &camera.Name, EDITOR_NAME_BUF_SIZE);
 
     Onyx::Camera<D> *cam = camera.Handle;
-    ov->DropDown("Mode", &cam->Mode, elements);
+    gui->DropDown("Mode", &cam->Mode, elements);
     if (cam->Mode == Onyx::CameraMode_Orthographic)
     {
         Onyx::OrthographicParameters<D> &params = cam->OrthoParameters;
-        ov->HorizontalDrag("Size", &params.Size, 0.05f, 0.f, TKIT_F32_MAX);
+        gui->HorizontalDrag("Size", &params.Size, 0.05f, 0.f, TKIT_F32_MAX);
         if constexpr (D == D3)
         {
-            ov->HorizontalDrag("Near", &params.Near, 0.01f, 0.f, TKIT_F32_MAX);
-            ov->HorizontalDrag("Far", &params.Far, 0.1f, 0.f, TKIT_F32_MAX);
+            gui->HorizontalDrag("Near", &params.Near, 0.01f, 0.f, TKIT_F32_MAX);
+            gui->HorizontalDrag("Far", &params.Far, 0.1f, 0.f, TKIT_F32_MAX);
         }
     }
     if constexpr (D == D3)
@@ -1275,17 +1275,17 @@ template <Dimension D> static void displayCamera(EditorCamera<D> &camera)
         {
             Onyx::PerspectiveParameters &params = cam->PerspParameters;
             f32 fov = Math::Degrees(params.FieldOfView);
-            if (ov->HorizontalDrag("Field of view", &fov, 0.1f, 0.f, TKIT_F32_MAX))
+            if (gui->HorizontalDrag("Field of view", &fov, 0.1f, 0.f, TKIT_F32_MAX))
                 params.FieldOfView = Math::Radians(fov);
 
-            ov->HorizontalDrag("Near", &params.Near, 0.1f, 0.001f, params.Far);
-            ov->HorizontalDrag("Far", &params.Far, 0.1f, params.Near, TKIT_F32_MAX);
+            gui->HorizontalDrag("Near", &params.Near, 0.1f, 0.001f, params.Far);
+            gui->HorizontalDrag("Far", &params.Far, 0.1f, params.Near, TKIT_F32_MAX);
         }
 }
 template <Dimension D> static void displayCameras(const char *name)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
-    if (ov->PushTree(name, Onyx::OverlayTreeFlag_DrawLines))
+    Onyx::Gui *gui = s_Editor->Gui;
+    if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
         EditorScene &scene = s_Editor->Project.GetActiveScene();
 
@@ -1303,43 +1303,43 @@ template <Dimension D> static void displayCameras(const char *name)
 
         if (selected < cams.GetSize())
             displayCamera(cams[selected]);
-        ov->PopTree();
+        gui->PopTree();
     }
 }
 
 template <Dimension D> static void displayContext(EditorContext<D> &rctx)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
 
-    ov->HorizontalSeparator(rctx.Name);
-    ov->InputText("Name", &rctx.Name, EDITOR_NAME_BUF_SIZE);
+    gui->HorizontalSeparator(rctx.Name);
+    gui->InputText("Name", &rctx.Name, EDITOR_NAME_BUF_SIZE);
 
-    ov->CheckBox("Axes", &rctx.DrawAxes);
-    if (ov->PushTree("Targets"))
+    gui->CheckBox("Axes", &rctx.DrawAxes);
+    if (gui->PushTree("Targets"))
     {
         Onyx::RenderContext<D> *context = rctx.Handle;
         const EditorScene &scene = s_Editor->Project.GetActiveScene();
         for (const EditorViewport &vp : scene.Viewports)
         {
-            ov->HorizontalSeparator(vp.Name);
+            gui->HorizontalSeparator(vp.Name);
             const TKit::TierHive<EditorView<D>> &views = vp.GetViews<D>();
             const TKit::StackArray<RenderView> ids = CreateIdArray(views);
             for (const RenderView rv : ids)
             {
                 const EditorView<D> &rview = views[rv];
-                ov->PushId(&rview);
-                ov->CheckBoxFlags(rview.Name, &context->ViewMask, rview.Handle->GetViewBit());
-                ov->PopId();
+                gui->PushId(&rview);
+                gui->CheckBoxFlags(rview.Name, &context->ViewMask, rview.Handle->GetViewBit());
+                gui->PopId();
             }
         }
-        ov->PopTree();
+        gui->PopTree();
     }
 }
 
 template <Dimension D> static void displayContext(const char *name)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
-    if (ov->PushTree(name, Onyx::OverlayTreeFlag_DrawLines))
+    Onyx::Gui *gui = s_Editor->Gui;
+    if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
         EditorScene &scene = s_Editor->Project.GetActiveScene();
 
@@ -1357,17 +1357,17 @@ template <Dimension D> static void displayContext(const char *name)
         if (ctxs.Contains(selectedRc))
             displayContext(ctxs[selectedRc]);
 
-        ov->PopTree();
+        gui->PopTree();
     }
 }
 
 static void displayViewport(EditorViewport &viewport)
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
-    ov->HorizontalSeparator(viewport.Name);
-    ov->InputText("Name", &viewport.Name, EDITOR_NAME_BUF_SIZE);
-    ov->Text("Resolution: {}x{}", viewport.Resolution[0], viewport.Resolution[1]);
-    ov->CheckBox("Visible", &viewport.Visible);
+    Onyx::Gui *gui = s_Editor->Gui;
+    gui->HorizontalSeparator(viewport.Name);
+    gui->InputText("Name", &viewport.Name, EDITOR_NAME_BUF_SIZE);
+    gui->Text("Resolution: {}x{}", viewport.Resolution[0], viewport.Resolution[1]);
+    gui->CheckBox("Visible", &viewport.Visible);
 
     const EditorScene &scene = s_Editor->Project.GetActiveScene();
     if (scene.HasDimension<D2>())
@@ -1378,8 +1378,8 @@ static void displayViewport(EditorViewport &viewport)
 
 static void displayViewports()
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
-    if (ov->PushTree("Viewports", Onyx::OverlayTreeFlag_DrawLines))
+    Onyx::Gui *gui = s_Editor->Gui;
+    if (gui->PushTree("Viewports", Onyx::GuiTreeFlag_DrawLines))
     {
         EditorScene &scene = s_Editor->Project.GetActiveScene();
 
@@ -1394,29 +1394,29 @@ static void displayViewports()
         const Viewport selectedVp = labels.GetId(selected);
         if (scene.Viewports.Contains(selectedVp))
             displayViewport(scene.Viewports[selectedVp]);
-        ov->PopTree();
+        gui->PopTree();
     }
 }
 
 static void drawSceneWindow()
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     const Labels &ids = *s_Labels;
-    if (ov->BeginWindow(ids.Scene))
+    if (gui->BeginWindow(ids.Scene))
     {
         EditorScene &scene = s_Editor->Project.GetActiveScene();
         if (scene.Viewports.IsEmpty())
         {
-            ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Honey);
-            ov->TextRaw("The current scene has no viewports. Create one below to draw something");
-            ov->PopStyleColor();
+            gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
+            gui->TextRaw("The current scene has no viewports. Create one below to draw something");
+            gui->PopStyleColor();
         }
 
-        ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
-        ov->RadioButton("2D", &scene.Dim, D2);
-        ov->RadioButton("3D", &scene.Dim, D3);
-        ov->RadioButton("Both", &scene.Dim, 0);
-        ov->PopPanel();
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+        gui->RadioButton("2D", &scene.Dim, D2);
+        gui->RadioButton("3D", &scene.Dim, D3);
+        gui->RadioButton("Both", &scene.Dim, 0);
+        gui->PopPanel();
 
         displayViewports();
 
@@ -1430,7 +1430,7 @@ static void drawSceneWindow()
         if (scene.HasDimension<D3>())
             displayContext<D3>(EDITOR_NAME_BY_DIM("3D", "Render contexts"));
 
-        ov->EndWindow();
+        gui->EndWindow();
     }
 }
 
@@ -1442,7 +1442,7 @@ static Onyx::RenderView<D> *getHoveredView(const EditorViewport &viewport, f32v2
 
     const auto views = rt->GetSortedViews<D>();
     const f32v2 vpScreenPos =
-        s_Editor->Overlay->GetMainNativeWindow()->ToLocalScreen(viewport.Position + f32v2{0.f, viewport.Size[1]});
+        s_Editor->Gui->GetMainNativeWindow()->ToLocalScreen(viewport.Position + f32v2{0.f, viewport.Size[1]});
 
     const f32v2 mpos = win->GetMousePosition() - vpScreenPos;
     for (Onyx::RenderView<D> *rv : views)
@@ -1497,11 +1497,11 @@ template <Dimension D> static void applyZoom(const f32 scroll)
 
 static void handleEvents()
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     Onyx::Window *win = s_Editor->Window;
-    const bool wantKb = ov->WantCaptureKeyboard();
-    // const bool wantMouse = ov->WantCaptureMouse();
-    const bool wantScroll = ov->WantCaptureScroll();
+    const bool wantKb = gui->WantCaptureKeyboard();
+    // const bool wantMouse = gui->WantCaptureMouse();
+    const bool wantScroll = gui->WantCaptureScroll();
     if (!wantKb)
     {
         applyCameraMovement<D2>();
@@ -1536,14 +1536,14 @@ template <Dimension D> static void drawAxes()
 
 void Run()
 {
-    Onyx::Overlay *ov = s_Editor->Overlay;
+    Onyx::Gui *gui = s_Editor->Gui;
     const Labels &ids = *s_Labels;
     while (Onyx::Running())
     {
-        ov->FullScreenDockSpace(ids.MainDockSpace,
-                                Onyx::OverlayDockNodeFlag_CanBeEmpty | Onyx::OverlayDockNodeFlag_StartWithTabBarHidden,
-                                Onyx::OverlayWindowFlag_NoBackground | Onyx::OverlayWindowFlag_MousePassThrough |
-                                    Onyx::OverlayWindowFlag_DockSpaceUndockWhenNotSubmitted);
+        gui->FullScreenDockSpace(ids.MainDockSpace,
+                                Onyx::GuiDockNodeFlag_CanBeEmpty | Onyx::GuiDockNodeFlag_StartWithTabBarHidden,
+                                Onyx::GuiWindowFlag_NoBackground | Onyx::GuiWindowFlag_MousePassThrough |
+                                    Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
 
         drawEditorWindow();
         drawHierarchyWindow();
@@ -1561,7 +1561,7 @@ void Run()
         drawAxes<D3>();
         Scene_Render(active);
 
-        ov->Draw();
+        gui->Draw();
 
         Onyx::Transfer();
         Onyx::Render();
@@ -1570,7 +1570,7 @@ void Run()
 
 void Terminate()
 {
-    // window and overlay are destroyed automatically
+    // window and gui are destroyed automatically
     s_Editor.Destruct();
     s_Labels.Destruct();
     Onyx::Terminate();

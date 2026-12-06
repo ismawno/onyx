@@ -1,6 +1,6 @@
 #include "pch.hpp"
 #include "onyx/onyx.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "renderer.hpp"
 #include "resources.hpp"
 #include "core.hpp"
@@ -52,7 +52,7 @@ struct FrontendData
     TKit::StaticArray<WindowData, ONYX_MAX_VIEWS> Windows{};
     TKit::StaticArray<RenderTexture *, ONYX_MAX_VIEWS> RenderTextures{};
 
-    TKit::StaticArray<Overlay *, ONYX_MAX_VIEWS> Overlays{};
+    TKit::StaticArray<Gui *, ONYX_MAX_VIEWS> Guis{};
 
     TransferInfo TransferInfo{};
 
@@ -205,44 +205,44 @@ bool CanRenderImGui(Window *window)
 }
 #endif
 
-Overlay *CreateFloatingOverlay(const OverlaySpecs &specs)
+Gui *CreateFloatingGui(const GuiSpecs &specs)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    Overlay *ov = tier->Create<Overlay>(nullptr, specs);
-    return s_Data->Overlays.Append(ov);
+    Gui *gui = tier->Create<Gui>(nullptr, specs);
+    return s_Data->Guis.Append(gui);
 }
-Overlay *CreateFloatingOverlay()
+Gui *CreateFloatingGui()
 {
-    return CreateFloatingOverlay({});
+    return CreateFloatingGui({});
 }
 
-static void destroyOverlay(const Overlay *ov)
+static void destroyGui(const Gui *gui)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    tier->Destroy(ov);
+    tier->Destroy(gui);
 }
-static void destroyOverlay(const u32 idx)
+static void destroyGui(const u32 idx)
 {
-    Overlay *ov = s_Data->Overlays[idx];
-    destroyOverlay(ov);
-    s_Data->Overlays.RemoveUnordered(s_Data->Overlays.begin() + idx);
+    Gui *gui = s_Data->Guis[idx];
+    destroyGui(gui);
+    s_Data->Guis.RemoveUnordered(s_Data->Guis.begin() + idx);
 }
 
-static u32 getOverlayIndex(const Overlay *ov)
+static u32 getGuiIndex(const Gui *gui)
 {
-    for (u32 i = 0; i < s_Data->Overlays.GetSize(); ++i)
-        if (s_Data->Overlays[i] == ov)
+    for (u32 i = 0; i < s_Data->Guis.GetSize(); ++i)
+        if (s_Data->Guis[i] == gui)
             return i;
 
-    TKIT_FATAL("[ONYX] Failed to find overlay. Ensure the overlay you are trying to destroy was created using the "
-               "'CreateFloatingOverlay()' function");
+    TKIT_FATAL("[ONYX] Failed to find gui. Ensure the gui you are trying to destroy was created using the "
+               "'CreateFloatingGui()' function");
     return TKIT_U32_MAX;
 }
 
-void DestroyFloatingOverlay(const Overlay *ov)
+void DestroyFloatingGui(const Gui *gui)
 {
-    const u32 idx = getOverlayIndex(ov);
-    destroyOverlay(idx);
+    const u32 idx = getGuiIndex(gui);
+    destroyGui(idx);
 }
 
 template <Dimension D> RenderContext<D> *CreateRenderContext(const RenderContextSpecs &specs)
@@ -323,17 +323,17 @@ bool Running()
             for (u32 i = s_Data->Windows.GetSize() - 1; i < s_Data->Windows.GetSize(); --i)
                 if (!(s_Data->Windows[i].Flags & OpenWindowFlag_DoNotDestroyOnQuit))
                     closeWindow(i);
-        if (s_Data->Quit & QuitFlag_DestroyFloatingOverlays)
+        if (s_Data->Quit & QuitFlag_DestroyFloatingGuis)
         {
-            for (Overlay *ov : s_Data->Overlays)
-                destroyOverlay(ov);
-            s_Data->Overlays.Clear();
+            for (Gui *gui : s_Data->Guis)
+                destroyGui(gui);
+            s_Data->Guis.Clear();
         }
 
         s_Data->Quit = 0;
         return false;
     }
-    return !s_Data->Windows.IsEmpty() || !s_Data->Overlays.IsEmpty();
+    return !s_Data->Windows.IsEmpty() || !s_Data->Guis.IsEmpty();
 }
 void Quit(const QuitFlags flags)
 {
@@ -543,8 +543,8 @@ void Frontend_Initialize()
 void Frontend_Terminate()
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    for (Overlay *ov : s_Data->Overlays)
-        destroyOverlay(ov);
+    for (Gui *gui : s_Data->Guis)
+        destroyGui(gui);
     for (WindowData &wdata : s_Data->Windows)
         cleanupWindowData(wdata);
 

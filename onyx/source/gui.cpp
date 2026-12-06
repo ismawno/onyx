@@ -1,7 +1,7 @@
 // NOLINTBEGIN(performance-unnecessary-value-param)
 
 #include "pch.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "onyx/onyx.hpp"
 #include "onyx/resources.hpp"
 #include "tkit/profiling/macros.hpp"
@@ -86,101 +86,101 @@ enum StateFlagBit : StateFlags
 /// STYLING
 /////////////////////////////////////////////
 
-OverlayStyleVariables CreateDefaultOverlayVariables()
+GuiStyleVariables CreateDefaultGuiVariables()
 {
-    OverlayStyleVariables vars;
-    vars[OverlayStyle_FontSize] = 14.f;
-    vars[OverlayStyle_UnicodeSize] = 14.f;
-    vars[OverlayStyle_IndentWidth] = 16.f;
-    vars[OverlayStyle_ChildGap] = 8.f;
-    vars[OverlayStyle_CursorBlinkFrequency] = 2.f;
+    GuiStyleVariables vars;
+    vars[GuiStyle_FontSize] = 14.f;
+    vars[GuiStyle_UnicodeSize] = 14.f;
+    vars[GuiStyle_IndentWidth] = 16.f;
+    vars[GuiStyle_ChildGap] = 8.f;
+    vars[GuiStyle_CursorBlinkFrequency] = 2.f;
 
-    vars[OverlayStyle_HeaderRadius] = 0.f;
-    vars[OverlayStyle_MenuBarRadius] = 0.f;
+    vars[GuiStyle_HeaderRadius] = 0.f;
+    vars[GuiStyle_MenuBarRadius] = 0.f;
 
-    vars[OverlayStyle_DropDownRadius] = 0.f;
-    vars[OverlayStyle_DropDownPopupRadius] = 0.f;
+    vars[GuiStyle_DropDownRadius] = 0.f;
+    vars[GuiStyle_DropDownPopupRadius] = 0.f;
 
-    vars[OverlayStyle_DragThreshold] = 16.f;
-    vars[OverlayStyle_DragOutlineWidth] = 0.3f;
+    vars[GuiStyle_DragThreshold] = 16.f;
+    vars[GuiStyle_DragOutlineWidth] = 0.3f;
 
-    vars[OverlayStyle_ScrollAreaBorderRadius] = 0.f;
-    vars[OverlayStyle_TreeRadius] = 0.f;
-    vars[OverlayStyle_InputBoxRadius] = 0.f;
-    vars[OverlayStyle_ButtonRadius] = 0.f;
-    vars[OverlayStyle_CheckBoxRadius] = 0.f;
-    vars[OverlayStyle_SelectableRadius] = 0.f;
-    vars[OverlayStyle_SelectableCheckBoxRadius] = 0.f;
-    vars[OverlayStyle_TooltipRadius] = 0.f;
-    vars[OverlayStyle_ImageRadius] = 0.f;
-    vars[OverlayStyle_TabRadius] = 0.f;
+    vars[GuiStyle_ScrollAreaBorderRadius] = 0.f;
+    vars[GuiStyle_TreeRadius] = 0.f;
+    vars[GuiStyle_InputBoxRadius] = 0.f;
+    vars[GuiStyle_ButtonRadius] = 0.f;
+    vars[GuiStyle_CheckBoxRadius] = 0.f;
+    vars[GuiStyle_SelectableRadius] = 0.f;
+    vars[GuiStyle_SelectableCheckBoxRadius] = 0.f;
+    vars[GuiStyle_TooltipRadius] = 0.f;
+    vars[GuiStyle_ImageRadius] = 0.f;
+    vars[GuiStyle_TabRadius] = 0.f;
 
-    vars[OverlayStyle_TabPadding] = 3.f;
-    vars[OverlayStyle_TabGap] = 4.f;
-    vars[OverlayStyle_TabBarWidth] = 6.f;
+    vars[GuiStyle_TabPadding] = 3.f;
+    vars[GuiStyle_TabGap] = 4.f;
+    vars[GuiStyle_TabBarWidth] = 6.f;
 
-    vars[OverlayStyle_LineRadius] = 0.f;
-    vars[OverlayStyle_LineWidth] = 4.f;
-    vars[OverlayStyle_SeparatorTextOffset] = 20.f;
+    vars[GuiStyle_LineRadius] = 0.f;
+    vars[GuiStyle_LineWidth] = 4.f;
+    vars[GuiStyle_SeparatorTextOffset] = 20.f;
 
-    vars[OverlayStyle_SliderRadius] = 0.f;
-    vars[OverlayStyle_SliderInnerRadius] = 0.f;
+    vars[GuiStyle_SliderRadius] = 0.f;
+    vars[GuiStyle_SliderInnerRadius] = 0.f;
 
-    vars[OverlayStyle_VerticalSliderWidth] = 24.f;
-    vars[OverlayStyle_VerticalSliderHeight] = 160.f;
+    vars[GuiStyle_VerticalSliderWidth] = 24.f;
+    vars[GuiStyle_VerticalSliderHeight] = 160.f;
 
-    vars[OverlayStyle_Alpha] = 1.f;
-    vars[OverlayStyle_DisabledAlpha] = 0.6f;
+    vars[GuiStyle_Alpha] = 1.f;
+    vars[GuiStyle_DisabledAlpha] = 0.6f;
 
-    vars[OverlayStyle_ListBoxMaxHeight] = 140.f;
+    vars[GuiStyle_ListBoxMaxHeight] = 140.f;
 
-    vars[OverlayStyle_TooltipOffset] = 12.f;
-    vars[OverlayStyle_TooltipPadding] = 2.f;
+    vars[GuiStyle_TooltipOffset] = 12.f;
+    vars[GuiStyle_TooltipPadding] = 2.f;
 
-    vars[OverlayStyle_MainMenuBarPadding] = 4.f;
-    vars[OverlayStyle_MinimumMenuWidth] = 150.f;
+    vars[GuiStyle_MainMenuBarPadding] = 4.f;
+    vars[GuiStyle_MinimumMenuWidth] = 150.f;
 
-    vars[OverlayStyle_WindowPadding] = 8.f;
-    vars[OverlayStyle_WindowBorderWidth] = 3.f;
+    vars[GuiStyle_WindowPadding] = 8.f;
+    vars[GuiStyle_WindowBorderWidth] = 3.f;
 
-    vars[OverlayStyle_HeaderPadding] = 4.f;
-    vars[OverlayStyle_IconWidth] = 20.f;
+    vars[GuiStyle_HeaderPadding] = 4.f;
+    vars[GuiStyle_IconWidth] = 20.f;
 
-    vars[OverlayStyle_BorderHoverPadding] = 8.f;
-    vars[OverlayStyle_ContentAreaPadding] = 4.f;
+    vars[GuiStyle_BorderHoverPadding] = 8.f;
+    vars[GuiStyle_ContentAreaPadding] = 4.f;
 
-    vars[OverlayStyle_ScrollBarWidth] = 8.f;
-    vars[OverlayStyle_ScrollBarGap] = 4.f;
-    vars[OverlayStyle_ScrollSensitivity] = 64.f;
+    vars[GuiStyle_ScrollBarWidth] = 8.f;
+    vars[GuiStyle_ScrollBarGap] = 4.f;
+    vars[GuiStyle_ScrollSensitivity] = 64.f;
 
-    vars[OverlayStyle_WidgetSize] = 24.f;
-    vars[OverlayStyle_WidgetPadding] = 6.f;
-    vars[OverlayStyle_WidgetMinimumWidth] = 300.f;
-    vars[OverlayStyle_SmallButtonPadding] = 1.f;
+    vars[GuiStyle_WidgetSize] = 24.f;
+    vars[GuiStyle_WidgetPadding] = 6.f;
+    vars[GuiStyle_WidgetMinimumWidth] = 300.f;
+    vars[GuiStyle_SmallButtonPadding] = 1.f;
 
-    vars[OverlayStyle_MenuPadding] = 4.f;
-    vars[OverlayStyle_TreeLineWidth] = 4.f;
+    vars[GuiStyle_MenuPadding] = 4.f;
+    vars[GuiStyle_TreeLineWidth] = 4.f;
 
-    vars[OverlayStyle_ClickMilliseconds] = 200.f;
-    vars[OverlayStyle_CursorWidth] = 2.f;
+    vars[GuiStyle_ClickMilliseconds] = 200.f;
+    vars[GuiStyle_CursorWidth] = 2.f;
 
-    vars[OverlayStyle_DropDownHeightSmall] = 80.f;
-    vars[OverlayStyle_DropDownHeightRegular] = 200.f;
+    vars[GuiStyle_DropDownHeightSmall] = 80.f;
+    vars[GuiStyle_DropDownHeightRegular] = 200.f;
 
-    vars[OverlayStyle_HoverDelayShort] = 0.15f;
-    vars[OverlayStyle_HoverDelayNormal] = 0.40f;
-    vars[OverlayStyle_HoverStationaryThreshold] = 5.f;
+    vars[GuiStyle_HoverDelayShort] = 0.15f;
+    vars[GuiStyle_HoverDelayNormal] = 0.40f;
+    vars[GuiStyle_HoverStationaryThreshold] = 5.f;
 
-    vars[OverlayStyle_HintOpacity] = 0.6f;
-    vars[OverlayStyle_CursorOpacity] = 0.6f;
+    vars[GuiStyle_HintOpacity] = 0.6f;
+    vars[GuiStyle_CursorOpacity] = 0.6f;
 
-    vars[OverlayStyle_ColorPreviewSize] = 64.f;
-    vars[OverlayStyle_ColorTooltipSize] = 96.f;
-    vars[OverlayStyle_ColorDragTooltipSize] = 32.f;
+    vars[GuiStyle_ColorPreviewSize] = 64.f;
+    vars[GuiStyle_ColorTooltipSize] = 96.f;
+    vars[GuiStyle_ColorDragTooltipSize] = 32.f;
 
-    vars[OverlayStyle_ColorPickerSize] = 196.f;
-    vars[OverlayStyle_ColorPickerPreviewSize] = 64.f;
-    vars[OverlayStyle_ColorPickerTooltipSize] = 96.f;
+    vars[GuiStyle_ColorPickerSize] = 196.f;
+    vars[GuiStyle_ColorPickerPreviewSize] = 64.f;
+    vars[GuiStyle_ColorPickerTooltipSize] = 96.f;
 
     return vars;
 }
@@ -194,194 +194,194 @@ static Color rgba(const f32 r, const f32 g, const f32 b, const f32 a = 1.f)
     return Color{r, g, b, a};
 }
 
-OverlayPalette CreateSlateOverlayPalette()
+GuiPalette CreateSlateGuiPalette()
 {
-    OverlayPalette palette;
-    palette[OverlayPalette_Idle0] = hex("2D3748");
-    palette[OverlayPalette_Idle1] = hex("3A4F6F");
-    palette[OverlayPalette_Idle2] = hex("384A64");
+    GuiPalette palette;
+    palette[GuiPalette_Idle0] = hex("2D3748");
+    palette[GuiPalette_Idle1] = hex("3A4F6F");
+    palette[GuiPalette_Idle2] = hex("384A64");
 
-    palette[OverlayPalette_Hovered0] = hex("4A5568");
-    palette[OverlayPalette_Hovered1] = hex("5A7A9E");
-    palette[OverlayPalette_Hovered2] = hex("3A4A60");
-    palette[OverlayPalette_Hovered3] = hex("4E6888");
+    palette[GuiPalette_Hovered0] = hex("4A5568");
+    palette[GuiPalette_Hovered1] = hex("5A7A9E");
+    palette[GuiPalette_Hovered2] = hex("3A4A60");
+    palette[GuiPalette_Hovered3] = hex("4E6888");
 
-    palette[OverlayPalette_Pressed0] = hex("5A6A7E");
-    palette[OverlayPalette_Pressed1] = hex("4A5A72");
-    palette[OverlayPalette_Pressed2] = hex("6A7E96");
+    palette[GuiPalette_Pressed0] = hex("5A6A7E");
+    palette[GuiPalette_Pressed1] = hex("4A5A72");
+    palette[GuiPalette_Pressed2] = hex("6A7E96");
 
-    palette[OverlayPalette_Text0] = hex("E2E8F0");
+    palette[GuiPalette_Text0] = hex("E2E8F0");
 
-    palette[OverlayPalette_Inner0] = hex("4A8EC2");
-    palette[OverlayPalette_Inner1] = hex("5BA0D4");
+    palette[GuiPalette_Inner0] = hex("4A8EC2");
+    palette[GuiPalette_Inner1] = hex("5BA0D4");
 
-    palette[OverlayPalette_Background0] = hex("2A3F5F");
-    palette[OverlayPalette_Background1] = hex("344E6E");
-    palette[OverlayPalette_Background2] = hex("161F2E");
+    palette[GuiPalette_Background0] = hex("2A3F5F");
+    palette[GuiPalette_Background1] = hex("344E6E");
+    palette[GuiPalette_Background2] = hex("161F2E");
 
     return palette;
 }
 
-OverlayPalette CreateEmberOverlayPalette()
+GuiPalette CreateEmberGuiPalette()
 {
-    OverlayPalette palette;
-    palette[OverlayPalette_Idle0] = hex("4D3636");
-    palette[OverlayPalette_Idle1] = hex("6E4A4A");
-    palette[OverlayPalette_Idle2] = hex("5A4040");
+    GuiPalette palette;
+    palette[GuiPalette_Idle0] = hex("4D3636");
+    palette[GuiPalette_Idle1] = hex("6E4A4A");
+    palette[GuiPalette_Idle2] = hex("5A4040");
 
-    palette[OverlayPalette_Hovered0] = hex("704E4E");
-    palette[OverlayPalette_Hovered1] = hex("9E6E6E");
-    palette[OverlayPalette_Hovered2] = hex("604848");
-    palette[OverlayPalette_Hovered3] = hex("806060");
+    palette[GuiPalette_Hovered0] = hex("704E4E");
+    palette[GuiPalette_Hovered1] = hex("9E6E6E");
+    palette[GuiPalette_Hovered2] = hex("604848");
+    palette[GuiPalette_Hovered3] = hex("806060");
 
-    palette[OverlayPalette_Pressed0] = hex("8E6464");
-    palette[OverlayPalette_Pressed1] = hex("7C5555");
-    palette[OverlayPalette_Pressed2] = hex("A07878");
+    palette[GuiPalette_Pressed0] = hex("8E6464");
+    palette[GuiPalette_Pressed1] = hex("7C5555");
+    palette[GuiPalette_Pressed2] = hex("A07878");
 
-    palette[OverlayPalette_Text0] = hex("F5EDE6");
+    palette[GuiPalette_Text0] = hex("F5EDE6");
 
-    palette[OverlayPalette_Inner0] = hex("D4885B");
-    palette[OverlayPalette_Inner1] = hex("E09A6C");
+    palette[GuiPalette_Inner0] = hex("D4885B");
+    palette[GuiPalette_Inner1] = hex("E09A6C");
 
-    palette[OverlayPalette_Background0] = hex("3A2828");
-    palette[OverlayPalette_Background1] = hex("4A3535");
-    palette[OverlayPalette_Background2] = hex("362525");
+    palette[GuiPalette_Background0] = hex("3A2828");
+    palette[GuiPalette_Background1] = hex("4A3535");
+    palette[GuiPalette_Background2] = hex("362525");
 
     return palette;
 }
 
-OverlayPalette CreateBabyBlueOverlayPalette()
+GuiPalette CreateBabyBlueGuiPalette()
 {
-    OverlayPalette palette;
-    palette[OverlayPalette_Idle0] = rgba(0.20f, 0.22f, 0.27f);
-    palette[OverlayPalette_Idle1] = rgba(0.25f, 0.28f, 0.35f);
-    palette[OverlayPalette_Idle2] = rgba(0.22f, 0.24f, 0.30f);
+    GuiPalette palette;
+    palette[GuiPalette_Idle0] = rgba(0.20f, 0.22f, 0.27f);
+    palette[GuiPalette_Idle1] = rgba(0.25f, 0.28f, 0.35f);
+    palette[GuiPalette_Idle2] = rgba(0.22f, 0.24f, 0.30f);
 
-    palette[OverlayPalette_Hovered0] = rgba(0.30f, 0.33f, 0.40f);
-    palette[OverlayPalette_Hovered1] = rgba(0.36f, 0.40f, 0.48f);
-    palette[OverlayPalette_Hovered2] = rgba(0.26f, 0.29f, 0.36f);
-    palette[OverlayPalette_Hovered3] = rgba(0.33f, 0.37f, 0.45f);
+    palette[GuiPalette_Hovered0] = rgba(0.30f, 0.33f, 0.40f);
+    palette[GuiPalette_Hovered1] = rgba(0.36f, 0.40f, 0.48f);
+    palette[GuiPalette_Hovered2] = rgba(0.26f, 0.29f, 0.36f);
+    palette[GuiPalette_Hovered3] = rgba(0.33f, 0.37f, 0.45f);
 
-    palette[OverlayPalette_Pressed0] = rgba(0.20f, 0.38f, 0.58f);
-    palette[OverlayPalette_Pressed1] = rgba(0.18f, 0.34f, 0.52f);
-    palette[OverlayPalette_Pressed2] = rgba(0.23f, 0.42f, 0.62f);
+    palette[GuiPalette_Pressed0] = rgba(0.20f, 0.38f, 0.58f);
+    palette[GuiPalette_Pressed1] = rgba(0.18f, 0.34f, 0.52f);
+    palette[GuiPalette_Pressed2] = rgba(0.23f, 0.42f, 0.62f);
 
-    palette[OverlayPalette_Text0] = rgba(0.86f, 0.93f, 0.89f);
+    palette[GuiPalette_Text0] = rgba(0.86f, 0.93f, 0.89f);
 
-    palette[OverlayPalette_Inner0] = rgba(0.26f, 0.54f, 0.85f);
-    palette[OverlayPalette_Inner1] = rgba(0.32f, 0.60f, 0.90f);
+    palette[GuiPalette_Inner0] = rgba(0.26f, 0.54f, 0.85f);
+    palette[GuiPalette_Inner1] = rgba(0.32f, 0.60f, 0.90f);
 
-    palette[OverlayPalette_Background0] = rgba(0.13f, 0.14f, 0.17f);
-    palette[OverlayPalette_Background1] = rgba(0.20f, 0.22f, 0.27f);
-    palette[OverlayPalette_Background2] = rgba(0.10f, 0.11f, 0.14f);
+    palette[GuiPalette_Background0] = rgba(0.13f, 0.14f, 0.17f);
+    palette[GuiPalette_Background1] = rgba(0.20f, 0.22f, 0.27f);
+    palette[GuiPalette_Background2] = rgba(0.10f, 0.11f, 0.14f);
 
     return palette;
 }
 
-OverlayPalette CreateOnyxOverlayPalette()
+GuiPalette CreateOnyxGuiPalette()
 {
-    OverlayPalette palette;
-    palette[OverlayPalette_Idle0] = hex("32323A");
-    palette[OverlayPalette_Idle1] = hex("42424A");
-    palette[OverlayPalette_Idle2] = hex("38383F");
+    GuiPalette palette;
+    palette[GuiPalette_Idle0] = hex("32323A");
+    palette[GuiPalette_Idle1] = hex("42424A");
+    palette[GuiPalette_Idle2] = hex("38383F");
 
-    palette[OverlayPalette_Hovered0] = hex("46464E");
-    palette[OverlayPalette_Hovered1] = hex("5A5A64");
-    palette[OverlayPalette_Hovered2] = hex("3D3D44");
-    palette[OverlayPalette_Hovered3] = hex("505058");
+    palette[GuiPalette_Hovered0] = hex("46464E");
+    palette[GuiPalette_Hovered1] = hex("5A5A64");
+    palette[GuiPalette_Hovered2] = hex("3D3D44");
+    palette[GuiPalette_Hovered3] = hex("505058");
 
-    palette[OverlayPalette_Pressed0] = hex("555D5F");
-    palette[OverlayPalette_Pressed1] = hex("4B5356");
-    palette[OverlayPalette_Pressed2] = hex("616A6E");
+    palette[GuiPalette_Pressed0] = hex("555D5F");
+    palette[GuiPalette_Pressed1] = hex("4B5356");
+    palette[GuiPalette_Pressed2] = hex("616A6E");
 
-    palette[OverlayPalette_Text0] = hex("E4EAEC");
+    palette[GuiPalette_Text0] = hex("E4EAEC");
 
-    palette[OverlayPalette_Inner0] = hex("5BA8A0");
-    palette[OverlayPalette_Inner1] = hex("6CBAB2");
+    palette[GuiPalette_Inner0] = hex("5BA8A0");
+    palette[GuiPalette_Inner1] = hex("6CBAB2");
 
-    palette[OverlayPalette_Background0] = hex("232328");
-    palette[OverlayPalette_Background1] = hex("343438");
-    palette[OverlayPalette_Background2] = hex("1A1A1F");
+    palette[GuiPalette_Background0] = hex("232328");
+    palette[GuiPalette_Background1] = hex("343438");
+    palette[GuiPalette_Background2] = hex("1A1A1F");
 
     return palette;
 }
-OverlayColors CreateOverlayColorsFromPalette(const OverlayPalette &palette)
+GuiColors CreateGuiColorsFromPalette(const GuiPalette &palette)
 {
-    OverlayColors colors;
+    GuiColors colors;
 
-    colors[OverlayColor_None] = Color_Transparent;
-    colors[OverlayColor_Text] = palette[OverlayPalette_Text0];
-    colors[OverlayColor_Line] = palette[OverlayPalette_Background1];
+    colors[GuiColor_None] = Color_Transparent;
+    colors[GuiColor_Text] = palette[GuiPalette_Text0];
+    colors[GuiColor_Line] = palette[GuiPalette_Background1];
 
-    colors[OverlayColor_DockPreview] = Color{palette[OverlayPalette_Inner0], 0.6f};
-    colors[OverlayColor_DockSpaceBackground] = palette[OverlayPalette_Idle2];
+    colors[GuiColor_DockPreview] = Color{palette[GuiPalette_Inner0], 0.6f};
+    colors[GuiColor_DockSpaceBackground] = palette[GuiPalette_Idle2];
 
-    colors[OverlayColor_DragOutline] = palette[OverlayPalette_Background1];
+    colors[GuiColor_DragOutline] = palette[GuiPalette_Background1];
 
-    colors[OverlayColor_InputCursor] = palette[OverlayPalette_Text0];
-    colors[OverlayColor_InputHighlight] = palette[OverlayPalette_Pressed0];
-    colors[OverlayColor_InputBackgroundIdle] = palette[OverlayPalette_Background2];
-    colors[OverlayColor_InputBackgroundHovered] = palette[OverlayPalette_Background2];
-    colors[OverlayColor_InputBackgroundActive] = palette[OverlayPalette_Background2];
+    colors[GuiColor_InputCursor] = palette[GuiPalette_Text0];
+    colors[GuiColor_InputHighlight] = palette[GuiPalette_Pressed0];
+    colors[GuiColor_InputBackgroundIdle] = palette[GuiPalette_Background2];
+    colors[GuiColor_InputBackgroundHovered] = palette[GuiPalette_Background2];
+    colors[GuiColor_InputBackgroundActive] = palette[GuiPalette_Background2];
 
-    colors[OverlayColor_WindowBorderIdle] = palette[OverlayPalette_Idle0];
-    colors[OverlayColor_WindowBorderHovered] = palette[OverlayPalette_Hovered0];
-    colors[OverlayColor_WindowBorderPressed] = palette[OverlayPalette_Pressed0];
-    colors[OverlayColor_Header] = palette[OverlayPalette_Text0];
+    colors[GuiColor_WindowBorderIdle] = palette[GuiPalette_Idle0];
+    colors[GuiColor_WindowBorderHovered] = palette[GuiPalette_Hovered0];
+    colors[GuiColor_WindowBorderPressed] = palette[GuiPalette_Pressed0];
+    colors[GuiColor_Header] = palette[GuiPalette_Text0];
 
-    colors[OverlayColor_ButtonIdle] = palette[OverlayPalette_Idle0];
-    colors[OverlayColor_ButtonHovered] = palette[OverlayPalette_Hovered0];
-    colors[OverlayColor_ButtonPressed] = palette[OverlayPalette_Pressed0];
+    colors[GuiColor_ButtonIdle] = palette[GuiPalette_Idle0];
+    colors[GuiColor_ButtonHovered] = palette[GuiPalette_Hovered0];
+    colors[GuiColor_ButtonPressed] = palette[GuiPalette_Pressed0];
 
-    colors[OverlayColor_CheckBoxIdle] = palette[OverlayPalette_Idle0];
-    colors[OverlayColor_CheckBoxHovered] = palette[OverlayPalette_Hovered0];
-    colors[OverlayColor_CheckBoxPressed] = palette[OverlayPalette_Pressed0];
-    colors[OverlayColor_CheckBoxInner] = palette[OverlayPalette_Inner0];
+    colors[GuiColor_CheckBoxIdle] = palette[GuiPalette_Idle0];
+    colors[GuiColor_CheckBoxHovered] = palette[GuiPalette_Hovered0];
+    colors[GuiColor_CheckBoxPressed] = palette[GuiPalette_Pressed0];
+    colors[GuiColor_CheckBoxInner] = palette[GuiPalette_Inner0];
 
-    colors[OverlayColor_SliderIdle] = palette[OverlayPalette_Idle0];
-    colors[OverlayColor_SliderHovered] = palette[OverlayPalette_Hovered0];
-    colors[OverlayColor_SliderPressed] = palette[OverlayPalette_Pressed0];
-    colors[OverlayColor_SliderInner] = palette[OverlayPalette_Inner0];
+    colors[GuiColor_SliderIdle] = palette[GuiPalette_Idle0];
+    colors[GuiColor_SliderHovered] = palette[GuiPalette_Hovered0];
+    colors[GuiColor_SliderPressed] = palette[GuiPalette_Pressed0];
+    colors[GuiColor_SliderInner] = palette[GuiPalette_Inner0];
 
-    colors[OverlayColor_DragIdle] = palette[OverlayPalette_Idle0];
-    colors[OverlayColor_DragHovered] = palette[OverlayPalette_Hovered0];
-    colors[OverlayColor_DragPressed] = palette[OverlayPalette_Pressed0];
+    colors[GuiColor_DragIdle] = palette[GuiPalette_Idle0];
+    colors[GuiColor_DragHovered] = palette[GuiPalette_Hovered0];
+    colors[GuiColor_DragPressed] = palette[GuiPalette_Pressed0];
 
-    colors[OverlayColor_ScrollBarIdle] = palette[OverlayPalette_Idle1];
-    colors[OverlayColor_ScrollBarHovered] = palette[OverlayPalette_Hovered1];
-    colors[OverlayColor_ScrollBarPressed] = palette[OverlayPalette_Inner0];
-    colors[OverlayColor_ScrollAreaBorders] = palette[OverlayPalette_Background1];
+    colors[GuiColor_ScrollBarIdle] = palette[GuiPalette_Idle1];
+    colors[GuiColor_ScrollBarHovered] = palette[GuiPalette_Hovered1];
+    colors[GuiColor_ScrollBarPressed] = palette[GuiPalette_Inner0];
+    colors[GuiColor_ScrollAreaBorders] = palette[GuiPalette_Background1];
 
-    colors[OverlayColor_ProgressBarBackground] = palette[OverlayPalette_Background2];
-    colors[OverlayColor_ProgressBarInner] = palette[OverlayPalette_Pressed0];
+    colors[GuiColor_ProgressBarBackground] = palette[GuiPalette_Background2];
+    colors[GuiColor_ProgressBarInner] = palette[GuiPalette_Pressed0];
 
-    colors[OverlayColor_TreeIdle] = palette[OverlayPalette_Background1];
-    colors[OverlayColor_TreeHovered] = palette[OverlayPalette_Hovered2];
-    colors[OverlayColor_TreePressed] = palette[OverlayPalette_Pressed1];
+    colors[GuiColor_TreeIdle] = palette[GuiPalette_Background1];
+    colors[GuiColor_TreeHovered] = palette[GuiPalette_Hovered2];
+    colors[GuiColor_TreePressed] = palette[GuiPalette_Pressed1];
 
-    colors[OverlayColor_DropDownIdle] = palette[OverlayPalette_Idle0];
-    colors[OverlayColor_DropDownHovered] = palette[OverlayPalette_Hovered0];
-    colors[OverlayColor_DropDownPressed] = palette[OverlayPalette_Pressed0];
-    colors[OverlayColor_DropDownButton] = palette[OverlayPalette_Inner0];
+    colors[GuiColor_DropDownIdle] = palette[GuiPalette_Idle0];
+    colors[GuiColor_DropDownHovered] = palette[GuiPalette_Hovered0];
+    colors[GuiColor_DropDownPressed] = palette[GuiPalette_Pressed0];
+    colors[GuiColor_DropDownButton] = palette[GuiPalette_Inner0];
 
-    colors[OverlayColor_SelectableIdle] = palette[OverlayPalette_Idle0];
-    colors[OverlayColor_SelectableHovered] = palette[OverlayPalette_Hovered3];
-    colors[OverlayColor_SelectablePressed] = palette[OverlayPalette_Pressed2];
+    colors[GuiColor_SelectableIdle] = palette[GuiPalette_Idle0];
+    colors[GuiColor_SelectableHovered] = palette[GuiPalette_Hovered3];
+    colors[GuiColor_SelectablePressed] = palette[GuiPalette_Pressed2];
 
-    colors[OverlayColor_MenuItemIdle] = palette[OverlayPalette_Idle0];
-    colors[OverlayColor_MenuItemHovered] = palette[OverlayPalette_Hovered3];
-    colors[OverlayColor_MenuItemPressed] = palette[OverlayPalette_Pressed2];
-    colors[OverlayColor_MenuBoxBackground] = palette[OverlayPalette_Background2];
+    colors[GuiColor_MenuItemIdle] = palette[GuiPalette_Idle0];
+    colors[GuiColor_MenuItemHovered] = palette[GuiPalette_Hovered3];
+    colors[GuiColor_MenuItemPressed] = palette[GuiPalette_Pressed2];
+    colors[GuiColor_MenuBoxBackground] = palette[GuiPalette_Background2];
 
-    colors[OverlayColor_PopupBackground] = palette[OverlayPalette_Background2];
+    colors[GuiColor_PopupBackground] = palette[GuiPalette_Background2];
 
-    colors[OverlayColor_WindowBackgroundExpanded] = palette[OverlayPalette_Background0];
-    colors[OverlayColor_WindowBackgroundCollapsed] = palette[OverlayPalette_Background0];
+    colors[GuiColor_WindowBackgroundExpanded] = palette[GuiPalette_Background0];
+    colors[GuiColor_WindowBackgroundCollapsed] = palette[GuiPalette_Background0];
 
-    colors[OverlayColor_HeaderBackgroundExpanded] = palette[OverlayPalette_Background1];
-    colors[OverlayColor_HeaderBackgroundCollapsed] = palette[OverlayPalette_Background1];
+    colors[GuiColor_HeaderBackgroundExpanded] = palette[GuiPalette_Background1];
+    colors[GuiColor_HeaderBackgroundCollapsed] = palette[GuiPalette_Background1];
 
-    colors[OverlayColor_MenuBarBackground] = palette[OverlayPalette_Background1];
+    colors[GuiColor_MenuBarBackground] = palette[GuiPalette_Background1];
 
     return colors;
 }
@@ -422,8 +422,8 @@ enum NativeWindowFlagBit : NativeWindowFlags
     NativeWindowFlag_PressingLeftMouse = 1U << 4,
     //
 
-    // used when os window updates size so that child overlay window can follow along. the opposite direction (the
-    // overlay window changed size and the os window must follow) is WindowInternalFlag_WantUpdateSize
+    // used when os window updates size so that child gui window can follow along. the opposite direction (the
+    // gui window changed size and the os window must follow) is WindowInternalFlag_WantUpdateSize
     NativeWindowFlag_WantUpdateSize = 1U << 6,
 
     // this native is the borderless os window of a float element. it draws nothing on its own and forwards mouse, char
@@ -440,7 +440,7 @@ enum NativeWindowFlagBit : NativeWindowFlags
                               NativeWindowFlag_ActivePromotedFloatElement | NativeWindowFlag_CheckParentForGrab,
 };
 
-enum WindowInternalFlagBit : OverlayWindowFlags
+enum WindowInternalFlagBit : GuiWindowFlags
 {
     WindowInternalFlag_Hovered = 1ULL << 0,
     WindowInternalFlag_Focused = 1ULL << 1,
@@ -471,7 +471,7 @@ enum WindowInternalFlagBit : OverlayWindowFlags
     WindowInternalFlag_DockSpaceSubmitted = 1ULL << 18,
 
     // flags that persist when beginning a new window. essentially all private flags
-    WindowInternalFlagPersist = ~(TKit::Limits<OverlayWindowFlags>::Max() << 19),
+    WindowInternalFlagPersist = ~(TKit::Limits<GuiWindowFlags>::Max() << 19),
 };
 
 /////////////////////////////////////////////
@@ -519,16 +519,16 @@ static void validateDockTree(const DockNode *root, const TKit::StaticArray64<Doc
         return;
 
     const auto fptr = [](const auto p) { return TKit::FormatPointer(p); };
-    const OverlayWindow *host = root->Host;
-    TKIT_ENSURE(host, "[ONYX][OVERLAY][{}] Root node has no Host", context);
-    TKIT_ENSURE(root->IsRoot(), "[ONYX][OVERLAY][{}] Root node {} has a parent {}", context, fptr(root),
+    const GuiWindow *host = root->Host;
+    TKIT_ENSURE(host, "[ONYX][GUI][{}] Root node has no Host", context);
+    TKIT_ENSURE(root->IsRoot(), "[ONYX][GUI][{}] Root node {} has a parent {}", context, fptr(root),
                 fptr(root->Parent));
-    TKIT_ENSURE(host->DockRoot == root, "[ONYX][OVERLAY][{}] Host DockRoot {} != root {}", context,
+    TKIT_ENSURE(host->DockRoot == root, "[ONYX][GUI][{}] Host DockRoot {} != root {}", context,
                 fptr(host->DockRoot), fptr(root));
-    TKIT_ENSURE(!host->DockParent, "[ONYX][OVERLAY][{}] Host DockParent must be null, but is: {}", context,
+    TKIT_ENSURE(!host->DockParent, "[ONYX][GUI][{}] Host DockParent must be null, but is: {}", context,
                 fptr(host->DockParent));
 
-    OverlayWindow *nonRoot = nullptr;
+    GuiWindow *nonRoot = nullptr;
     iterateDockTree(root, [&](const DockNode *node) {
         bool found = false;
         for (const auto &n : dockNodes)
@@ -537,29 +537,29 @@ static void validateDockTree(const DockNode *root, const TKit::StaticArray64<Doc
                 found = true;
                 break;
             }
-        TKIT_ENSURE(found, "[ONYX][OVERLAY][{}] Node {} NOT in m_DockNodes", context, fptr(node));
+        TKIT_ENSURE(found, "[ONYX][GUI][{}] Node {} NOT in m_DockNodes", context, fptr(node));
 
-        TKIT_ENSURE(node->Host == host, "[ONYX][OVERLAY][{}] Node {} has wrong Host (expected {}, got {})", context,
+        TKIT_ENSURE(node->Host == host, "[ONYX][GUI][{}] Node {} has wrong Host (expected {}, got {})", context,
                     fptr(node), fptr(host), fptr(node->Host));
 
         if (node->IsLeaf())
         {
-            for (const OverlayWindow *win : node->Windows)
+            for (const GuiWindow *win : node->Windows)
             {
-                TKIT_ENSURE(win->DockParent == node, "[ONYX][OVERLAY][{}] Window {} ({}) in leaf {} has DockParent {}",
+                TKIT_ENSURE(win->DockParent == node, "[ONYX][GUI][{}] Window {} ({}) in leaf {} has DockParent {}",
                             context, win->Id.Id, win->Title, fptr(node), fptr(win->DockParent));
                 TKIT_ENSURE(win->DockRoot == root,
-                            "[ONYX][OVERLAY][{}] Window {} ({}) has DockRoot {}, expected root {}", context, win->Id.Id,
+                            "[ONYX][GUI][{}] Window {} ({}) has DockRoot {}, expected root {}", context, win->Id.Id,
                             win->Title, fptr(win->DockRoot), fptr(root));
                 TKIT_ENSURE(win->IsRoot() || win->Parent == host->Parent,
-                            "[ONYX][OVERLAY][{}] Window {} ({}) has a parent that is different from the host's parent. "
+                            "[ONYX][GUI][{}] Window {} ({}) has a parent that is different from the host's parent. "
                             "In a dock tree, only one docked window may not be root, and if it is the case, the host "
                             "must not be root as well and have the same parent as that specific window",
                             context, win->Id.Id, win->Title);
                 if (!win->IsRoot())
                 {
                     TKIT_ENSURE(!nonRoot,
-                                "[ONYX][OVERLAY][{}] Both windows {} ({}) and {} ({}) have a parent. In a dock tree, "
+                                "[ONYX][GUI][{}] Both windows {} ({}) and {} ({}) have a parent. In a dock tree, "
                                 "only one docked window may not be root, and if it is the case, the host "
                                 "must not be root as well and have the same parent as that specific window",
                                 context, fptr(nonRoot), nonRoot->Title, win->Id.Id, win->Title);
@@ -568,46 +568,46 @@ static void validateDockTree(const DockNode *root, const TKit::StaticArray64<Doc
         }
         else
         {
-            TKIT_ENSURE(node->Children[0] && node->Children[1], "[ONYX][OVERLAY][{}] Interior node {} missing children",
+            TKIT_ENSURE(node->Children[0] && node->Children[1], "[ONYX][GUI][{}] Interior node {} missing children",
                         context, fptr(node));
             TKIT_ENSURE(node->Children[0]->Parent == node,
-                        "[ONYX][OVERLAY][{}] Child[0] {} of node {} has wrong parent {}", context,
+                        "[ONYX][GUI][{}] Child[0] {} of node {} has wrong parent {}", context,
                         fptr(node->Children[0]), fptr(node), fptr(node->Children[0]->Parent));
             TKIT_ENSURE(node->Children[1]->Parent == node,
-                        "[ONYX][OVERLAY][{}] Child[1] {} of node {} has wrong parent {}", context,
+                        "[ONYX][GUI][{}] Child[1] {} of node {} has wrong parent {}", context,
                         fptr(node->Children[1]), fptr(node), fptr(node->Children[1]->Parent));
-            TKIT_ENSURE(node->Windows.IsEmpty(), "[ONYX][OVERLAY][{}] Interior node {} has {} windows", context,
+            TKIT_ENSURE(node->Windows.IsEmpty(), "[ONYX][GUI][{}] Interior node {} has {} windows", context,
                         fptr(node), node->Windows.GetSize());
         }
     });
     TKIT_ENSURE(
         !nonRoot || !(host->Flags & WindowInternalFlag_DockSpace),
-        "[ONYX][OVERLAY] If a dock host is a manually submitted dockspace, it cannot contain any child windows");
+        "[ONYX][GUI] If a dock host is a manually submitted dockspace, it cannot contain any child windows");
 }
-static void validateWindowHierarchy(const TKit::StaticArray32<OverlayWindow *> &windows,
+static void validateWindowHierarchy(const TKit::StaticArray32<GuiWindow *> &windows,
                                     const TKit::StaticArray32<Layout *> &layouts,
                                     const TKit::StaticArray64<DockNode *> &dockNodes, const char *context)
 {
     const auto fptr = [](const auto p) { return TKit::FormatPointer(p); };
 
-    for (const OverlayWindow *win : windows)
+    for (const GuiWindow *win : windows)
     {
         validateDockTree(win->DockRoot, dockNodes, context);
 
         if (win->Parent)
         {
-            TKIT_ENSURE(!win->Layout, "[ONYX][OVERLAY][{}] Window {} has a Parent {} but also owns a Layout", context,
+            TKIT_ENSURE(!win->Layout, "[ONYX][GUI][{}] Window {} has a Parent {} but also owns a Layout", context,
                         win->Id.Id, fptr(win->Parent));
         }
         else
         {
-            TKIT_ENSURE(win->Layout, "[ONYX][OVERLAY][{}] Window {} has no Parent but Layout is null", context,
+            TKIT_ENSURE(win->Layout, "[ONYX][GUI][{}] Window {} has no Parent but Layout is null", context,
                         win->Id.Id);
         }
 
         if (win->Parent && win->DockRoot)
         {
-            TKIT_ENSURE(win->Parent != win->DockRoot->Host, "[ONYX][OVERLAY][{}] Window {} has Parent == DockHost ({})",
+            TKIT_ENSURE(win->Parent != win->DockRoot->Host, "[ONYX][GUI][{}] Window {} has Parent == DockHost ({})",
                         context, win->Id.Id, fptr(win->Parent));
         }
 
@@ -620,23 +620,23 @@ static void validateWindowHierarchy(const TKit::StaticArray32<OverlayWindow *> &
                     found = true;
                     break;
                 }
-            TKIT_ENSURE(found, "[ONYX][OVERLAY][{}] Window {} ({}) has Layout {} not in m_Layouts", context, win->Id.Id,
+            TKIT_ENSURE(found, "[ONYX][GUI][{}] Window {} ({}) has Layout {} not in m_Layouts", context, win->Id.Id,
                         win->Title, fptr(win->Layout));
         }
         if (win->IsDocked())
         {
             TKIT_ENSURE(win->DockRoot && win->DockRoot->Host != win,
-                        "[ONYX][OVERLAY][{}] Window {} ({}) figures as docked, but is a host", context, win->Id.Id,
+                        "[ONYX][GUI][{}] Window {} ({}) figures as docked, but is a host", context, win->Id.Id,
                         win->Title);
             bool found = false;
-            for (OverlayWindow *child : win->DockParent->Windows)
+            for (GuiWindow *child : win->DockParent->Windows)
                 if (child == win)
                 {
                     found = true;
                     break;
                 }
             TKIT_ENSURE(found,
-                        "[ONYX][OVERLAY][{}] Window {} ({}) figures as docked, but is not present in the list of "
+                        "[ONYX][GUI][{}] Window {} ({}) figures as docked, but is not present in the list of "
                         "windows of its dock parent",
                         context, win->Id.Id, win->Title);
         }
@@ -644,7 +644,7 @@ static void validateWindowHierarchy(const TKit::StaticArray32<OverlayWindow *> &
 }
 #    define VALIDATE_DOCK_TREE(root, context) validateDockTree(root, m_DockNodes, context)
 #    define VALIDATE_WINDOW_HIERARCHY(context)                                                                         \
-        validateWindowHierarchy(m_OverlayWindows, m_Layouts, m_DockNodes, context)
+        validateWindowHierarchy(m_GuiWindows, m_Layouts, m_DockNodes, context)
 #else
 #    define ASSERT_WITH_WINDOW(win, cnd, msg) TKIT_ASSERT(cnd, msg);
 #    define VALIDATE_DOCK_TREE(root, context)
@@ -654,34 +654,34 @@ static void validateWindowHierarchy(const TKit::StaticArray32<OverlayWindow *> &
 // #define ENABLE_LOG_DOCK_TREE
 #ifdef ENABLE_LOG_DOCK_TREE
 // fyi this was generated
-static void debugDumpDockTree(const TKit::TierArray<DockNode *> &dockNodes, const OverlayWindow *win, const char *label)
+static void debugDumpDockTree(const TKit::TierArray<DockNode *> &dockNodes, const GuiWindow *win, const char *label)
 {
-    TKIT_LOG_INFO("[ONYX][OVERLAY] === Begin {} ===", label);
+    TKIT_LOG_INFO("[ONYX][GUI] === Begin {} ===", label);
 #    ifdef TKIT_ENABLE_ENSURE
     validateDockTree(win->DockRoot, dockNodes, label);
 #    endif
 
     const auto fptr = [](const auto p) { return TKit::FormatPointer(p); };
-    TKIT_LOG_DEBUG("[ONYX][OVERLAY] Window: {} (id: {:#018x})", win->Id.Id, win->Id.Id);
-    TKIT_LOG_DEBUG("[ONYX][OVERLAY]   DockRoot: {} | DockParent: {} | Flags: {:#x}", fptr(win->DockRoot),
+    TKIT_LOG_DEBUG("[ONYX][GUI] Window: {} (id: {:#018x})", win->Id.Id, win->Id.Id);
+    TKIT_LOG_DEBUG("[ONYX][GUI]   DockRoot: {} | DockParent: {} | Flags: {:#x}", fptr(win->DockRoot),
                    fptr(win->DockParent), win->Flags);
-    TKIT_LOG_DEBUG("[ONYX][OVERLAY]   ScreenPos: ({}, {}) | Size: ({}, {})", win->ScreenPos[0], win->ScreenPos[1],
+    TKIT_LOG_DEBUG("[ONYX][GUI]   ScreenPos: ({}, {}) | Size: ({}, {})", win->ScreenPos[0], win->ScreenPos[1],
                    win->Size[0], win->Size[1]);
-    TKIT_LOG_DEBUG("[ONYX][OVERLAY] Total nodes: {}", dockNodes.GetSize());
-    TKIT_LOG_DEBUG_IF(win->IsDockHost(), "[ONYX][OVERLAY] This window figures as the dock host");
+    TKIT_LOG_DEBUG("[ONYX][GUI] Total nodes: {}", dockNodes.GetSize());
+    TKIT_LOG_DEBUG_IF(win->IsDockHost(), "[ONYX][GUI] This window figures as the dock host");
 
     for (u32 i = 0; i < dockNodes.GetSize(); ++i)
     {
         DockNode *n = dockNodes[i];
         const bool leafUnsafe = !n->Children[0] && !n->Children[1];
-        TKIT_LOG_DEBUG("[ONYX][OVERLAY]   Node[{}]: {} | Parent: {} | Children: [{}, {}] | Axis: {} | Ratio: {:.3f} | "
+        TKIT_LOG_DEBUG("[ONYX][GUI]   Node[{}]: {} | Parent: {} | Children: [{}, {}] | Axis: {} | Ratio: {:.3f} | "
                        "Host: {} | Windows: {} | IsLeaf(unsafe): {}",
                        i, fptr(n), fptr(n->Parent), fptr(n->Children[0]), fptr(n->Children[1]), u32(n->Axis), n->Ratio,
                        fptr(n->Host), n->Windows.GetSize(), leafUnsafe);
         for (u32 j = 0; j < n->Windows.GetSize(); ++j)
         {
-            OverlayWindow *w = n->Windows[j];
-            TKIT_LOG_DEBUG("[ONYX][OVERLAY]     Win[{}]: {} (id: {:#018x}) | DockRoot: {} | DockParent: {}", j, fptr(w),
+            GuiWindow *w = n->Windows[j];
+            TKIT_LOG_DEBUG("[ONYX][GUI]     Win[{}]: {} (id: {:#018x}) | DockRoot: {} | DockParent: {}", j, fptr(w),
                            w->Id.Id, fptr(w->DockRoot), fptr(w->DockParent));
         }
     }
@@ -696,7 +696,7 @@ static void debugDumpDockTree(const TKit::TierArray<DockNode *> &dockNodes, cons
                 found = true;
                 break;
             }
-        TKIT_ENSURE(found, "[ONYX][OVERLAY]   DockRoot {} not in m_DockNodes!", fptr(win->DockRoot));
+        TKIT_ENSURE(found, "[ONYX][GUI]   DockRoot {} not in m_DockNodes!", fptr(win->DockRoot));
     }
     if (win->DockParent)
     {
@@ -707,10 +707,10 @@ static void debugDumpDockTree(const TKit::TierArray<DockNode *> &dockNodes, cons
                 found = true;
                 break;
             }
-        TKIT_ENSURE(found, "[ONYX][OVERLAY]   DockParent {} not in m_DockNodes!", fptr(win->DockParent));
+        TKIT_ENSURE(found, "[ONYX][GUI]   DockParent {} not in m_DockNodes!", fptr(win->DockParent));
     }
 
-    TKIT_LOG_INFO("[ONYX][OVERLAY] === End {} ===", label);
+    TKIT_LOG_INFO("[ONYX][GUI] === End {} ===", label);
 }
 #    define LOG_DOCK_TREE(win, label) debugDumpDockTree(m_DockNodes, win, label)
 #else
@@ -725,14 +725,14 @@ static void debugDumpDockTree(const TKit::TierArray<DockNode *> &dockNodes, cons
 /// INITIALIZATION
 /////////////////////////////////////////////
 
-Overlay::Overlay(Window *win, const OverlaySpecs &specs)
+Gui::Gui(Window *win, const GuiSpecs &specs)
     : Flags(specs.Flags), m_ContextSpecs(specs.Context), m_ViewSpecs(specs.ViewSpecs), m_LayoutSpecs(specs.Layout),
       m_Style(specs.Style), m_DefaultStyle(specs.Style)
 {
     m_ViewSpecs.Flags |= RenderViewFlag_Outlines;
     TKIT_ASSERT(
         specs.Layout.RootAlignment[0] == Alignment_Left && specs.Layout.RootAlignment[1] == Alignment_Top,
-        "[ONYX][OVERLAY] Root alignment for layouts must be Top Left. Other alignments are not supported for root");
+        "[ONYX][GUI] Root alignment for layouts must be Top Left. Other alignments are not supported for root");
 
     m_Camera.Mode = CameraMode_Viewport;
     const Graph::PlatformBackendInfo binfo = Graph::GetPlatformBackendInfo();
@@ -745,15 +745,15 @@ Overlay::Overlay(Window *win, const OverlaySpecs &specs)
     else
     {
         TKIT_ASSERT(binfo.Platform != Graph::Platform_Wayland,
-                    "[ONYX][OVERLAY] Window promotions are not supported on wayland, and thus floating overlays cannot "
+                    "[ONYX][GUI] Window promotions are not supported on wayland, and thus floating guis cannot "
                     "be used");
-        Flags |= OverlayFlag_WindowPromotions | OverlayFlag_FloatingMode;
+        Flags |= GuiFlag_WindowPromotions | GuiFlag_FloatingMode;
     }
     if (binfo.Platform == Graph::Platform_Wayland)
     {
-        TKIT_LOG_ERROR_IF(Flags & OverlayFlag_WindowPromotions,
-                          "[ONYX][OVERLAY] Window promotions are not supported on wayland. Disabling...");
-        Flags &= ~OverlayFlag_WindowPromotions;
+        TKIT_LOG_ERROR_IF(Flags & GuiFlag_WindowPromotions,
+                          "[ONYX][GUI] Window promotions are not supported on wayland. Disabling...");
+        Flags &= ~GuiFlag_WindowPromotions;
     }
 
     for (u32 i = 0; i < m_DynamicMeshes.GetSize(); ++i)
@@ -763,17 +763,17 @@ Overlay::Overlay(Window *win, const OverlaySpecs &specs)
     m_FontStack.Append(Resources_GetDefault().Font);
 }
 
-Overlay::~Overlay()
+Gui::~Gui()
 {
 #ifdef TKIT_ENABLE_YAML_SERIALIZATION
-    if (Flags & OverlayFlag_AutoSerialize)
+    if (Flags & GuiFlag_AutoSerialize)
     {
         [[maybe_unused]] const auto res = Serialize();
         TKIT_LOG_ERROR_IF(!res, "{}", res.GetError().ToString());
     }
 #endif
-    for (OverlayWindow *win : m_OverlayWindows)
-        destroyOverlayWindow(win, false);
+    for (GuiWindow *win : m_GuiWindows)
+        destroyGuiWindow(win, false);
 
     for (Layout *ly : m_Layouts)
         destroyLayout(ly);
@@ -793,10 +793,10 @@ Overlay::~Overlay()
 /////////////////////////////////////////////
 
 #ifdef TKIT_ENABLE_YAML_SERIALIZATION
-Result<> Overlay::Serialize()
+Result<> Gui::Serialize()
 {
     ONYX_RETURN_ERROR_IF(m_SerializationPath.IsEmpty(), Error_SerializationFailed,
-                         "[ONYX][OVERLAY] Cannot serialize overlay: Serialization "
+                         "[ONYX][GUI] Cannot serialize gui: Serialization "
                          "path is empty. Set is with SetSerializationPath()");
 
     using YamlNode = TKit::YamlNode;
@@ -807,8 +807,8 @@ Result<> Overlay::Serialize()
 
     YamlNode windows = root["Windows"];
     YamlNode dockTrees = root["DockTrees"];
-    const bool isFloating = Flags & OverlayFlag_FloatingMode;
-    for (OverlayWindow *win : m_OverlayWindows)
+    const bool isFloating = Flags & GuiFlag_FloatingMode;
+    for (GuiWindow *win : m_GuiWindows)
     {
         YamlNode n = windows.ByKey(win->Id.Id);
 #    ifdef TKIT_ENABLE_ENSURE
@@ -828,7 +828,7 @@ Result<> Overlay::Serialize()
 
         // these flags must persist
         n["Flags"] << (win->Flags & (WindowInternalFlag_DockSpace | WindowInternalFlag_DockSpaceSubmissionOrderMatters |
-                                     OverlayWindowFlag_DockSpaceUndockWhenNotSubmitted));
+                                     GuiWindowFlag_DockSpaceUndockWhenNotSubmitted));
         n["Size"] << (win->IsDocked() ? win->DockParent->ReadOnlySize : win->Size);
         n["Layer"] << win->Layer;
         n["Docked"] << win->IsDocked();
@@ -848,7 +848,7 @@ Result<> Overlay::Serialize()
                 child["Leaf"] << leaf;
                 if (leaf)
                 {
-                    for (OverlayWindow *cwin : node->Windows)
+                    for (GuiWindow *cwin : node->Windows)
                         child["Windows"].Append(cwin->Id.Id);
                     if (!node->Windows.IsEmpty())
                         child["Windows"] |= TKit::YamlFlagsBasedOnContainer(node->Windows.GetSize(), 4);
@@ -871,12 +871,12 @@ Result<> Overlay::Serialize()
 
     ONYX_CHECK_FILESYSTEM_ERROR(
         tree.ToFile(m_SerializationPath),
-        "[ONYX][OVERLAY] Failed to serialize: Could not export serialized overlay to '{}' with error: {}",
+        "[ONYX][GUI] Failed to serialize: Could not export serialized gui to '{}' with error: {}",
         m_SerializationPath, TKit::ToString(res.GetError()));
 
     return Result<>::Ok();
 }
-static const OverlayDockNode *createTreeBasedOnSerialized(const TKit::ConstYamlNode n)
+static const GuiDockNode *createTreeBasedOnSerialized(const TKit::ConstYamlNode n)
 {
     using ConstYamlNode = TKit::ConstYamlNode;
     if (n["Leaf"].Read<bool>())
@@ -946,17 +946,17 @@ ONYX_NO_DISCARD static Result<> checkDockTree(const TKit::ConstYamlNode n, TKit:
     return checkDockTree(n["Children"][1], dockedWindows);
 }
 
-Result<> Overlay::Deserialize()
+Result<> Gui::Deserialize()
 {
-    ONYX_GENERATE_ERROR_FILE_NOT_FOUND(m_SerializationPath, "[ONYX][OVERLAY] Layout file '{}' does not exist",
-                                       "[ONYX][OVERLAY] Expected a layout file at '{}', but found a directory");
+    ONYX_GENERATE_ERROR_FILE_NOT_FOUND(m_SerializationPath, "[ONYX][GUI] Layout file '{}' does not exist",
+                                       "[ONYX][GUI] Expected a layout file at '{}', but found a directory");
 
     using ConstYamlNode = TKit::ConstYamlNode;
     using YamlTree = TKit::YamlTree;
 
     const auto res = YamlTree::FromFile(m_SerializationPath);
     ONYX_RETURN_ERROR_IF(!res, Error_DeserializationFailed,
-                         "[ONYX][OVERLAY] Failed to load layout '{}': Could not load file with error: {}",
+                         "[ONYX][GUI] Failed to load layout '{}': Could not load file with error: {}",
                          m_SerializationPath, res.GetError());
 
     const YamlTree &tree = *res;
@@ -974,11 +974,11 @@ Result<> Overlay::Deserialize()
         f32v2 Position;
         f32v2 Size;
         u64 Layer;
-        OverlayWindowFlags Flags;
+        GuiWindowFlags Flags;
     };
     TKit::StackArray<WindowInfo> wins{};
 
-    // phase 1: read and check everything. The overlay is not touched
+    // phase 1: read and check everything. The gui is not touched
     const auto load = [&]() -> Result<> {
         if (hasWindows)
         {
@@ -1034,7 +1034,7 @@ Result<> Overlay::Deserialize()
     };
 
     const auto lres = load();
-    ONYX_RETURN_ERROR_IF(!lres, lres.GetError().GetCode(), "[ONYX][OVERLAY] Failed to load layout '{}': {}",
+    ONYX_RETURN_ERROR_IF(!lres, lres.GetError().GetCode(), "[ONYX][GUI] Failed to load layout '{}': {}",
                          m_SerializationPath, lres.GetError().GetMessage());
 
     // phase 2: apply. Everything above has been checked, so nothing here can fail
@@ -1043,13 +1043,13 @@ Result<> Overlay::Deserialize()
         u64 maxLayer = 0;
         for (const WindowInfo &w : wins)
         {
-            OverlayWindow *parent = w.HasParent ? findWindow(w.Parent) : nullptr;
-            OverlayWindow *win =
-                w.DockHost ? getOrCreateDockHost(w.Id, parent) : getOrCreateOverlayWindow(w.Id, parent);
+            GuiWindow *parent = w.HasParent ? findWindow(w.Parent) : nullptr;
+            GuiWindow *win =
+                w.DockHost ? getOrCreateDockHost(w.Id, parent) : getOrCreateGuiWindow(w.Id, parent);
             if (!w.HasParent)
                 win->ScreenPos = w.Position;
 
-            win->AvailableConditions &= ~OverlayCondition_OnBirth;
+            win->AvailableConditions &= ~GuiCondition_OnBirth;
             win->Size = w.Size;
             win->Layer = w.Layer;
             win->Flags = w.Flags;
@@ -1071,40 +1071,40 @@ Result<> Overlay::Deserialize()
 /// WINDOWS/MENUS
 /////////////////////////////////////////////
 
-NativeWindow *OverlayWindow::GetNative() const
+NativeWindow *GuiWindow::GetNative() const
 {
     return (Flags & WindowInternalFlag_OwnsNative) ? Native : GetRoot()->Native;
 }
-NativeWindow *OverlayWindow::GetNativeForGrab() const
+NativeWindow *GuiWindow::GetNativeForGrab() const
 {
     NativeWindow *nw = GetNative();
     const bool checkParent = nw->Flags & NativeWindowFlag_CheckParentForGrab;
     return checkParent ? nw->Parent : nw;
 }
 
-bool OverlayWindow::IsHovered() const
+bool GuiWindow::IsHovered() const
 {
     return Flags & WindowInternalFlag_Hovered;
 }
-bool OverlayWindow::IsFocused() const
+bool GuiWindow::IsFocused() const
 {
     return Flags & WindowInternalFlag_Focused;
 }
 
-const f32v2 &OverlayWindow::GetActivePosition() const
+const f32v2 &GuiWindow::GetActivePosition() const
 {
     return (Flags & WindowInternalFlag_OwnsNative) ? Native->ScreenPos : ScreenPos;
 }
-f32v2 &OverlayWindow::GetActivePosition()
+f32v2 &GuiWindow::GetActivePosition()
 {
     return (Flags & WindowInternalFlag_OwnsNative) ? Native->ScreenPos : ScreenPos;
 }
-void OverlayWindow::SetActivePosition(const f32v2 &pos)
+void GuiWindow::SetActivePosition(const f32v2 &pos)
 {
     // lol
     ((Flags & WindowInternalFlag_OwnsNative) ? Native->ScreenPos : ScreenPos) = pos;
 }
-void OverlayWindow::ClampToNative()
+void GuiWindow::ClampToNative()
 {
     // only works if window does not own native. we may adapt this if we want to clamp per monitor
     const NativeWindow *nw = GetNative();
@@ -1125,7 +1125,7 @@ void OverlayWindow::ClampToNative()
     else
         ScreenPos = Math::Clamp(ScreenPos, mnlim, mxlim);
 }
-void OverlayWindow::SyncNativeSize()
+void GuiWindow::SyncNativeSize()
 {
     if (!(Flags & WindowInternalFlag_OwnsNative))
         return;
@@ -1133,36 +1133,36 @@ void OverlayWindow::SyncNativeSize()
     if (!Math::Approximately(Size, GetNative()->Size, 1.f))
         Flags |= WindowInternalFlag_WantUpdateSize;
 }
-bool OverlayWindow::IsFullscreenBlocked() const
+bool GuiWindow::IsFullscreenBlocked() const
 {
     return (Flags & WindowInternalFlag_OwnsNative) && GetNative()->Window->IsFullScreen();
 }
-bool OverlayWindow::CanResize() const
+bool GuiWindow::CanResize() const
 {
-    return !(Flags & (OverlayWindowFlag_NoResize | OverlayWindowFlag_AutoResize)) && !IsFullscreenBlocked();
+    return !(Flags & (GuiWindowFlag_NoResize | GuiWindowFlag_AutoResize)) && !IsFullscreenBlocked();
 }
 // CanMove has additional checks because windows that do not own a layout do not get automatically the _NoMove flag, but
 // they do receive the _NoResize one. this is because when undocking a window, we want to be able to drag away windows
 // that do not own a layout at the moment ONLY if users did not set the _NoMove flag. so we have a distinction there.
 // thats why undockWindow only checks for the flag
-bool OverlayWindow::CanMove() const
+bool GuiWindow::CanMove() const
 {
-    return !(Flags & OverlayWindowFlag_NoMove) && OwnsActiveLayout() && !IsFullscreenBlocked();
+    return !(Flags & GuiWindowFlag_NoMove) && OwnsActiveLayout() && !IsFullscreenBlocked();
 }
-bool OverlayWindow::CanCollapse() const
+bool GuiWindow::CanCollapse() const
 {
-    return !DockRoot && !(Flags & (OverlayWindowFlag_NoCollapse | OverlayWindowFlag_NoHeaderBar)) &&
-           (IsRoot() || !(Flags & OverlayWindowFlag_ChildGrowHeight)) && !IsFullscreenBlocked();
+    return !DockRoot && !(Flags & (GuiWindowFlag_NoCollapse | GuiWindowFlag_NoHeaderBar)) &&
+           (IsRoot() || !(Flags & GuiWindowFlag_ChildGrowHeight)) && !IsFullscreenBlocked();
 }
 
-f32v2 OverlayWindow::ToScreen(const f32v2 &world) const
+f32v2 GuiWindow::ToScreen(const f32v2 &world) const
 {
     if (Flags & WindowInternalFlag_OwnsNative)
         return GetNative()->ToScreen(world);
 
     return ToLocalScreen(world);
 }
-f32v2 OverlayWindow::ToWorld(const f32v2 &screen) const
+f32v2 GuiWindow::ToWorld(const f32v2 &screen) const
 {
     if (Flags & WindowInternalFlag_OwnsNative)
         return GetNative()->ToWorld(screen);
@@ -1170,7 +1170,7 @@ f32v2 OverlayWindow::ToWorld(const f32v2 &screen) const
     return ToLocalWorld(screen);
 }
 
-bool Overlay::BeginWindow(const OverlayLabel label, bool *opened, const OverlayWindowFlags flags)
+bool Gui::BeginWindow(const GuiLabel label, bool *opened, const GuiWindowFlags flags)
 {
     if (opened && !(*opened))
     {
@@ -1179,14 +1179,14 @@ bool Overlay::BeginWindow(const OverlayLabel label, bool *opened, const OverlayW
     }
 
     const LayoutId stackedId = PushId(label.Id);
-    const bool merge = flags & OverlayWindowFlag_MergeIdWithStack;
+    const bool merge = flags & GuiWindowFlag_MergeIdWithStack;
     const bool popup = flags & WindowInternalFlag_Popup;
-    OverlayWindow *active = getOrCreateOverlayWindow(merge ? stackedId : label.Id, popup ? nullptr : m_Active);
+    GuiWindow *active = getOrCreateGuiWindow(merge ? stackedId : label.Id, popup ? nullptr : m_Active);
     active->MinSize = getWindowMinSize();
 
     ASSERT_WITH_WINDOW(
         active, active->IsRoot() || (active->Flags & WindowInternalFlag_Active) || (active->Parent == m_Active),
-        "[ONYX][OVERLAY] A child window cannot be called for the first time outside of its parent's Begin/End region");
+        "[ONYX][GUI] A child window cannot be called for the first time outside of its parent's Begin/End region");
 
     m_WindowStack.Append(active);
     m_Active = active;
@@ -1199,9 +1199,9 @@ bool Overlay::BeginWindow(const OverlayLabel label, bool *opened, const OverlayW
     return false;
 }
 
-void Overlay::EndWindow()
+void Gui::EndWindow()
 {
-    TKIT_ASSERT(m_Active, "[ONYX][OVERLAY] Cannot end a window without having started one");
+    TKIT_ASSERT(m_Active, "[ONYX][GUI] Cannot end a window without having started one");
 
     Layout *ly = m_Active->GetActiveLayout();
     if (m_Active->Flags & WindowInternalFlag_MultipleAppends)
@@ -1214,7 +1214,7 @@ void Overlay::EndWindow()
 
     if (m_Active->DockRoot)
     {
-        OverlayWindow *host = m_Active->DockRoot->Host;
+        GuiWindow *host = m_Active->DockRoot->Host;
 
         endScroll();
         endTab(&m_Active->DockParent->TabData);
@@ -1230,27 +1230,27 @@ void Overlay::EndWindow()
     PopId();
 }
 
-void Overlay::DeclareWindow(const LayoutId id, const LayoutId parentId)
+void Gui::DeclareWindow(const LayoutId id, const LayoutId parentId)
 {
-    TKIT_ASSERT(!findWindow(id), "[ONYX][OVERLAY] Cannot declare a window that already exists");
-    OverlayWindow *parent = parentId == NullLayoutId ? nullptr : findWindow(parentId);
+    TKIT_ASSERT(!findWindow(id), "[ONYX][GUI] Cannot declare a window that already exists");
+    GuiWindow *parent = parentId == NullLayoutId ? nullptr : findWindow(parentId);
     TKIT_ASSERT(parentId == NullLayoutId || parent,
-                "[ONYX][OVERLAY] If a parent is specified, it must have been previously declared as well");
-    createOverlayWindow(id, parent);
+                "[ONYX][GUI] If a parent is specified, it must have been previously declared as well");
+    createGuiWindow(id, parent);
 }
 
-void Overlay::DeclareDockSpace(const LayoutId id, const LayoutId parentId)
+void Gui::DeclareDockSpace(const LayoutId id, const LayoutId parentId)
 {
-    TKIT_ASSERT(!findWindow(id), "[ONYX][OVERLAY] Cannot declare a dock space that already exists");
-    OverlayWindow *parent = parentId == NullLayoutId ? nullptr : findWindow(parentId);
+    TKIT_ASSERT(!findWindow(id), "[ONYX][GUI] Cannot declare a dock space that already exists");
+    GuiWindow *parent = parentId == NullLayoutId ? nullptr : findWindow(parentId);
     TKIT_ASSERT(parentId == NullLayoutId || parent,
-                "[ONYX][OVERLAY] If a parent is specified, it must have been previously declared as well");
+                "[ONYX][GUI] If a parent is specified, it must have been previously declared as well");
     createDockHost(id, parent);
 }
 
-bool Overlay::BeginMenuBar()
+bool Gui::BeginMenuBar()
 {
-    if (!(m_Active->Flags & OverlayWindowFlag_MenuBar))
+    if (!(m_Active->Flags & GuiWindowFlag_MenuBar))
         return false;
 
     PushId(m_Active->MenuBarId);
@@ -1258,16 +1258,16 @@ bool Overlay::BeginMenuBar()
     m_Active->Flags |= WindowInternalFlag_MenuBarOpened;
     return true;
 }
-void Overlay::EndMenuBar()
+void Gui::EndMenuBar()
 {
     m_Active->Flags &= ~WindowInternalFlag_MenuBarOpened;
     m_Active->GetActiveLayout()->EndPanel();
     PopId();
 }
 
-bool Overlay::BeginMainMenuBar()
+bool Gui::BeginMainMenuBar()
 {
-    if (Flags & OverlayFlag_FloatingMode)
+    if (Flags & GuiFlag_FloatingMode)
         return false;
 
     const NativeWindow *nw = GetMainNativeWindow();
@@ -1276,8 +1276,8 @@ bool Overlay::BeginMainMenuBar()
     const f32 xsize = tr[0] - tl[0];
 
     const LayoutId id = "__onyx_id_Main_menu_bar";
-    m_Active = getOrCreateOverlayWindow(id);
-    m_Active->Flags |= OverlayWindowFlag_NoPromotion | OverlayWindowFlag_NoDocking;
+    m_Active = getOrCreateGuiWindow(id);
+    m_Active->Flags |= GuiWindowFlag_NoPromotion | GuiWindowFlag_NoDocking;
 
     m_StateFlags |= StateFlag_MainMenuBarActive;
     m_WindowStack.Append(m_Active);
@@ -1293,28 +1293,28 @@ bool Overlay::BeginMainMenuBar()
 
     addActiveWindow(m_Active);
 
-    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[OverlayColor_WindowBackgroundExpanded],
+    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[GuiColor_WindowBackgroundExpanded],
                                .Alignment = TopLeft,
                                .Sizing = {sfix(xsize), fit()},
                                .SelfOffset = ofix(tl),
-                               .Padding = m_Style[OverlayStyle_MainMenuBarPadding]});
+                               .Padding = m_Style[GuiStyle_MainMenuBarPadding]});
 
     const LayoutElementQueryInfo *elm = ly->QueryElement(id);
     m_Active->Size = elm ? elm->Size : f32v2{xsize, getWindowMinSize()};
     if (m_MainDockSpace)
         m_MainDockSpaceOffset = m_Active->Size[1];
 
-    m_Active->ContentAreaId = ly->BeginPanel(contentId, LyPnPar{.FillColor = m_Style[OverlayColor_MenuBarBackground],
+    m_Active->ContentAreaId = ly->BeginPanel(contentId, LyPnPar{.FillColor = m_Style[GuiColor_MenuBarBackground],
                                                                 .Direction = LayoutDirection_LeftToRight,
                                                                 .Alignment = CenterLeft,
                                                                 .Sizing = {grow(), fit()},
-                                                                .Shape = rect(m_Style[OverlayStyle_MenuBarRadius])});
+                                                                .Shape = rect(m_Style[GuiStyle_MenuBarRadius])});
     return true;
 }
 
-void Overlay::EndMainMenuBar()
+void Gui::EndMainMenuBar()
 {
-    TKIT_ASSERT(m_Active->OwnsActiveLayout(), "[ONYX][OVERLAY] The main menu bar window must own the active layout");
+    TKIT_ASSERT(m_Active->OwnsActiveLayout(), "[ONYX][GUI] The main menu bar window must own the active layout");
 
     m_StateFlags &= ~StateFlag_MainMenuBarActive;
     m_Active->Layout->EndPanel();
@@ -1324,7 +1324,7 @@ void Overlay::EndMainMenuBar()
     popWindowStack();
 }
 
-bool Overlay::BeginMenu(const OverlayLabel label)
+bool Gui::BeginMenu(const GuiLabel label)
 {
     Layout *ly = m_Active->GetActiveLayout();
     const LayoutId id = PushId(label.Id);
@@ -1336,7 +1336,7 @@ bool Overlay::BeginMenu(const OverlayLabel label)
         (mmnActive && m_CurrentPopupDepth != 0) ||
         (!mmnActive && (!(m_Active->Flags & WindowInternalFlag_MenuBarOpened) || m_CurrentPopupDepth != 0));
 
-    OverlayColor col = verticalLayout ? OverlayColor_None : OverlayColor_MenuItemIdle;
+    GuiColor col = verticalLayout ? GuiColor_None : GuiColor_MenuItemIdle;
 
     const bool openOnHover = verticalLayout || checkWidgetState(m_Active->MenuBarId, WidgetStateFlag_Opened);
 
@@ -1345,16 +1345,16 @@ bool Overlay::BeginMenu(const OverlayLabel label)
                     : InteractionFlag_LeftClickOpensPopup;
 
     const f32v2 hoverPad = 12.f;
-    const OverlayInteractionQueryFlags iflags =
+    const GuiInteractionQueryFlags iflags =
         queryAndSetInteraction(elm, interFlags, verticalLayout ? hoverPad : 0.f);
 
-    const bool popupOpen = iflags & OverlayInteractionQueryFlag_PopupOpen;
-    if (iflags & OverlayInteractionQueryFlag_Pressed)
-        col = OverlayColor_MenuItemPressed;
-    else if (popupOpen || (iflags & OverlayInteractionQueryFlag_Hovered))
-        col = OverlayColor_MenuItemHovered;
+    const bool popupOpen = iflags & GuiInteractionQueryFlag_PopupOpen;
+    if (iflags & GuiInteractionQueryFlag_Pressed)
+        col = GuiColor_MenuItemPressed;
+    else if (popupOpen || (iflags & GuiInteractionQueryFlag_Hovered))
+        col = GuiColor_MenuItemHovered;
 
-    const f32 padding = m_Style[OverlayStyle_MenuPadding];
+    const f32 padding = m_Style[GuiStyle_MenuPadding];
 
     const LySz2 sizing = {verticalLayout ? flex() : fit(), verticalLayout ? fit() : flex()};
     ly->BeginPanel(id,
@@ -1417,15 +1417,15 @@ bool Overlay::BeginMenu(const OverlayLabel label)
             offset = {xoffset, 0.f};
         }
 
-        ly->BeginPanel(bid, LyPnPar{.FillColor = m_Style[OverlayColor_MenuBoxBackground],
+        ly->BeginPanel(bid, LyPnPar{.FillColor = m_Style[GuiColor_MenuBoxBackground],
                                     .Direction = LayoutDirection_TopToBottom,
                                     .Alignment = TopLeft,
-                                    .Sizing = {fit(m_Style[OverlayStyle_MinimumMenuWidth]), fit()},
+                                    .Sizing = {fit(m_Style[GuiStyle_MinimumMenuWidth]), fit()},
                                     .SelfOffset = ofix(offset),
                                     .Floating = {.Enable = true, .Attachment = att, .Alignment = alg},
                                     .Padding = padding});
 
-        PushStyleVar(OverlayStyle_WidgetPadding, padding);
+        PushStyleVar(GuiStyle_WidgetPadding, padding);
         ++m_CurrentPopupDepth;
 
         // we set an interaction status to the background so that it can register inputs and collapse/persist popups
@@ -1439,7 +1439,7 @@ bool Overlay::BeginMenu(const OverlayLabel label)
     PopId();
     return false;
 }
-void Overlay::EndMenu()
+void Gui::EndMenu()
 {
     PopStyleVar();
     PopId();
@@ -1449,13 +1449,13 @@ void Overlay::EndMenu()
     ly->EndPanel();
 }
 
-bool Overlay::IsCurrentWindowPromoted() const
+bool Gui::IsCurrentWindowPromoted() const
 {
     return m_Active && (m_Active->GetRoot()->Flags & WindowInternalFlag_OwnsNative);
 }
 
-bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWindowFlags flags,
-                          const OverlayTitle &title, const bool redirectedByHostedWindow)
+bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flags,
+                          const GuiTitle &title, const bool redirectedByHostedWindow)
 {
     VALIDATE_WINDOW_HIERARCHY("BeginWindow()");
 #ifdef TKIT_ENABLE_ENSURE
@@ -1467,7 +1467,7 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
     m_NextWindow.Flags = 0;
 
     Layout *ly = active->GetActiveLayout();
-    OverlayWindow *parent = active->Parent;
+    GuiWindow *parent = active->Parent;
 
     const bool collapsed = active->HeaderIcon == getArrowRightCodePoint();
     if (active->Flags & WindowInternalFlag_Active)
@@ -1481,7 +1481,7 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
         return false;
     }
     const bool isDocked = active->IsDocked();
-    OverlayWindow *dockHost = isDocked ? active->DockRoot->Host : nullptr;
+    GuiWindow *dockHost = isDocked ? active->DockRoot->Host : nullptr;
 
     // a docked window has no panel of its own: it opens the panel of its dock node, which the host builds when it is
     // begun, in the host's root layout. so if the host has not been begun yet this frame, someone has to begin it right
@@ -1489,7 +1489,7 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
     // - the host is a root: yes. its panel is a top level panel of its own layout, positioned on its own, so it can be
     // begun from anywhere. we do it below (beginDockHost(), redirected). this includes a root dockspace the user
     // stopped submitting: we keep drawing it ourselves, and undockMarked() undocks us at the end of the frame if it has
-    // OverlayWindowFlag_DockSpaceUndockWhenNotSubmitted. without that flag, its windows keep it alive
+    // GuiWindowFlag_DockSpaceUndockWhenNotSubmitted. without that flag, its windows keep it alive
     // - the host is a child (a dockspace submitted inside a window, or an automatic host made from a child window): its
     // panel goes inside its parent's layout, exactly where the parent's code puts it, and that spot only exists while
     // the parent is between Begin/End, at that call. if we are a root, we are not there. so we bail and stay docked but
@@ -1505,49 +1505,49 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
     active->SubmissionOrder = m_SubmissionOrder++;
     active->PopupDepth = m_CurrentPopupDepth;
     ASSERT_WITH_WINDOW(active, active->IsDockHost() || bool(active->DockRoot) == bool(active->DockParent),
-                       "[ONYX][OVERLAY] If a window is not a dock host and has a dock root, it "
+                       "[ONYX][GUI] If a window is not a dock host and has a dock root, it "
                        "must have a dock parent, and vice versa");
 
-    const bool wasAutoresize = active->Flags & OverlayWindowFlag_AutoResize;
+    const bool wasAutoresize = active->Flags & GuiWindowFlag_AutoResize;
 
     if (redirectedByHostedWindow)
-        active->Flags &= ~OverlayWindowFlag_BringToTop;
+        active->Flags &= ~GuiWindowFlag_BringToTop;
     else
         active->Flags &= WindowInternalFlagPersist;
 
     active->Flags |= flags;
-    if (active->Flags & OverlayWindowFlag_NoBorders)
-        active->Flags |= OverlayWindowFlag_NoResize;
+    if (active->Flags & GuiWindowFlag_NoBorders)
+        active->Flags |= GuiWindowFlag_NoResize;
 
     if (parent)
     {
         parent->Flags |= WindowInternalFlag_HasActiveChildren;
-        active->Flags |= OverlayWindowFlag_NoUndocking;
+        active->Flags |= GuiWindowFlag_NoUndocking;
     }
 
     const bool activeOwnsLayout = active->OwnsActiveLayout();
-    active->AvailableConditions &= ~OverlayCondition_Appearing;
+    active->AvailableConditions &= ~GuiCondition_Appearing;
     if (isDocked)
     {
         // auto resize is not supported with docking or in fullscreen
-        active->Flags &= ~(OverlayWindowFlag_AutoResize | OverlayWindowFlag_MoveWithHeader);
-        active->Flags |= OverlayWindowFlag_NoBorders | OverlayWindowFlag_NoResize;
+        active->Flags &= ~(GuiWindowFlag_AutoResize | GuiWindowFlag_MoveWithHeader);
+        active->Flags |= GuiWindowFlag_NoBorders | GuiWindowFlag_NoResize;
     }
     if (activeOwnsLayout)
     {
         if (active->IsFullscreenBlocked())
-            active->Flags &= ~OverlayWindowFlag_AutoResize;
+            active->Flags &= ~GuiWindowFlag_AutoResize;
         if (m_FrameCount != 0 && !(active->Flags & WindowInternalFlag_ActiveLastFrame) &&
-            !(active->Flags & OverlayWindowFlag_NoBringToFocus))
+            !(active->Flags & GuiWindowFlag_NoBringToFocus))
         {
-            active->Flags |= OverlayWindowFlag_BringToTop;
-            active->AvailableConditions |= OverlayCondition_Appearing;
+            active->Flags |= GuiWindowFlag_BringToTop;
+            active->AvailableConditions |= GuiCondition_Appearing;
         }
     }
     else
     {
-        active->Flags |= OverlayWindowFlag_NoPromotion | OverlayWindowFlag_NoBringToFocus;
-        active->Flags &= ~OverlayWindowFlag_PopupModal;
+        active->Flags |= GuiWindowFlag_NoPromotion | GuiWindowFlag_NoBringToFocus;
+        active->Flags &= ~GuiWindowFlag_PopupModal;
     }
 
     const bool ownsNative = active->Flags & WindowInternalFlag_OwnsNative;
@@ -1577,20 +1577,20 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
 
     const auto openMenuBar = [&] {
         const usz menuId = TKit::Hash(active->Id, s_BaseId);
-        active->MenuBarId = ly->BeginPanel(menuId, LyPnPar{.FillColor = m_Style[OverlayColor_MenuBarBackground],
+        active->MenuBarId = ly->BeginPanel(menuId, LyPnPar{.FillColor = m_Style[GuiColor_MenuBarBackground],
                                                            .Direction = LayoutDirection_LeftToRight,
                                                            .Alignment = CenterLeft,
                                                            .Sizing = {grow(), fit()},
-                                                           .Shape = rect(m_Style[OverlayStyle_MenuBarRadius])});
+                                                           .Shape = rect(m_Style[GuiStyle_MenuBarRadius])});
         // To be opened by menu bar calls
         ly->EndPanel();
     };
 
-    const f32 cpadding = m_Style[OverlayStyle_ContentAreaPadding];
-    const f32 cgap = m_Style[OverlayStyle_ChildGap];
+    const f32 cpadding = m_Style[GuiStyle_ContentAreaPadding];
+    const f32 cgap = m_Style[GuiStyle_ChildGap];
 
     const auto setupWindowContentArea = [&] {
-        if (active->Flags & OverlayWindowFlag_MenuBar)
+        if (active->Flags & GuiWindowFlag_MenuBar)
             openMenuBar();
 
         // LySz2 scrollSizing;
@@ -1599,17 +1599,17 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
         // else
         //     scrollSizing = {autoResize ? flex() : grow(), fit()};
 
-        const bool autoResize = active->Flags & OverlayWindowFlag_AutoResize;
+        const bool autoResize = active->Flags & GuiWindowFlag_AutoResize;
         const LayoutId scrollId = IdFromStack(active->Id);
         const LySz2 scrollSizing = autoResize ? flex() : grow();
-        OverlayScrollFlags sflags = OverlayScrollFlag_NoBackground;
+        GuiScrollFlags sflags = GuiScrollFlag_NoBackground;
 
-        if (active->Flags & OverlayWindowFlag_NoScrollBar)
-            sflags |= OverlayScrollFlag_NoScrollBar;
-        if (active->Flags & OverlayWindowFlag_NoVerticalScroll)
-            sflags |= OverlayScrollFlag_NoVerticalScroll;
-        if (active->Flags & OverlayWindowFlag_HorizontalScroll)
-            sflags |= OverlayScrollFlag_HorizontalScroll;
+        if (active->Flags & GuiWindowFlag_NoScrollBar)
+            sflags |= GuiScrollFlag_NoScrollBar;
+        if (active->Flags & GuiWindowFlag_NoVerticalScroll)
+            sflags |= GuiScrollFlag_NoVerticalScroll;
+        if (active->Flags & GuiWindowFlag_HorizontalScroll)
+            sflags |= GuiScrollFlag_HorizontalScroll;
 
         return beginScroll({.Id = scrollId,
                             .OuterSizing = scrollSizing,
@@ -1619,14 +1619,14 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
                             .Flags = sflags});
     };
 
-    const bool closeButton = !(active->Flags & OverlayWindowFlag_NoCloseButton);
+    const bool closeButton = !(active->Flags & GuiWindowFlag_NoCloseButton);
     const auto beginDockedWindow = [&] {
         ly->OpenPanel(active->DockParent->ContentId);
         active->Size = active->DockParent->ReadOnlySize;
         // ASSERT_WITH_WINDOW(active, !title.IsEmpty(),
-        //                    "[ONYX][OVERLAY] A title must be provided if the window has a tab");
+        //                    "[ONYX][GUI] A title must be provided if the window has a tab");
 
-        const OverlayTabBarFlags tflags = OverlayTabFlag_StartOpen | OverlayTabFlag_NoPushId | TabFlag_ForDocking;
+        const GuiTabBarFlags tflags = GuiTabFlag_StartOpen | GuiTabFlag_NoPushId | TabFlag_ForDocking;
 
         if (beginTab(&active->DockParent->TabData, {active->Id, title}, closeButton ? opened : nullptr, tflags, active))
         {
@@ -1653,18 +1653,18 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
     if (!isDocked)
     {
         const bool isRoot = active->IsRoot();
-        if (active->Flags & OverlayWindowFlag_BringToTop)
+        if (active->Flags & GuiWindowFlag_BringToTop)
             active->SetLayer(toTop());
 
-        if (active->Flags & OverlayWindowFlag_PopupModal)
+        if (active->Flags & GuiWindowFlag_PopupModal)
             m_ModalCollapseDepth = Math::Max(m_ModalCollapseDepth, m_CurrentPopupDepth);
 
         addActiveWindow(active);
 
-        const f32 wpadding = m_Style[OverlayStyle_WindowPadding];
-        const f32 hpadding = m_Style[OverlayStyle_HeaderPadding];
+        const f32 wpadding = m_Style[GuiStyle_WindowPadding];
+        const f32 hpadding = m_Style[GuiStyle_HeaderPadding];
 
-        const bool autoResize = active->Flags & OverlayWindowFlag_AutoResize;
+        const bool autoResize = active->Flags & GuiWindowFlag_AutoResize;
         if (autoResize && !wasAutoresize)
             active->SizeBeforeAutoResize = active->Size;
         else if (!autoResize && wasAutoresize)
@@ -1689,10 +1689,10 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
         LySz2 sizing;
         if (autoResize)
             sizing = {fit(), collapsed ? sfix(active->Size[1]) : fit()};
-        else if (!isRoot && (active->Flags & OverlayWindowFlag_ChildGrow))
+        else if (!isRoot && (active->Flags & GuiWindowFlag_ChildGrow))
         {
-            const bool gw = active->Flags & OverlayWindowFlag_ChildGrowWidth;
-            const bool gh = active->Flags & OverlayWindowFlag_ChildGrowHeight;
+            const bool gw = active->Flags & GuiWindowFlag_ChildGrowWidth;
+            const bool gh = active->Flags & GuiWindowFlag_ChildGrowHeight;
             sizing = {gw ? grow() : sfix(active->Size[0]), gh ? grow(active->MinSize[1]) : sfix(active->Size[1])};
             if (elm && gw)
                 active->Size[0] = elm->Size[0];
@@ -1711,17 +1711,17 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
             pos = f32v2{0.f};
             active->ScreenPos = elm ? active->ToLocalScreen(elm->Position + f32v2{0.f, elm->Size[1]}) : f32v2{0.f};
         }
-        OverlayColor color = OverlayColor_None;
-        if (!(active->Flags & OverlayWindowFlag_NoBackground))
+        GuiColor color = GuiColor_None;
+        if (!(active->Flags & GuiWindowFlag_NoBackground))
         {
             if (active->Flags & WindowInternalFlag_DockSpace)
             {
                 ASSERT_WITH_WINDOW(active, active->IsDockHost(),
-                                   "[ONYX][OVERLAY] A window cannot have the dockspace flag without being a dock host");
-                color = OverlayColor_DockSpaceBackground;
+                                   "[ONYX][GUI] A window cannot have the dockspace flag without being a dock host");
+                color = GuiColor_DockSpaceBackground;
             }
             else
-                color = collapsed ? OverlayColor_WindowBackgroundCollapsed : OverlayColor_WindowBackgroundExpanded;
+                color = collapsed ? GuiColor_WindowBackgroundCollapsed : GuiColor_WindowBackgroundExpanded;
         }
 
         ly->BeginPanel(active->Id, LyPnPar{.FillColor = m_Style[color],
@@ -1739,18 +1739,18 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
                                             InteractionFlag_DoNotSetActiveId | InteractionFlag_DoNotSetDraggedId |
                                             InteractionFlag_DoNotSetLastItem);
 
-        if (!active->IsDockHost() && !(active->Flags & OverlayWindowFlag_NoBorders))
+        if (!active->IsDockHost() && !(active->Flags & GuiWindowFlag_NoBorders))
             drawWindowBorders(active);
 
-        if (!(active->Flags & OverlayWindowFlag_NoHeaderBar))
+        if (!(active->Flags & GuiWindowFlag_NoHeaderBar))
         {
             active->HeaderId =
                 ly->BeginPanel(IdFromStack("__onyx_id_Header_bar"),
-                               LyPnPar{.FillColor = m_Style[collapsed ? OverlayColor_HeaderBackgroundCollapsed
-                                                                      : OverlayColor_HeaderBackgroundExpanded],
+                               LyPnPar{.FillColor = m_Style[collapsed ? GuiColor_HeaderBackgroundCollapsed
+                                                                      : GuiColor_HeaderBackgroundExpanded],
                                        .Alignment = CenterLeft,
                                        .Sizing = {flex(), fit()},
-                                       .Shape = rect(m_Style[OverlayStyle_HeaderRadius])});
+                                       .Shape = rect(m_Style[GuiStyle_HeaderRadius])});
 
             ly->BeginPanel(LyPnPar{.Alignment = CenterLeft,
                                    .Sizing = {autoResize ? flex() : grow(), fit()},
@@ -1772,7 +1772,7 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
             }
 
             // ASSERT_WITH_WINDOW(active, !title.IsEmpty(),
-            //                    "[ONYX][OVERLAY] A title must be provided if the window has a header");
+            //                    "[ONYX][GUI] A title must be provided if the window has a header");
             titleText(ly, title);
             ly->EndPanel();
 
@@ -1806,7 +1806,7 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
     // to be opened as well
     ASSERT_WITH_WINDOW(
         active, isDocked,
-        "[ONYX][OVERLAY] The only way root window is not active but child is, is by the child window being docked");
+        "[ONYX][GUI] The only way root window is not active but child is, is by the child window being docked");
 
     beginDockHost(dockHost, 0, true);
     if (beginDockedWindow())
@@ -1819,18 +1819,18 @@ bool Overlay::beginWindow(OverlayWindow *active, bool *opened, const OverlayWind
     return false;
 }
 
-OverlayWindow *Overlay::findWindow(const LayoutId id)
+GuiWindow *Gui::findWindow(const LayoutId id)
 {
-    for (OverlayWindow *win : m_OverlayWindows)
+    for (GuiWindow *win : m_GuiWindows)
         if (win->Id == id)
             return win;
 
     return nullptr;
 }
 
-OverlayWindow *Overlay::createOverlayWindow(const LayoutId id, OverlayWindow *parent)
+GuiWindow *Gui::createGuiWindow(const LayoutId id, GuiWindow *parent)
 {
-    OverlayWindow *win = createOverlayWindow();
+    GuiWindow *win = createGuiWindow();
     win->Id = id;
     win->HeaderIcon = getArrowDownCodePoint();
     win->Parent = parent;
@@ -1849,15 +1849,15 @@ OverlayWindow *Overlay::createOverlayWindow(const LayoutId id, OverlayWindow *pa
     return win;
 }
 
-OverlayWindow *Overlay::getOrCreateOverlayWindow(const LayoutId id, OverlayWindow *parent)
+GuiWindow *Gui::getOrCreateGuiWindow(const LayoutId id, GuiWindow *parent)
 {
-    OverlayWindow *win = findWindow(id);
+    GuiWindow *win = findWindow(id);
     if (win)
         return win;
-    return createOverlayWindow(id, parent);
+    return createGuiWindow(id, parent);
 }
 
-void Overlay::assignNativeWindowSomehow(OverlayWindow *win, const bool avoidPromotion)
+void Gui::assignNativeWindowSomehow(GuiWindow *win, const bool avoidPromotion)
 {
     if (win->Native)
         return;
@@ -1873,7 +1873,7 @@ void Overlay::assignNativeWindowSomehow(OverlayWindow *win, const bool avoidProm
     win->Native = promoteWindow(win, win->ScreenPos, win->Size);
 }
 
-void Overlay::addActiveWindow(OverlayWindow *win)
+void Gui::addActiveWindow(GuiWindow *win)
 {
     for (u32 i = 0; i < m_ActiveWindows.GetSize(); ++i)
         if (win->GetLayer() < m_ActiveWindows[i]->GetLayer())
@@ -1887,11 +1887,11 @@ void Overlay::addActiveWindow(OverlayWindow *win)
     return;
 }
 
-void Overlay::drawWindowBorders(OverlayWindow *win)
+void Gui::drawWindowBorders(GuiWindow *win)
 {
     Layout *ly = win->GetActiveLayout();
-    const OverlayColor interaction = win->Grab.InteractionColor;
-    const OverlayColor idle = OverlayColor_WindowBorderIdle;
+    const GuiColor interaction = win->Grab.InteractionColor;
+    const GuiColor idle = GuiColor_WindowBorderIdle;
 
     GrabInfo &ginfo = win->Grab;
 
@@ -1900,8 +1900,8 @@ void Overlay::drawWindowBorders(OverlayWindow *win)
     const bool b = ginfo.Flags & ResizeFlag_Bottom;
     const bool t = ginfo.Flags & ResizeFlag_Top;
 
-    const LySz2 hsizing = {sfix(m_Style[OverlayStyle_WindowBorderWidth]), grow()};
-    const LySz2 vsizing = {grow(), sfix(m_Style[OverlayStyle_WindowBorderWidth])};
+    const LySz2 hsizing = {sfix(m_Style[GuiStyle_WindowBorderWidth]), grow()};
+    const LySz2 vsizing = {grow(), sfix(m_Style[GuiStyle_WindowBorderWidth])};
 
     const ResizeEdge left = ResizeEdge_Left;
     const ResizeEdge right = ResizeEdge_Right;
@@ -1914,8 +1914,8 @@ void Overlay::drawWindowBorders(OverlayWindow *win)
     // to their own windows just because they are floats
 
     const bool isRoot = win->IsRoot();
-    const bool gw = !isRoot && (win->Flags & OverlayWindowFlag_ChildGrowWidth);
-    const bool gh = !isRoot && (win->Flags & OverlayWindowFlag_ChildGrowHeight);
+    const bool gw = !isRoot && (win->Flags & GuiWindowFlag_ChildGrowWidth);
+    const bool gh = !isRoot && (win->Flags & GuiWindowFlag_ChildGrowHeight);
     const auto drawLeftBorder = [&] {
         ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_LeftToRight,
                                .Sizing = sprop(1.f),
@@ -1983,29 +1983,29 @@ void Overlay::drawWindowBorders(OverlayWindow *win)
 }
 
 // TODO(Isma): Too much repetition between this and Button()
-OverlayInteractionQueryFlags Overlay::iconButtonWithInteraction(const LayoutId id, const CodePoint code,
-                                                                const LySz ysizing, const OverlayColor idle,
+GuiInteractionQueryFlags Gui::iconButtonWithInteraction(const LayoutId id, const CodePoint code,
+                                                                const LySz ysizing, const GuiColor idle,
                                                                 const InteractionFlags flags)
 {
     Layout *ly = m_Active->GetActiveLayout();
-    const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id), flags);
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id), flags);
 
-    OverlayColor col = idle;
-    if (iflags & OverlayInteractionQueryFlag_Pressed)
-        col = OverlayColor_ButtonPressed;
-    else if (iflags & OverlayInteractionQueryFlag_Hovered)
-        col = OverlayColor_ButtonHovered;
+    GuiColor col = idle;
+    if (iflags & GuiInteractionQueryFlag_Pressed)
+        col = GuiColor_ButtonPressed;
+    else if (iflags & GuiInteractionQueryFlag_Hovered)
+        col = GuiColor_ButtonHovered;
 
     m_LastItem.Id = ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
                                                .Alignment = Center,
-                                               .Sizing = {sfix(m_Style[OverlayStyle_IconWidth]), ysizing}});
+                                               .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), ysizing}});
 
     ly->Unicode(NullLayoutId, code, getUnicodeParams());
     ly->EndPanel();
     return iflags;
 }
 
-void Overlay::popWindowStack()
+void Gui::popWindowStack()
 {
     m_WindowStack.Pop();
     m_Active = m_WindowStack.IsEmpty() ? nullptr : m_WindowStack.GetBack();
@@ -2017,22 +2017,22 @@ static f32 clampNodeRatio(const f32 ratio, const f32 size, const f32 minSize)
     return Math::Clamp(ratio, minRatio, 1.f - minRatio);
 }
 
-u32 Overlay::processWindows()
+u32 Gui::processWindows()
 {
-    TKIT_PROFILE_NSCOPE("Onyx::Overlay::ProcessWindows");
-    TKIT_ASSERT(!m_Active, "[ONYX][OVERLAY] Window stack not properly closed! Active window pointer is not null");
-    TKIT_ASSERT(m_CurrentPopupDepth == 0, "[ONYX][OVERLAY] Pop up stack not properly closed! {} entries remaining",
+    TKIT_PROFILE_NSCOPE("Onyx::Gui::ProcessWindows");
+    TKIT_ASSERT(!m_Active, "[ONYX][GUI] Window stack not properly closed! Active window pointer is not null");
+    TKIT_ASSERT(m_CurrentPopupDepth == 0, "[ONYX][GUI] Pop up stack not properly closed! {} entries remaining",
                 m_CurrentPopupDepth);
-    TKIT_ASSERT(m_WindowStack.IsEmpty(), "[ONYX][OVERLAY] Window stack not properly closed! {} windows remaining",
+    TKIT_ASSERT(m_WindowStack.IsEmpty(), "[ONYX][GUI] Window stack not properly closed! {} windows remaining",
                 m_WindowStack.GetSize());
-    TKIT_ASSERT(m_TabBarStack.IsEmpty(), "[ONYX][OVERLAY] A currently opened tab bar has been detected!");
+    TKIT_ASSERT(m_TabBarStack.IsEmpty(), "[ONYX][GUI] A currently opened tab bar has been detected!");
 
     u32 modalWindow = 0;
     for (u32 i = 0; i < m_ActiveWindows.GetSize(); ++i)
     {
         m_Active = m_ActiveWindows[i];
-        if ((m_Active->Flags & OverlayWindowFlag_PopupModal) &&
-            !(m_Active->Flags & OverlayWindowFlag_PopupModalNoDimmingOverlay))
+        if ((m_Active->Flags & GuiWindowFlag_PopupModal) &&
+            !(m_Active->Flags & GuiWindowFlag_PopupModalNoDimmingGui))
             modalWindow = i + 1;
 
         if (m_Active->IsDockHost())
@@ -2063,7 +2063,7 @@ u32 Overlay::processWindows()
     }
 
     TKIT_ASSERT(m_PopupCollapseDepth <= m_PopupStack.GetSize(),
-                "[ONYX][OVERLAY] Cannot have a popup depth ({}) greater than the popup stack ({})",
+                "[ONYX][GUI] Cannot have a popup depth ({}) greater than the popup stack ({})",
                 m_PopupCollapseDepth, m_PopupStack.GetSize());
 
     bool pressingMouse = false;
@@ -2125,7 +2125,7 @@ u32 Overlay::processWindows()
     if (!m_Grabbed && nativeHovered)
     {
         Graph::MouseCursor cursor = notAllowed ? Graph::MouseCursor_NotAllowed : Graph::MouseCursor_Default;
-        iterateReverseActiveWindows([&](OverlayWindow *win) {
+        iterateReverseActiveWindows([&](GuiWindow *win) {
             NativeWindow *nw = win->GetNative();
             GrabInfo &ginfo = win->Grab;
             ginfo.Flags = 0;
@@ -2152,7 +2152,7 @@ u32 Overlay::processWindows()
             ResizeFlags rflags = 0;
 
             const bool canResize = win->CanResize();
-            const f32 bpadding = m_Style[OverlayStyle_BorderHoverPadding];
+            const f32 bpadding = m_Style[GuiStyle_BorderHoverPadding];
             Layout *ly = win->GetActiveLayout();
             if (canResize)
             {
@@ -2163,7 +2163,7 @@ u32 Overlay::processWindows()
                     if (ly->IsHovered(id, nw->WorldMouse, bpadding,
                                       /* so that popups dont "fakingly" announce a resize*/ hasHoverPadding))
                     {
-                        ginfo.InteractionColor = OverlayColor_WindowBorderHovered;
+                        ginfo.InteractionColor = GuiColor_WindowBorderHovered;
                         rflags |= 1U << i;
                     }
                 }
@@ -2175,10 +2175,10 @@ u32 Overlay::processWindows()
                     const f32v2 &size = node->ReadOnlySize;
 
                     const LayoutId id = node->BorderId;
-                    if ((!(node->Flags & OverlayDockNodeFlag_NoResize) || mustUseHand) &&
+                    if ((!(node->Flags & GuiDockNodeFlag_NoResize) || mustUseHand) &&
                         ly->IsHovered(id, nw->WorldMouse, bpadding))
                     {
-                        ginfo.InteractionColor = OverlayColor_WindowBorderHovered;
+                        ginfo.InteractionColor = GuiColor_WindowBorderHovered;
                         // represents the static dock node size. check GrabInfo definition
                         // for more details
                         ginfo.Size = size;
@@ -2246,7 +2246,7 @@ u32 Overlay::processWindows()
                 if (ev.Mouse.Button == Graph::Mouse_Button1)
                 {
                     nw->Flags |= NativeWindowFlag_LeftMousePressed | NativeWindowFlag_PressingLeftMouse;
-                    if (nw->PressClock.Restart().AsMilliseconds() <= m_Style[OverlayStyle_ClickMilliseconds])
+                    if (nw->PressClock.Restart().AsMilliseconds() <= m_Style[GuiStyle_ClickMilliseconds])
                         ++nw->OverflowPresses;
                 }
                 if (ev.Mouse.Button == Graph::Mouse_Button2)
@@ -2260,12 +2260,12 @@ u32 Overlay::processWindows()
                     nw->Flags |= NativeWindowFlag_LeftMouseReleased;
                     nw->Flags &= ~NativeWindowFlag_PressingLeftMouse;
 
-                    if (nw->ReleaseClock.Restart().AsMilliseconds() <= m_Style[OverlayStyle_ClickMilliseconds])
+                    if (nw->ReleaseClock.Restart().AsMilliseconds() <= m_Style[GuiStyle_ClickMilliseconds])
                         ++nw->OverflowReleases;
                     m_StateFlags &= ~StateFlag_FocusBlockByPopupCollapse;
 
                     // NOTE(Isma, 06/08/26): I dont really like this
-                    for (OverlayWindow *win : m_OverlayWindows)
+                    for (GuiWindow *win : m_GuiWindows)
                     {
                         const auto it = m_WidgetStates.Find(win->MenuBarId);
                         if (it != m_WidgetStates.end())
@@ -2276,7 +2276,7 @@ u32 Overlay::processWindows()
                     nw->Flags |= NativeWindowFlag_RightMouseReleased;
             }
             else if (ev.Type == Event_Scrolled)
-                scroll += m_Style[OverlayStyle_ScrollSensitivity] * ev.ScrollOffset;
+                scroll += m_Style[GuiStyle_ScrollSensitivity] * ev.ScrollOffset;
             else if (ev.Type == Event_CharInput)
             {
                 char buf[4];
@@ -2289,15 +2289,15 @@ u32 Overlay::processWindows()
         if (!(nw->Flags & NativeWindowFlag_PressingLeftMouse))
             nw->WorldMouseOnPress = nw->WorldMouse;
 
-        if (nw->PressClock.GetElapsed().AsMilliseconds() > m_Style[OverlayStyle_ClickMilliseconds])
+        if (nw->PressClock.GetElapsed().AsMilliseconds() > m_Style[GuiStyle_ClickMilliseconds])
             nw->OverflowPresses = 0;
-        if (nw->ReleaseClock.GetElapsed().AsMilliseconds() > m_Style[OverlayStyle_ClickMilliseconds])
+        if (nw->ReleaseClock.GetElapsed().AsMilliseconds() > m_Style[GuiStyle_ClickMilliseconds])
             nw->OverflowReleases = 0;
     }
 
     // remove some state and check whether the window is collapsed
     const bool mustClearGrabInfo = !m_Grabbed && !nativeHovered;
-    for (OverlayWindow *win : m_ActiveWindows)
+    for (GuiWindow *win : m_ActiveWindows)
     {
         const bool locallyCollapsed = win->CanCollapse() && Math::Approximately(win->Size[1], win->MinSize[1], 1.f);
         win->HeaderIcon = locallyCollapsed ? getArrowRightCodePoint() : getArrowDownCodePoint();
@@ -2307,7 +2307,7 @@ u32 Overlay::processWindows()
         // promoteWindow)
         win->Flags &= ~(WindowInternalFlag_Hovered | WindowInternalFlag_Focused | WindowInternalFlag_IsDockTarget |
                         WindowInternalFlag_MenuBarOpened);
-        if (!(Flags & OverlayFlag_WindowPromotions))
+        if (!(Flags & GuiFlag_WindowPromotions))
             win->ClampToNative();
         if (mustClearGrabInfo)
             win->Grab = {};
@@ -2315,13 +2315,13 @@ u32 Overlay::processWindows()
 
     bool canAssignHover = true;
 
-    OverlayWindow *secondHovered = nullptr;
-    iterateReverseActiveWindows([&](OverlayWindow *win, const bool overrideHovered = false) {
+    GuiWindow *secondHovered = nullptr;
+    iterateReverseActiveWindows([&](GuiWindow *win, const bool overrideHovered = false) {
         const NativeWindow *nw = win->GetNative();
         const bool popupBlocked = win->PopupDepth != m_PopupStack.GetSize();
         const bool modalBlocked = win->PopupDepth < m_ModalCollapseDepth;
         const bool hasHoverPadding = win->PopupDepth == 0 || win->PopupDepth == m_ModalCollapseDepth;
-        const bool dragWithHeader = win->Flags & OverlayWindowFlag_MoveWithHeader;
+        const bool dragWithHeader = win->Flags & GuiWindowFlag_MoveWithHeader;
 
         const bool pressed = nw->Flags & NativeWindowFlag_LeftMousePressed;
 
@@ -2335,7 +2335,7 @@ u32 Overlay::processWindows()
         const bool bodyHovered =
             !modalBlocked && (!popupBlocked || !widgetHovered) &&
             (overrideHovered ||
-             ly->IsHovered(win->Id, nw->WorldMouse, m_Style[OverlayStyle_BorderHoverPadding], hasHoverPadding));
+             ly->IsHovered(win->Id, nw->WorldMouse, m_Style[GuiStyle_BorderHoverPadding], hasHoverPadding));
 
         const bool headerHovered = bodyHovered && ly->IsHovered(win->HeaderId, nw->WorldMouse);
         const bool winHovered = bodyHovered && canAssignHover;
@@ -2348,7 +2348,7 @@ u32 Overlay::processWindows()
         {
             win->Flags |= WindowInternalFlag_Hovered;
 
-            if (!(win->Flags & OverlayWindowFlag_MousePassThrough))
+            if (!(win->Flags & GuiWindowFlag_MousePassThrough))
                 m_StateFlags |= StateFlag_WantCaptureMouse;
             // we want to keep assigning hover flags until we reach a root. windows are carefully sorted so that, when
             // reverse-iterating, the children of a root window will come first. so we will keep assigning _Hovered
@@ -2366,9 +2366,9 @@ u32 Overlay::processWindows()
         {
             const bool allowGrab =
                 (wantsMove && win->CanMove()) || (wantsResize && win->CanResize()) ||
-                (wantsDockResize && (!(ginfo.DockNode->Flags & OverlayDockNodeFlag_NoResize) || ginfo.DockNodePull));
+                (wantsDockResize && (!(ginfo.DockNode->Flags & GuiDockNodeFlag_NoResize) || ginfo.DockNodePull));
 
-            if (!(win->Flags & OverlayWindowFlag_NoBringToFocus))
+            if (!(win->Flags & GuiWindowFlag_NoBringToFocus))
                 win->SetLayer(toTop());
 
             if (!widgetHovered && !widgetPressed && !inputHovered && allowGrab)
@@ -2390,7 +2390,7 @@ u32 Overlay::processWindows()
         return true;
     });
 
-    OverlayWindow *dockTarget = secondHovered;
+    GuiWindow *dockTarget = secondHovered;
     if (dockTarget)
         for (;;)
         {
@@ -2404,7 +2404,7 @@ u32 Overlay::processWindows()
             dockTarget = dockTarget->Parent;
         }
 
-    iterateReverseActiveWindows([&](OverlayWindow *win) {
+    iterateReverseActiveWindows([&](GuiWindow *win) {
         win->Flags |= WindowInternalFlag_Focused;
         // same logic here: keep going until we hit the parent
         return !win->OwnsActiveLayout();
@@ -2431,7 +2431,7 @@ u32 Overlay::processWindows()
     else if (m_Grabbed)
     {
         m_StateFlags |= StateFlag_WantCaptureMouse;
-        m_Grabbed->Grab.InteractionColor = OverlayColor_WindowBorderPressed;
+        m_Grabbed->Grab.InteractionColor = GuiColor_WindowBorderPressed;
         GrabInfo &ginfo = m_Grabbed->Grab;
 
         NativeWindow *nw = m_Grabbed->GetNative();
@@ -2444,7 +2444,7 @@ u32 Overlay::processWindows()
         const bool dockResize = ginfo.Flags & ResizeFlag_DockBorder;
 
         TKIT_ASSERT(bool(ginfo.Flags & ResizeFlag_DockBorder) == bool(ginfo.DockNode),
-                    "[ONYX][OVERLAY] If a dock border is being modified, the dock node pointer associated cannot be "
+                    "[ONYX][GUI] If a dock border is being modified, the dock node pointer associated cannot be "
                     "null, and viceversa. Dock node not null: {}, border flags: {}",
                     bool(ginfo.DockNode), bool(ginfo.Flags & ResizeFlag_DockBorder));
 
@@ -2484,7 +2484,7 @@ u32 Overlay::processWindows()
         else if (dockResize)
         {
             DockNode *node = ginfo.DockNode;
-            ASSERT_WITH_WINDOW(m_Grabbed, !node->IsLeaf(), "[ONYX][OVERLAY] Node to resize must not be a leaf");
+            ASSERT_WITH_WINDOW(m_Grabbed, !node->IsLeaf(), "[ONYX][GUI] Node to resize must not be a leaf");
 
             const u32 iaxis = 1 - node->Axis;
             const f32 sign = iaxis == 0 ? 1.f : -1.f;
@@ -2556,9 +2556,9 @@ u32 Overlay::processWindows()
     {
         const LayoutId id = m_ScrollStack[i];
         ScrollInfo &sinfo = m_Scrollables[id];
-        if (!vinfo && !(sinfo.Flags & OverlayWindowFlag_NoVerticalScroll))
+        if (!vinfo && !(sinfo.Flags & GuiWindowFlag_NoVerticalScroll))
             vinfo = &sinfo.Vertical;
-        if (!hinfo && (sinfo.Flags & OverlayWindowFlag_HorizontalScroll))
+        if (!hinfo && (sinfo.Flags & GuiWindowFlag_HorizontalScroll))
             hinfo = &sinfo.Horizontal;
     }
 
@@ -2576,17 +2576,17 @@ u32 Overlay::processWindows()
     return modalWindow;
 }
 
-Layout *Overlay::createLayout()
+Layout *Gui::createLayout()
 {
     TKit::TierAllocator *tier = TKit::GetTier();
     return m_Layouts.Append(tier->Create<Layout>(m_LayoutSpecs));
 }
-void Overlay::destroyLayout(const Layout *ly)
+void Gui::destroyLayout(const Layout *ly)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
     tier->Destroy(ly);
 }
-void Overlay::removeLayout(const Layout *ly)
+void Gui::removeLayout(const Layout *ly)
 {
     for (u32 i = 0; i < m_Layouts.GetSize(); ++i)
         if (m_Layouts[i] == ly)
@@ -2595,19 +2595,19 @@ void Overlay::removeLayout(const Layout *ly)
             m_Layouts.RemoveUnordered(m_Layouts.begin() + i);
             return;
         }
-    TKIT_FATAL("[ONYX][OVERLAY] Layout to remove was not found!");
+    TKIT_FATAL("[ONYX][GUI] Layout to remove was not found!");
 }
 
-OverlayWindow *Overlay::createOverlayWindow()
+GuiWindow *Gui::createGuiWindow()
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    OverlayWindow *win = tier->Create<OverlayWindow>();
+    GuiWindow *win = tier->Create<GuiWindow>();
 
     win->MinSize = getWindowMinSize();
-    return m_OverlayWindows.Append(win);
+    return m_GuiWindows.Append(win);
 }
 
-void Overlay::destroyOverlayWindow(const OverlayWindow *win, const bool scrub)
+void Gui::destroyGuiWindow(const GuiWindow *win, const bool scrub)
 {
     if (scrub)
     {
@@ -2619,7 +2619,7 @@ void Overlay::destroyOverlayWindow(const OverlayWindow *win, const bool scrub)
     TKit::TierAllocator *tier = TKit::GetTier();
     tier->Destroy(win);
 }
-void Overlay::removeOverlayWindow(const OverlayWindow *win)
+void Gui::removeGuiWindow(const GuiWindow *win)
 {
     if (m_Grabbed == win)
         m_Grabbed = nullptr;
@@ -2638,17 +2638,17 @@ void Overlay::removeOverlayWindow(const OverlayWindow *win)
             m_ActiveWindows.RemoveOrdered(m_ActiveWindows.begin() + i);
             break;
         }
-    for (u32 i = 0; i < m_OverlayWindows.GetSize(); ++i)
-        if (m_OverlayWindows[i] == win)
+    for (u32 i = 0; i < m_GuiWindows.GetSize(); ++i)
+        if (m_GuiWindows[i] == win)
         {
-            destroyOverlayWindow(win);
-            m_OverlayWindows.RemoveUnordered(m_OverlayWindows.begin() + i);
+            destroyGuiWindow(win);
+            m_GuiWindows.RemoveUnordered(m_GuiWindows.begin() + i);
             return;
         }
-    TKIT_FATAL("[ONYX][OVERLAY] Overlay window to remove was not found!");
+    TKIT_FATAL("[ONYX][GUI] Gui window to remove was not found!");
 }
 
-NativeWindow *Overlay::createNativeWindow(Window *win)
+NativeWindow *Gui::createNativeWindow(Window *win)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
     NativeWindow *nw = tier->Create<NativeWindow>();
@@ -2664,7 +2664,7 @@ NativeWindow *Overlay::createNativeWindow(Window *win)
 
     return nw;
 }
-NativeWindow *Overlay::createNativeWindow(const f32v2 &pos, const f32v2 &size, const WindowFlags flags)
+NativeWindow *Gui::createNativeWindow(const f32v2 &pos, const f32v2 &size, const WindowFlags flags)
 {
     WindowSpecs specs{};
     specs.Position = i32v2{pos};
@@ -2682,9 +2682,9 @@ NativeWindow *Overlay::createNativeWindow(const f32v2 &pos, const f32v2 &size, c
     return nw;
 }
 
-void Overlay::cleanupWindowState()
+void Gui::cleanupWindowState()
 {
-    for (OverlayWindow *win : m_OverlayWindows)
+    for (GuiWindow *win : m_GuiWindows)
     {
         if (win->Flags & WindowInternalFlag_Active)
             win->Flags |= WindowInternalFlag_ActiveLastFrame;
@@ -2699,7 +2699,7 @@ void Overlay::cleanupWindowState()
     m_SubmissionOrder = 0;
 }
 
-void Overlay::destroyNativeWindow(const NativeWindow *win)
+void Gui::destroyNativeWindow(const NativeWindow *win)
 {
     DestroyRenderContext(win->Context);
     CloseWindow(win->Window);
@@ -2707,29 +2707,29 @@ void Overlay::destroyNativeWindow(const NativeWindow *win)
     TKit::TierAllocator *tier = TKit::GetTier();
     tier->Destroy(win);
 }
-void Overlay::removeNativeWindow(const NativeWindow *nw)
+void Gui::removeNativeWindow(const NativeWindow *nw)
 {
-    for (OverlayWindow *win : m_OverlayWindows)
+    for (GuiWindow *win : m_GuiWindows)
         if (win->Native == nw)
             win->Native = nw->Parent;
 
     for (u32 i = 0; i < m_NativeWindows.GetSize(); ++i)
         if (m_NativeWindows[i] == nw)
         {
-            TKIT_ASSERT((Flags & OverlayFlag_FloatingMode) || i != 0,
-                        "[ONYX][OVERLAY] Main native window can never be removed when not in floating mode!");
+            TKIT_ASSERT((Flags & GuiFlag_FloatingMode) || i != 0,
+                        "[ONYX][GUI] Main native window can never be removed when not in floating mode!");
             destroyNativeWindow(nw);
             m_NativeWindows.RemoveUnordered(m_NativeWindows.begin() + i);
             return;
         }
-    TKIT_FATAL("[ONYX][OVERLAY] Native window to remove was not found!");
+    TKIT_FATAL("[ONYX][GUI] Native window to remove was not found!");
 }
 
-NativeWindow *Overlay::promoteWindow(OverlayWindow *win, const f32v2 &pos, const f32v2 &size)
+NativeWindow *Gui::promoteWindow(GuiWindow *win, const f32v2 &pos, const f32v2 &size)
 {
     ASSERT_WITH_WINDOW(win, !(win->Flags & WindowInternalFlag_OwnsNative),
-                       "[ONYX][OVERLAY] Cannot promote a window that owns a native");
-    ASSERT_WITH_WINDOW(win, win->OwnsActiveLayout(), "[ONYX][OVERLAY] Only layout owning windows can be promoted");
+                       "[ONYX][GUI] Cannot promote a window that owns a native");
+    ASSERT_WITH_WINDOW(win, win->OwnsActiveLayout(), "[ONYX][GUI] Only layout owning windows can be promoted");
 
     NativeWindow *parent = win->Native;
     WindowFlags wflags = 0;
@@ -2753,10 +2753,10 @@ NativeWindow *Overlay::promoteWindow(OverlayWindow *win, const f32v2 &pos, const
     return win->Native;
 }
 
-void Overlay::demoteWindow(OverlayWindow *win)
+void Gui::demoteWindow(GuiWindow *win)
 {
     ASSERT_WITH_WINDOW(win, win->Flags & WindowInternalFlag_OwnsNative,
-                       "[ONYX][OVERLAY] Cannot demote a window that does not own a native");
+                       "[ONYX][GUI] Cannot demote a window that does not own a native");
     NativeWindow *nw = win->Native;
     NativeWindow *parent = nw->Parent;
     if (parent)
@@ -2769,9 +2769,9 @@ void Overlay::demoteWindow(OverlayWindow *win)
     win->Flags &= ~WindowInternalFlag_OwnsNative;
 }
 
-void Overlay::demoteAllWindows()
+void Gui::demoteAllWindows()
 {
-    for (OverlayWindow *win : m_OverlayWindows)
+    for (GuiWindow *win : m_GuiWindows)
     {
         NativeWindow *nw = win->Native;
         nw->Flags &= ~NativeWindowFlag_WantUpdateSize;
@@ -2781,7 +2781,7 @@ void Overlay::demoteAllWindows()
     }
     removeAllFloatWindows();
 }
-void Overlay::removeAllFloatWindows()
+void Gui::removeAllFloatWindows()
 {
     for (u32 i = m_NativeWindows.GetSize() - 1; i < m_NativeWindows.GetSize(); --i)
         if (m_NativeWindows[i]->Flags & NativeWindowFlag_RepresentsFloatElement)
@@ -2805,7 +2805,7 @@ static bool isOutsideNative(const NativeWindow *nw, const f32v2 &pos, const f32v
     return wl < l || wb > b || wr > r || wt < t;
 }
 
-void Overlay::manageWindowPromotions()
+void Gui::manageWindowPromotions()
 {
     if (!(m_StateFlags & StateFlag_ActivePromotedFloatElement))
         removeAllFloatWindows();
@@ -2816,7 +2816,7 @@ void Overlay::manageWindowPromotions()
 #ifdef TKIT_ENABLE_ENSURE
             if (nw->Flags & NativeWindowFlag_RepresentsFloatElement)
             {
-                TKIT_ENSURE(nw->Parent, "[ONYX][OVERLAY] Float native has null parent");
+                TKIT_ENSURE(nw->Parent, "[ONYX][GUI] Float native has null parent");
                 bool found = false;
                 for (const NativeWindow *n : m_NativeWindows)
                     if (n == nw->Parent)
@@ -2824,7 +2824,7 @@ void Overlay::manageWindowPromotions()
                         found = true;
                         break;
                     }
-                TKIT_ENSURE(found, "[ONYX][OVERLAY] float native's parent is not in m_NativeWindows");
+                TKIT_ENSURE(found, "[ONYX][GUI] float native's parent is not in m_NativeWindows");
             }
 #endif
             if (!(nw->Flags & NativeWindowFlag_ActivePromotedFloatElement))
@@ -2840,16 +2840,16 @@ void Overlay::manageWindowPromotions()
         }
     m_StateFlags &= ~StateFlag_ActivePromotedFloatElement;
 
-    for (OverlayWindow *win : m_OverlayWindows)
+    for (GuiWindow *win : m_GuiWindows)
     {
         const bool active = win->Flags & WindowInternalFlag_Active;
-        const bool canPromote = !(win->Flags & OverlayWindowFlag_NoPromotion);
+        const bool canPromote = !(win->Flags & GuiWindowFlag_NoPromotion);
 
         NativeWindow *nw = win->Native;
         const bool independentlyActive = active && (!win->DockRoot || win->DockRoot->Host == win);
         // instead of hard asserting...
         // TKIT_ASSERT(!independentlyActive || nw,
-        //             "[ONYX][OVERLAY] If a window is active, it cannot have a null native window");
+        //             "[ONYX][GUI] If a window is active, it cannot have a null native window");
 
         if (!nw)
         {
@@ -2901,11 +2901,11 @@ void Overlay::manageWindowPromotions()
 /// DOCKING
 /////////////////////////////////////////////
 
-const OverlayDockNode *DockSplit(const LayoutAxis axis, const f32 ratio, const OverlayDockNode *child0,
-                                 const OverlayDockNode *child1, const OverlayDockNodeFlags flags)
+const GuiDockNode *DockSplit(const LayoutAxis axis, const f32 ratio, const GuiDockNode *child0,
+                                 const GuiDockNode *child1, const GuiDockNodeFlags flags)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    OverlayDockNode *node = tier->Create<OverlayDockNode>();
+    GuiDockNode *node = tier->Create<GuiDockNode>();
 
     node->Children[0] = child0;
     node->Children[1] = child1;
@@ -2917,10 +2917,10 @@ const OverlayDockNode *DockSplit(const LayoutAxis axis, const f32 ratio, const O
     return node;
 }
 
-const OverlayDockNode *DockTabBar(const TKit::Span<const LayoutId> windows, const OverlayDockNodeFlags flags)
+const GuiDockNode *DockTabBar(const TKit::Span<const LayoutId> windows, const GuiDockNodeFlags flags)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    OverlayDockNode *node = tier->Create<OverlayDockNode>();
+    GuiDockNode *node = tier->Create<GuiDockNode>();
 
     for (const LayoutId &id : windows)
         node->Windows.Append(id);
@@ -2929,21 +2929,21 @@ const OverlayDockNode *DockTabBar(const TKit::Span<const LayoutId> windows, cons
     return node;
 }
 
-void Overlay::UndockWindow(const LayoutId id)
+void Gui::UndockWindow(const LayoutId id)
 {
-    if (!(Flags & OverlayFlag_Docking))
+    if (!(Flags & GuiFlag_Docking))
         return;
 
-    OverlayWindow *win = findWindow(id);
+    GuiWindow *win = findWindow(id);
     if (win && win->IsDocked())
         win->Flags |= WindowInternalFlag_MustUndock;
 }
 
-void Overlay::ApplyDockTree(const LayoutId hostId, const OverlayDockNode *uroot)
+void Gui::ApplyDockTree(const LayoutId hostId, const GuiDockNode *uroot)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    OverlayWindow *host = findWindow(hostId);
-    TKIT_ASSERT(!host || !host->IsDocked(), "[ONYX][OVERLAY] Cannot submit a window id as host that is already docked");
+    GuiWindow *host = findWindow(hostId);
+    TKIT_ASSERT(!host || !host->IsDocked(), "[ONYX][GUI] Cannot submit a window id as host that is already docked");
 
     DockNode *root;
     if (!host)
@@ -2966,7 +2966,7 @@ void Overlay::ApplyDockTree(const LayoutId hostId, const OverlayDockNode *uroot)
 
     struct DockInfo
     {
-        const OverlayDockNode *UserNode;
+        const GuiDockNode *UserNode;
         DockNode *Node;
     };
 
@@ -2978,7 +2978,7 @@ void Overlay::ApplyDockTree(const LayoutId hostId, const OverlayDockNode *uroot)
         const DockInfo info = nodes.GetBack();
         nodes.Pop();
 
-        const OverlayDockNode *unode = info.UserNode;
+        const GuiDockNode *unode = info.UserNode;
         DockNode *node = info.Node;
 
         node->Flags = unode->Flags;
@@ -2986,9 +2986,9 @@ void Overlay::ApplyDockTree(const LayoutId hostId, const OverlayDockNode *uroot)
         if (unode->IsLeaf())
             for (const LayoutId &id : unode->Windows)
             {
-                OverlayWindow *win = getOrCreateOverlayWindow(id);
+                GuiWindow *win = getOrCreateGuiWindow(id);
                 ASSERT_WITH_WINDOW(win, !win->IsDocked() && !win->IsDockHost(),
-                                   "[ONYX][OVERLAY] Cannot submit a window to be docked that is already docked "
+                                   "[ONYX][GUI] Cannot submit a window to be docked that is already docked "
                                    "elsewhere or is a dock host");
 
                 node->Windows.Append(win);
@@ -3019,9 +3019,9 @@ void Overlay::ApplyDockTree(const LayoutId hostId, const OverlayDockNode *uroot)
     }
 }
 
-LayoutId Overlay::DockSpace(const LayoutId id, const OverlayDockNodeFlags flags, const OverlayWindowFlags wflags)
+LayoutId Gui::DockSpace(const LayoutId id, const GuiDockNodeFlags flags, const GuiWindowFlags wflags)
 {
-    OverlayWindow *host = getOrCreateOverlayWindow(id, m_Active);
+    GuiWindow *host = getOrCreateGuiWindow(id, m_Active);
     host->Flags &= WindowInternalFlagPersist;
 
     if (!host->DockRoot)
@@ -3029,7 +3029,7 @@ LayoutId Overlay::DockSpace(const LayoutId id, const OverlayDockNodeFlags flags,
         DockNode *root = createDockNode();
         root->Host = host;
         host->DockRoot = root;
-        if (flags & OverlayDockNodeFlag_StartWithTabBarHidden)
+        if (flags & GuiDockNodeFlag_StartWithTabBarHidden)
             root->TabData.Flags |= TabBarFlag_HideTabBar;
     }
     host->DockRoot->Flags = flags;
@@ -3040,7 +3040,7 @@ LayoutId Overlay::DockSpace(const LayoutId id, const OverlayDockNodeFlags flags,
     beginDockHost(host, wflags | WindowInternalFlag_DockSpace | WindowInternalFlag_DockSpaceSubmissionOrderMatters |
                             WindowInternalFlag_DockSpaceSubmitted);
     ASSERT_WITH_WINDOW(host, !(host->Flags & WindowInternalFlag_MultipleAppends),
-                       "[ONYX][OVERLAY] Cannot submit the same dock host multiple times");
+                       "[ONYX][GUI] Cannot submit the same dock host multiple times");
 
     host->GetActiveLayout()->EndPanel();
 
@@ -3048,16 +3048,16 @@ LayoutId Overlay::DockSpace(const LayoutId id, const OverlayDockNodeFlags flags,
     return id;
 }
 
-LayoutId Overlay::FullScreenDockSpace(const LayoutId id, const OverlayDockNodeFlags flags,
-                                      const OverlayWindowFlags wflags)
+LayoutId Gui::FullScreenDockSpace(const LayoutId id, const GuiDockNodeFlags flags,
+                                      const GuiWindowFlags wflags)
 {
-    TKIT_ASSERT(!(Flags & OverlayFlag_FloatingMode),
-                "[ONYX][OVERLAY] Cannot have a full screen dockspace in floating mode");
+    TKIT_ASSERT(!(Flags & GuiFlag_FloatingMode),
+                "[ONYX][GUI] Cannot have a full screen dockspace in floating mode");
 
     SetNextWindowPosition({0.f, m_MainDockSpaceOffset});
     const LayoutId did = DockSpace(id, flags,
-                                   wflags | OverlayWindowFlag_NoMove | OverlayWindowFlag_NoPromotion |
-                                       OverlayWindowFlag_NoBringToFocus | OverlayWindowFlag_NoBorders);
+                                   wflags | GuiWindowFlag_NoMove | GuiWindowFlag_NoPromotion |
+                                       GuiWindowFlag_NoBringToFocus | GuiWindowFlag_NoBorders);
 
     m_MainDockSpace = findWindow(id);
     m_MainDockSpace->Size = m_MainDockSpace->Native->Size;
@@ -3067,7 +3067,7 @@ LayoutId Overlay::FullScreenDockSpace(const LayoutId id, const OverlayDockNodeFl
     TKIT_ASSERT(m_MainDockSpace);
     ASSERT_WITH_WINDOW(
         m_MainDockSpace, m_MainDockSpace->IsRoot(),
-        "[ONYX][OVERLAY] The full screen dockspace can only be called outside a Begin/End window region");
+        "[ONYX][GUI] The full screen dockspace can only be called outside a Begin/End window region");
 
     return did;
 }
@@ -3076,7 +3076,7 @@ bool DockNode::IsEmpty() const
 {
     if (IsLeaf())
     {
-        for (OverlayWindow *win : Windows)
+        for (GuiWindow *win : Windows)
             if (win->Flags & (WindowInternalFlag_Active | WindowInternalFlag_ActiveLastFrame))
                 return false;
 
@@ -3094,30 +3094,30 @@ bool DockNode::CanUndock() const
         return false;
     if (IsLeaf())
     {
-        for (OverlayWindow *win : Windows)
-            if (win->Flags & OverlayWindowFlag_NoUndocking)
+        for (GuiWindow *win : Windows)
+            if (win->Flags & GuiWindowFlag_NoUndocking)
                 return false;
         return true;
     }
     return Children[0]->CanUndock() && Children[1]->CanUndock();
 }
 
-DockNode *Overlay::createDockNode()
+DockNode *Gui::createDockNode()
 {
     TKit::TierAllocator *tier = TKit::GetTier();
     DockNode *node = tier->Create<DockNode>();
     return m_DockNodes.Append(node);
 }
 
-void Overlay::destroyDockNode(const DockNode *node)
+void Gui::destroyDockNode(const DockNode *node)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
     tier->Destroy(node);
 }
 
-void Overlay::removeDockNode(const DockNode *node)
+void Gui::removeDockNode(const DockNode *node)
 {
-    for (OverlayWindow *win : m_OverlayWindows)
+    for (GuiWindow *win : m_GuiWindows)
         if (win->Grab.DockNode == node)
         {
             win->Grab.DockNode = nullptr;
@@ -3131,34 +3131,34 @@ void Overlay::removeDockNode(const DockNode *node)
             m_DockNodes.RemoveUnordered(m_DockNodes.begin() + i);
             return;
         }
-    TKIT_FATAL("[ONYX][OVERLAY] Dock node to remove was not found!");
+    TKIT_FATAL("[ONYX][GUI] Dock node to remove was not found!");
 }
 
-OverlayWindow *Overlay::getOrCreateDockHost(const LayoutId id, OverlayWindow *parent)
+GuiWindow *Gui::getOrCreateDockHost(const LayoutId id, GuiWindow *parent)
 {
-    OverlayWindow *win = findWindow(id);
+    GuiWindow *win = findWindow(id);
     if (win)
         return win;
     return createDockHost(id, parent);
 }
 
-OverlayWindow *Overlay::createDockHost(const LayoutId id, OverlayWindow *parent)
+GuiWindow *Gui::createDockHost(const LayoutId id, GuiWindow *parent)
 {
-    OverlayWindow *host = createOverlayWindow(id, parent);
+    GuiWindow *host = createGuiWindow(id, parent);
     DockNode *root = createDockNode();
     root->Host = host;
     host->DockRoot = root;
     return host;
 }
 
-OverlayWindow *Overlay::createDockHost(const OverlayWindow *win, DockNode *rootNode, const bool fromWindow)
+GuiWindow *Gui::createDockHost(const GuiWindow *win, DockNode *rootNode, const bool fromWindow)
 {
     ASSERT_WITH_WINDOW(win, rootNode->IsRoot(),
-                       "[ONYX][OVERLAY] When creating a dock host, the passed node must be the root");
+                       "[ONYX][GUI] When creating a dock host, the passed node must be the root");
     ASSERT_WITH_WINDOW(win, !win->IsDocked(),
-                       "[ONYX][OVERLAY] When creating a dock host, the base window must not be docked");
+                       "[ONYX][GUI] When creating a dock host, the base window must not be docked");
 
-    OverlayWindow *host = createOverlayWindow();
+    GuiWindow *host = createGuiWindow();
     host->Size = fromWindow ? win->Size : Math::Max(rootNode->ReadOnlySize, win->MinSize);
 
     if (!fromWindow || win->IsRoot())
@@ -3169,7 +3169,7 @@ OverlayWindow *Overlay::createDockHost(const OverlayWindow *win, DockNode *rootN
     else
     {
         host->Parent = win->Parent;
-        host->Flags |= (win->Flags & OverlayWindowFlag_ChildGrow) | WindowInternalFlag_DockSpaceSubmissionOrderMatters;
+        host->Flags |= (win->Flags & GuiWindowFlag_ChildGrow) | WindowInternalFlag_DockSpaceSubmissionOrderMatters;
     }
 
     NativeWindow *nw = win->GetNative();
@@ -3197,7 +3197,7 @@ OverlayWindow *Overlay::createDockHost(const OverlayWindow *win, DockNode *rootN
 }
 
 // this is the only function allowed to write ReadOnlyPosition and ReadOnlySize
-template <typename F> auto Overlay::iterateDockTreeWithLayoutUpdate(const OverlayWindow *win, F func)
+template <typename F> auto Gui::iterateDockTreeWithLayoutUpdate(const GuiWindow *win, F func)
 {
     TKIT_EACH_LIKE_DECLARE(F, DockNode *);
 
@@ -3214,7 +3214,7 @@ template <typename F> auto Overlay::iterateDockTreeWithLayoutUpdate(const Overla
     root->ReadOnlySize = wsize;
 
     nodes.Append(root);
-    ASSERT_WITH_WINDOW(win, root->IsRoot(), "[ONYX][OVERLAY] A dock root must have no parent");
+    ASSERT_WITH_WINDOW(win, root->IsRoot(), "[ONYX][GUI] A dock root must have no parent");
     while (!nodes.IsEmpty())
     {
         DockNode *node = nodes.GetBack();
@@ -3225,7 +3225,7 @@ template <typename F> auto Overlay::iterateDockTreeWithLayoutUpdate(const Overla
 
         if (!node->IsLeaf())
         {
-            ASSERT_WITH_WINDOW(win, node->Windows.IsEmpty(), "[ONYX][OVERLAY] A parent node may not have any windows");
+            ASSERT_WITH_WINDOW(win, node->Windows.IsEmpty(), "[ONYX][GUI] A parent node may not have any windows");
             DockNode *c0 = node->Children[0];
             DockNode *c1 = node->Children[1];
 
@@ -3267,42 +3267,42 @@ template <typename F> auto Overlay::iterateDockTreeWithLayoutUpdate(const Overla
     TKIT_EACH_LIKE_END(true);
 }
 
-bool Overlay::canDockingHappen(const OverlayWindow *target) const
+bool Gui::canDockingHappen(const GuiWindow *target) const
 {
-    const OverlayWindow *source = m_DockSource;
-    const bool dockingEnabled = Flags & OverlayFlag_Docking;
+    const GuiWindow *source = m_DockSource;
+    const bool dockingEnabled = Flags & GuiFlag_Docking;
     const bool dockAttempt = dockingEnabled && source && (source->Flags & WindowInternalFlag_HeaderGrabbed);
 
-    const bool dockAllowed = dockAttempt && !((source->Flags | target->Flags) & OverlayWindowFlag_NoDocking);
+    const bool dockAllowed = dockAttempt && !((source->Flags | target->Flags) & GuiWindowFlag_NoDocking);
 
     const bool submissionOk = dockAllowed && (!(target->Flags & WindowInternalFlag_DockSpaceSubmissionOrderMatters) ||
                                               target->SubmissionOrder < source->SubmissionOrder);
     return submissionOk;
 }
 
-void Overlay::beginDockHost(OverlayWindow *host, const OverlayWindowFlags flags, const bool redirectedByHostedWindow)
+void Gui::beginDockHost(GuiWindow *host, const GuiWindowFlags flags, const bool redirectedByHostedWindow)
 {
     TKit::TierArray<LayoutId> backup{std::move(m_IdStack)};
     PushId(host->Id);
 
     TKIT_ENSURE_RETURNS(beginWindow(host, nullptr,
-                                    flags | OverlayWindowFlag_NoHeaderBar | OverlayWindowFlag_NoCollapse |
-                                        OverlayWindowFlag_NoCloseButton,
+                                    flags | GuiWindowFlag_NoHeaderBar | GuiWindowFlag_NoCollapse |
+                                        GuiWindowFlag_NoCloseButton,
                                     {}, redirectedByHostedWindow),
-                        true, "[ONYX][OVERLAY] If a window is docked, its parent window must not be collapsed");
+                        true, "[ONYX][GUI] If a window is docked, its parent window must not be collapsed");
     buildDockHostHierarchy(host);
 
-    if (!(host->Flags & (OverlayWindowFlags(WindowInternalFlag_MultipleAppends) | OverlayWindowFlag_NoBorders)))
+    if (!(host->Flags & (GuiWindowFlags(WindowInternalFlag_MultipleAppends) | GuiWindowFlag_NoBorders)))
         drawWindowBorders(host);
 
     PopId();
     m_IdStack = std::move(backup);
 }
 
-void Overlay::buildDockHostHierarchy(OverlayWindow *dockHost)
+void Gui::buildDockHostHierarchy(GuiWindow *dockHost)
 {
-    ASSERT_WITH_WINDOW(dockHost, !dockHost->IsDocked(), "[ONYX][OVERLAY] A dock host cannot be directly docked");
-    ASSERT_WITH_WINDOW(dockHost, dockHost->IsDockHost(), "[ONYX][OVERLAY] Passed window must be a dock host");
+    ASSERT_WITH_WINDOW(dockHost, !dockHost->IsDocked(), "[ONYX][GUI] A dock host cannot be directly docked");
+    ASSERT_WITH_WINDOW(dockHost, dockHost->IsDockHost(), "[ONYX][GUI] Passed window must be a dock host");
 
     Layout *ly = dockHost->GetActiveLayout();
     // invisible header bar
@@ -3316,10 +3316,10 @@ void Overlay::buildDockHostHierarchy(OverlayWindow *dockHost)
     // structure of the dockspace that will host all of them
     NativeWindow *nw = dockHost->GetNative();
     const bool hostAllowsBckg =
-        dockHost->Flags & (OverlayWindowFlag_NoBackground | OverlayWindowFlags(WindowInternalFlag_DockSpace));
+        dockHost->Flags & (GuiWindowFlag_NoBackground | GuiWindowFlags(WindowInternalFlag_DockSpace));
 
-    const f32 cpadding = m_Style[OverlayStyle_ContentAreaPadding];
-    const f32 cgap = m_Style[OverlayStyle_ChildGap];
+    const f32 cpadding = m_Style[GuiStyle_ContentAreaPadding];
+    const f32 cgap = m_Style[GuiStyle_ChildGap];
 
     // this is done because borders must be drawn on top of everything, but cannot be floats drawn on top because they
     // would draw on top of other windows
@@ -3328,7 +3328,7 @@ void Overlay::buildDockHostHierarchy(OverlayWindow *dockHost)
         DockNode *Node;
         LySz2 BorderSize;
         LyOf2 BorderOffset;
-        OverlayColor BorderColor;
+        GuiColor BorderColor;
     };
 
     TKit::StackArray<BorderData> borderData{};
@@ -3354,10 +3354,10 @@ void Overlay::buildDockHostHierarchy(OverlayWindow *dockHost)
             if (childHasBckg)
             {
                 const u32 idx = tdata.GetTabById(tdata.OpenId);
-                childHasBckg = !(tdata.Tabs[idx].Window->Flags & OverlayWindowFlag_NoBackground);
+                childHasBckg = !(tdata.Tabs[idx].Window->Flags & GuiWindowFlag_NoBackground);
             }
 
-            const Color bckg = m_Style[childHasBckg ? OverlayColor_WindowBackgroundExpanded : OverlayColor_None];
+            const Color bckg = m_Style[childHasBckg ? GuiColor_WindowBackgroundExpanded : GuiColor_None];
             LySz2 sizing;
             if (!p)
                 sizing = srel(1.f);
@@ -3375,12 +3375,12 @@ void Overlay::buildDockHostHierarchy(OverlayWindow *dockHost)
                                                              .ChildGap = cgap});
             if (!empty)
             {
-                OverlayTabBarFlags tflags =
-                    OverlayTabBarFlag_Reorderable | OverlayTabBarFlag_NoBottomLine | TabBarFlag_ForDocking;
-                if (node->Flags & OverlayDockNodeFlag_HideTabBar)
-                    tflags |= OverlayTabBarFlag_HideTabBar;
-                if (node->Flags & OverlayDockNodeFlag_NoHorizontalScroll)
-                    tflags |= OverlayTabBarFlag_NoHorizontalScroll;
+                GuiTabBarFlags tflags =
+                    GuiTabBarFlag_Reorderable | GuiTabBarFlag_NoBottomLine | TabBarFlag_ForDocking;
+                if (node->Flags & GuiDockNodeFlag_HideTabBar)
+                    tflags |= GuiTabBarFlag_HideTabBar;
+                if (node->Flags & GuiDockNodeFlag_NoHorizontalScroll)
+                    tflags |= GuiTabBarFlag_NoHorizontalScroll;
                 beginTabBar(&node->TabData, IdFromStack(nodeId), tflags);
             }
             ly->EndPanel();
@@ -3390,12 +3390,12 @@ void Overlay::buildDockHostHierarchy(OverlayWindow *dockHost)
             LayoutDirection dir;
             LySz2 borderSize;
             LyOf2 borderOffset;
-            const f32 bwidth = m_Style[OverlayStyle_WindowBorderWidth];
+            const f32 bwidth = m_Style[GuiStyle_WindowBorderWidth];
 
             f32 boffset;
             if (p)
                 boffset = 1.5f * bwidth;
-            else if (dockHost->Flags & OverlayWindowFlag_NoBorders)
+            else if (dockHost->Flags & GuiWindowFlag_NoBorders)
                 boffset = 0.f;
             else
                 boffset = 2.f * bwidth;
@@ -3422,7 +3422,7 @@ void Overlay::buildDockHostHierarchy(OverlayWindow *dockHost)
 
             if (ratio != 1.f && ratio != 0.f)
                 borderData.Append(node, borderSize, borderOffset,
-                                  resizing ? dockHost->Grab.InteractionColor : OverlayColor_WindowBorderIdle);
+                                  resizing ? dockHost->Grab.InteractionColor : GuiColor_WindowBorderIdle);
 
             // upcoming children will open the panel and draw here
 
@@ -3454,13 +3454,13 @@ void Overlay::buildDockHostHierarchy(OverlayWindow *dockHost)
         if (nw->Window->IsKeyPressed(Graph::Key_LeftControl) && node->CanUndock())
         {
             const LayoutElementQueryInfo *elm = ly->QueryElement(node->BorderId);
-            const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(
+            const GuiInteractionQueryFlags iflags = queryAndSetInteraction(
                 elm,
                 InteractionFlag_ActiveAllowsInteraction | InteractionFlag_PressedAllowsInteraction |
                     InteractionFlag_HoveredAllowsInteraction | InteractionFlag_DoNotSetLastItem,
-                m_Style[OverlayStyle_BorderHoverPadding], OverlayFocusFlag_AllowBlockedByWindowGrab);
+                m_Style[GuiStyle_BorderHoverPadding], GuiFocusFlag_AllowBlockedByWindowGrab);
 
-            if (iflags & OverlayInteractionQueryFlag_DragSource)
+            if (iflags & GuiInteractionQueryFlag_DragSource)
                 node->Flags |= DockNodeFlag_MustUndock | DockNodeFlag_MustGrabWhenUndocked;
         }
 
@@ -3469,11 +3469,11 @@ void Overlay::buildDockHostHierarchy(OverlayWindow *dockHost)
     }
 }
 
-void Overlay::detachNodeFromParent(DockNode *node)
+void Gui::detachNodeFromParent(DockNode *node)
 {
     DockNode *parent = node->Parent;
-    ASSERT_WITH_WINDOW(parent->Host, parent, "[ONYX][OVERLAY] Cannot detach a root node from its parent");
-    OverlayWindow *host = node->Host;
+    ASSERT_WITH_WINDOW(parent->Host, parent, "[ONYX][GUI] Cannot detach a root node from its parent");
+    GuiWindow *host = node->Host;
 
     DockNode *granpa = parent->Parent;
     DockNode *otherChild = parent->OtherChild(node);
@@ -3487,7 +3487,7 @@ void Overlay::detachNodeFromParent(DockNode *node)
         // otherChild is the new root
         iterateDockTree(otherChild, [&](const DockNode *n) {
             if (n->IsLeaf())
-                for (OverlayWindow *child : n->Windows)
+                for (GuiWindow *child : n->Windows)
                     child->DockRoot = otherChild;
         });
 
@@ -3498,10 +3498,10 @@ void Overlay::detachNodeFromParent(DockNode *node)
     node->Parent = nullptr;
 }
 
-void Overlay::undockWindow(OverlayWindow *win)
+void Gui::undockWindow(GuiWindow *win)
 {
     ASSERT_WITH_WINDOW(win, win->DockRoot && win->DockParent,
-                       "[ONYX][OVERLAY] Cannot undock a window that doesnt have a dock root/parent");
+                       "[ONYX][GUI] Cannot undock a window that doesnt have a dock root/parent");
 
     LOG_DOCK_TREE(win, "Before window undock");
 
@@ -3517,12 +3517,12 @@ void Overlay::undockWindow(OverlayWindow *win)
             node->Windows.RemoveUnordered(node->Windows.begin() + i);
             break;
         }
-    ASSERT_WITH_WINDOW(win, node->IsLeaf(), "[ONYX][OVERLAY] Window's dock parent must be a leaf node");
+    ASSERT_WITH_WINDOW(win, node->IsLeaf(), "[ONYX][GUI] Window's dock parent must be a leaf node");
 
-    OverlayWindow *winRoot = root->Host->GetRoot();
+    GuiWindow *winRoot = root->Host->GetRoot();
 
     ASSERT_WITH_WINDOW(win, !(win->Flags & WindowInternalFlag_OwnsNative),
-                       "[ONYX][OVERLAY] A window about to be undocked cannot possibly own any native window");
+                       "[ONYX][GUI] A window about to be undocked cannot possibly own any native window");
 
     const auto adjustWindowPromotion = [&] {
         const bool rootOwns = winRoot->Flags & WindowInternalFlag_OwnsNative;
@@ -3540,7 +3540,7 @@ void Overlay::undockWindow(OverlayWindow *win)
     // when undocked, child windows need no position modifications at all, and cannot be grabbed/promoted anyways
     if (win->IsRoot())
     {
-        if ((win->Flags & WindowInternalFlag_MustGrabWhenUndocked) && !(win->Flags & OverlayWindowFlag_NoMove))
+        if ((win->Flags & WindowInternalFlag_MustGrabWhenUndocked) && !(win->Flags & GuiWindowFlag_NoMove))
         {
             const f32v2 &pos = winRoot->Native->WorldMouse;
 
@@ -3565,25 +3565,25 @@ void Overlay::undockWindow(OverlayWindow *win)
         }
     }
 
-    if (node->Windows.IsEmpty() && !(node->Flags & OverlayDockNodeFlag_CanBeEmpty))
+    if (node->Windows.IsEmpty() && !(node->Flags & GuiDockNodeFlag_CanBeEmpty))
     {
         if (!node->IsRoot())
             detachNodeFromParent(node);
         if (node == root)
-            removeOverlayWindow(root->Host);
+            removeGuiWindow(root->Host);
         removeDockNode(node);
     }
 
     win->Flags &= ~(WindowInternalFlag_MustUndock | WindowInternalFlag_MustGrabWhenUndocked);
     LOG_DOCK_TREE(win, "After window undock");
 }
-void Overlay::undockNode(DockNode *node)
+void Gui::undockNode(DockNode *node)
 {
     ASSERT_WITH_WINDOW(node->Host, !node->IsRoot() || (node->Host->Flags & WindowInternalFlag_DockSpace),
-                       "[ONYX][OVERLAY] Cannot undock a root node that is not a dockspace");
+                       "[ONYX][GUI] Cannot undock a root node that is not a dockspace");
     LOG_DOCK_TREE(node->Host, "Before node undock");
 
-    OverlayWindow *oldHost = node->Host;
+    GuiWindow *oldHost = node->Host;
     const bool grab = node->Flags & DockNodeFlag_MustGrabWhenUndocked;
     node->Flags &= ~(DockNodeFlag_MustUndock | DockNodeFlag_MustGrabWhenUndocked);
 
@@ -3610,8 +3610,8 @@ void Overlay::undockNode(DockNode *node)
         detachNodeFromParent(node);
 
     const auto updateWindows = [&](DockNode *leaf) {
-        ASSERT_WITH_WINDOW(node->Host, !leaf->Windows.IsEmpty(), "[ONYX][OVERLAY] Cannot undock an empty node");
-        for (OverlayWindow *win : leaf->Windows)
+        ASSERT_WITH_WINDOW(node->Host, !leaf->Windows.IsEmpty(), "[ONYX][GUI] Cannot undock an empty node");
+        for (GuiWindow *win : leaf->Windows)
         {
             TKit::HashCombine(id.Id, win->Id.Id);
             win->DockRoot = node;
@@ -3619,18 +3619,18 @@ void Overlay::undockNode(DockNode *node)
         }
     };
 
-    OverlayWindow *host = createDockHostFromNode(oldHost, node);
+    GuiWindow *host = createDockHostFromNode(oldHost, node);
     node->Host = host;
     // we remove the can be empty flags because undocking a node means it becomes free. dock trees cannot have empty
     // nodes or you end up with holes in the tree
     if (node->IsLeaf())
     {
-        node->Flags &= ~OverlayDockNodeFlag_CanBeEmpty;
+        node->Flags &= ~GuiDockNodeFlag_CanBeEmpty;
         updateWindows(node);
     }
     else
         iterateDockTree(node, [&](DockNode *child) {
-            child->Flags &= ~OverlayDockNodeFlag_CanBeEmpty;
+            child->Flags &= ~GuiDockNodeFlag_CanBeEmpty;
             child->Host = host;
             if (child->IsLeaf())
                 updateWindows(child);
@@ -3652,17 +3652,17 @@ void Overlay::undockNode(DockNode *node)
     LOG_DOCK_TREE(node->Host, "After node undock (new tree)");
     LOG_DOCK_TREE(oldHost, "After node undock (old tree)");
 }
-void Overlay::undockMarked()
+void Gui::undockMarked()
 {
-    const bool dockingEnabled = Flags & OverlayFlag_Docking;
+    const bool dockingEnabled = Flags & GuiFlag_Docking;
     if (dockingEnabled)
     {
-        for (OverlayWindow *win : m_OverlayWindows)
+        for (GuiWindow *win : m_GuiWindows)
             if ((win->Flags & WindowInternalFlag_DockSpace) && !(win->Flags & WindowInternalFlag_DockSpaceSubmitted) &&
-                (win->Flags & OverlayWindowFlag_DockSpaceUndockWhenNotSubmitted))
+                (win->Flags & GuiWindowFlag_DockSpaceUndockWhenNotSubmitted))
                 iterateDockTree(win->DockRoot, [](DockNode *node) {
                     if (node->IsLeaf())
-                        for (OverlayWindow *child : node->Windows)
+                        for (GuiWindow *child : node->Windows)
                             child->Flags |= WindowInternalFlag_MustUndock;
                 });
         for (u32 i = m_DockNodes.GetSize() - 1; i < m_DockNodes.GetSize(); --i)
@@ -3673,16 +3673,16 @@ void Overlay::undockMarked()
     // windows that are deeply nested (multiple nested dockspaces), the final "undocked" positions may get messed up for
     // deeply nested windows. when iterating in reverse window insertion order, this seems to happen less frequently.
     // this is not a very good fix
-    const auto isTooEmpty = [](const OverlayWindow *win) {
+    const auto isTooEmpty = [](const GuiWindow *win) {
         return win->IsDocked() && win->DockRoot == win->DockParent &&
                !(win->DockParent->Host->Flags & WindowInternalFlag_DockSpace) &&
                win->DockParent->Windows.GetSize() == 1;
     };
-    iterateReverseWindows(m_OverlayWindows, [&](OverlayWindow *win) {
+    iterateReverseWindows(m_GuiWindows, [&](GuiWindow *win) {
         const bool isDocked = win->IsDocked();
 
         const bool mustUndock =
-            win->Flags & (OverlayWindowFlags(WindowInternalFlag_MustUndock) | OverlayWindowFlag_NoDocking);
+            win->Flags & (GuiWindowFlags(WindowInternalFlag_MustUndock) | GuiWindowFlag_NoDocking);
 
         if (isDocked && (!dockingEnabled || mustUndock || isTooEmpty(win)))
             undockWindow(win);
@@ -3690,7 +3690,7 @@ void Overlay::undockMarked()
     // a second sweep because last sweep may have left some windows alone that would get undocked next frame with full
     // window size
     if (dockingEnabled)
-        iterateReverseWindows(m_OverlayWindows, [&](OverlayWindow *win) {
+        iterateReverseWindows(m_GuiWindows, [&](GuiWindow *win) {
             if (isTooEmpty(win))
                 undockWindow(win);
         });
@@ -3706,34 +3706,34 @@ void Overlay::undockMarked()
 
 // what does it mean for source to be null? it means the node inserted will be empty: no "start" window will be attached
 // to it
-DockNode *Overlay::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 ratio, OverlayWindow *source,
-                              OverlayWindow *target)
+DockNode *Gui::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 ratio, GuiWindow *source,
+                              GuiWindow *target)
 {
     TKIT_ASSERT(targetNode || target,
-                "[ONYX][OVERLAY] If target is not specified when inserting, the target node must not be null");
+                "[ONYX][GUI] If target is not specified when inserting, the target node must not be null");
 
     if (!target)
         target = targetNode->Host;
     ASSERT_WITH_WINDOW(target, !targetNode || target == targetNode->Host,
-                       "[ONYX][OVERLAY] If both targetNode and target are specified, the target window must be the "
+                       "[ONYX][GUI] If both targetNode and target are specified, the target window must be the "
                        "target node's host");
 
     LOG_DOCK_TREE(target, "Before insert");
     ASSERT_WITH_WINDOW(target, bool(target->DockRoot) == bool(targetNode),
-                       "[ONYX][OVERLAY] If target window has an active dock root, leaf node must not be null. If "
+                       "[ONYX][GUI] If target window has an active dock root, leaf node must not be null. If "
                        "it does not, target node must be null");
 
     ASSERT_WITH_WINDOW(
         target, !target->DockRoot || target->DockRoot->Host == target,
-        "[ONYX][OVERLAY] If docking against a fully formed dock tree, the target window must be the host");
+        "[ONYX][GUI] If docking against a fully formed dock tree, the target window must be the host");
 
     ASSERT_WITH_WINDOW(
         source, !source || !source->DockRoot || source->IsDockHost(),
-        "[ONYX][OVERLAY] If the dock source has a dock root and is about to be docked, it must be a dock host");
+        "[ONYX][GUI] If the dock source has a dock root and is about to be docked, it must be a dock host");
 
     if (!target->DockRoot)
     {
-        ASSERT_WITH_WINDOW(target, source, "[ONYX][OVERLAY] If target has no dock root, source must not be null");
+        ASSERT_WITH_WINDOW(target, source, "[ONYX][GUI] If target has no dock root, source must not be null");
         targetNode = createDockNode();
         targetNode->Host = createDockHostFromWindow(target, targetNode);
         targetNode->Host->Id = TKit::Hash(target->Id, source->Id);
@@ -3747,14 +3747,14 @@ DockNode *Overlay::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 
     if (loc[s_Axis] != s_CenterAxis)
     {
         parent = createDockNode();
-        OverlayWindow *host = targetNode->Host;
+        GuiWindow *host = targetNode->Host;
         if (target->DockRoot == targetNode)
         {
             target->DockRoot = parent;
             host->DockRoot = parent;
             iterateDockTree(targetNode, [&](DockNode *child) {
                 if (child->IsLeaf())
-                    for (OverlayWindow *wchild : child->Windows)
+                    for (GuiWindow *wchild : child->Windows)
                         wchild->DockRoot = parent;
             });
         }
@@ -3767,12 +3767,12 @@ DockNode *Overlay::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 
         if (source && source->DockRoot)
         {
             sibling = source->DockRoot;
-            removeOverlayWindow(sibling->Host);
+            removeGuiWindow(sibling->Host);
 
             iterateDockTree(sibling, [&](DockNode *node) {
                 node->Host = host;
                 if (node->IsLeaf())
-                    for (OverlayWindow *child : node->Windows)
+                    for (GuiWindow *child : node->Windows)
                         child->DockRoot = target->DockRoot;
             });
         }
@@ -3806,27 +3806,27 @@ DockNode *Overlay::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 
         DockNode *sourceRoot = source->DockRoot;
         const bool targetIsEmpty = target->DockRoot->IsLeaf() && target->DockRoot->Windows.IsEmpty();
         ASSERT_WITH_WINDOW(source, sourceRoot->IsLeaf() || targetIsEmpty,
-                           "[ONYX][OVERLAY] If the dock source has a dock parent and is being docked at the "
+                           "[ONYX][GUI] If the dock source has a dock parent and is being docked at the "
                            "center, the dock root must be a leaf node or the target dock tree must be empty");
 
         if (targetIsEmpty && !sourceRoot->IsLeaf())
         {
             ASSERT_WITH_WINDOW(target, target->IsDockHost(),
-                               "[ONYX][OVERLAY] Target must be a dock host if it is empty");
+                               "[ONYX][GUI] Target must be a dock host if it is empty");
             ASSERT_WITH_WINDOW(target, !target->DockParent,
-                               "[ONYX][OVERLAY] Target cannot possibly have a dock parent if it is empty");
+                               "[ONYX][GUI] Target cannot possibly have a dock parent if it is empty");
 
             // removed bc its seemingly irrelevant
             // sourceRoot->Flags = target->DockRoot->Flags;
             // we need to assign the _CanBeEmpty flag to a leaf node so that it can propagate upwards when detaching
             // windows. having it in the root or a parent node is irrelevant because parents are destroyed when
             // deletions occur
-            if (sourceRoot->Flags & OverlayDockNodeFlag_CanBeEmpty)
+            if (sourceRoot->Flags & GuiDockNodeFlag_CanBeEmpty)
             {
                 DockNode *c = sourceRoot;
                 while (!c->IsLeaf())
                     c = c->Children[0];
-                c->Flags |= OverlayDockNodeFlag_CanBeEmpty;
+                c->Flags |= GuiDockNodeFlag_CanBeEmpty;
             }
             removeDockNode(target->DockRoot);
             targetNode = sourceRoot;
@@ -3836,7 +3836,7 @@ DockNode *Overlay::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 
         }
         else
         {
-            for (OverlayWindow *child : sourceRoot->Windows)
+            for (GuiWindow *child : sourceRoot->Windows)
             {
                 child->DockParent = targetNode;
                 child->DockRoot = target->DockRoot;
@@ -3844,7 +3844,7 @@ DockNode *Overlay::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 
             }
             removeDockNode(sourceRoot);
         }
-        removeOverlayWindow(source);
+        removeGuiWindow(source);
         parent = targetNode;
     }
     else
@@ -3862,7 +3862,7 @@ DockNode *Overlay::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 
     return parent;
 }
 
-void Overlay::dockInsertAndDrawPreview(OverlayWindow *target, RenderContext<D2> *ctx)
+void Gui::dockInsertAndDrawPreview(GuiWindow *target, RenderContext<D2> *ctx)
 {
     const bool ownsNative = target->Flags & WindowInternalFlag_OwnsNative;
     NativeWindow *nw = target->GetNative();
@@ -3878,7 +3878,7 @@ void Overlay::dockInsertAndDrawPreview(OverlayWindow *target, RenderContext<D2> 
     ctx->AddRenderState(BlendMode_OIT);
     if (!target->IsRoot())
     {
-        const OverlayWindow *p = target->Parent;
+        const GuiWindow *p = target->Parent;
         const Layout *ly = p->GetActiveLayout();
         const LayoutElementQueryInfo *elm = ly->QueryElement(p->ContentAreaId);
 
@@ -3994,7 +3994,7 @@ void Overlay::dockInsertAndDrawPreview(OverlayWindow *target, RenderContext<D2> 
     };
 
     constexpr TKit::FixedArray<i32v2, 4> sides = {s_Left, s_Right, s_Bottom, s_Top};
-    ctx->FillColor(m_Style[OverlayColor_DockPreview]);
+    ctx->FillColor(m_Style[GuiColor_DockPreview]);
 
     const auto insertAllBottoms = [&](DockNode *node, const f32v2 &pos, const f32v2 &size, const bool onlyCenter) {
         if (!onlyCenter)
@@ -4043,7 +4043,7 @@ void Overlay::dockInsertAndDrawPreview(OverlayWindow *target, RenderContext<D2> 
     ctx->SetRenderState(oldState);
 }
 
-void Overlay::applyDockTrees()
+void Gui::applyDockTrees()
 {
     for (const DockTreeDescription &tree : m_DockTrees)
         ApplyDockTree(tree.HostId, tree.Root);
@@ -4058,26 +4058,26 @@ void Overlay::applyDockTrees()
 /// WIDGETS
 /////////////////////////////////////////////
 
-bool Overlay::Button(const OverlayLabel label, const OverlayButtonFlags flags)
+bool Gui::Button(const GuiLabel label, const GuiButtonFlags flags)
 {
     Layout *ly = m_Active->GetActiveLayout();
     const LayoutId id = PushId(label.Id);
 
-    const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
 
-    OverlayColor col = OverlayColor_ButtonIdle;
-    if (iflags & OverlayInteractionQueryFlag_Pressed)
-        col = OverlayColor_ButtonPressed;
-    else if (iflags & OverlayInteractionQueryFlag_Hovered)
-        col = OverlayColor_ButtonHovered;
+    GuiColor col = GuiColor_ButtonIdle;
+    if (iflags & GuiInteractionQueryFlag_Pressed)
+        col = GuiColor_ButtonPressed;
+    else if (iflags & GuiInteractionQueryFlag_Hovered)
+        col = GuiColor_ButtonHovered;
 
-    const bool spanFull = flags & OverlayButtonFlag_SpanFullWidth;
+    const bool spanFull = flags & GuiButtonFlag_SpanFullWidth;
 
-    const bool small = flags & OverlayButtonFlag_Small;
-    const f32 padding = m_Style[small ? OverlayStyle_SmallButtonPadding : OverlayStyle_WidgetPadding];
+    const bool small = flags & GuiButtonFlag_Small;
+    const f32 padding = m_Style[small ? GuiStyle_SmallButtonPadding : GuiStyle_WidgetPadding];
 
     f32 mnSize = 0.f;
-    if (flags & OverlayButtonFlag_TryKeepSquare)
+    if (flags & GuiButtonFlag_TryKeepSquare)
         mnSize = getLineHeight() + 2.f * padding;
 
     const LySz2 sizing = spanFull ? LySz2{flex(mnSize), fit()} : LySz2{fit(mnSize), fit()};
@@ -4085,38 +4085,38 @@ bool Overlay::Button(const OverlayLabel label, const OverlayButtonFlags flags)
     m_LastItem.Id = ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
                                                .Alignment = Center,
                                                .Sizing = sizing,
-                                               .Shape = rect(m_Style[OverlayStyle_ButtonRadius]),
+                                               .Shape = rect(m_Style[GuiStyle_ButtonRadius]),
                                                .Padding = padding});
 
     titleText(ly, label.Title);
     ly->EndPanel();
     PopId();
-    return iflags & OverlayInteractionQueryFlag_LeftClicked;
+    return iflags & GuiInteractionQueryFlag_LeftClicked;
 }
 
-bool Overlay::RadioButton(const OverlayLabel label, const bool active)
+bool Gui::RadioButton(const GuiLabel label, const bool active)
 {
     Layout *ly = m_Active->GetActiveLayout();
     const LayoutId id = PushId(label.Id);
 
-    const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
 
-    OverlayColor col = OverlayColor_CheckBoxIdle;
-    if (iflags & OverlayInteractionQueryFlag_Pressed)
-        col = OverlayColor_CheckBoxPressed;
-    else if (iflags & OverlayInteractionQueryFlag_Hovered)
-        col = OverlayColor_CheckBoxHovered;
+    GuiColor col = GuiColor_CheckBoxIdle;
+    if (iflags & GuiInteractionQueryFlag_Pressed)
+        col = GuiColor_CheckBoxPressed;
+    else if (iflags & GuiInteractionQueryFlag_Hovered)
+        col = GuiColor_CheckBoxHovered;
 
     m_LastItem.Id = ly->BeginPanel(
-        id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[OverlayStyle_ChildGap]});
+        id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
 
     ly->BeginPanel(LyPnPar{.FillColor = m_Style[col],
                            .Alignment = Center,
-                           .Sizing = sfix(m_Style[OverlayStyle_WidgetSize]),
+                           .Sizing = sfix(m_Style[GuiStyle_WidgetSize]),
                            .Shape = circle(),
                            .Padding = 6.f});
 
-    ly->Panel(LyPnPar{.FillColor = active ? m_Style[OverlayColor_CheckBoxInner] : Color_Transparent,
+    ly->Panel(LyPnPar{.FillColor = active ? m_Style[GuiColor_CheckBoxInner] : Color_Transparent,
                       .Sizing = grow(),
                       .Shape = circle()});
     ly->EndPanel();
@@ -4125,70 +4125,70 @@ bool Overlay::RadioButton(const OverlayLabel label, const bool active)
 
     ly->EndPanel();
     PopId();
-    return iflags & OverlayInteractionQueryFlag_LeftClicked;
+    return iflags & GuiInteractionQueryFlag_LeftClicked;
 }
 
 // NOTE(Isma): Much repetition with radio button here
-bool Overlay::CheckBox(const OverlayLabel label, bool *enable)
+bool Gui::CheckBox(const GuiLabel label, bool *enable)
 {
     Layout *ly = m_Active->GetActiveLayout();
     const LayoutId id = PushId(label.Id);
 
-    const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
 
-    OverlayColor col = OverlayColor_CheckBoxIdle;
-    if (iflags & OverlayInteractionQueryFlag_Pressed)
-        col = OverlayColor_CheckBoxPressed;
-    else if (iflags & OverlayInteractionQueryFlag_Hovered)
-        col = OverlayColor_CheckBoxHovered;
+    GuiColor col = GuiColor_CheckBoxIdle;
+    if (iflags & GuiInteractionQueryFlag_Pressed)
+        col = GuiColor_CheckBoxPressed;
+    else if (iflags & GuiInteractionQueryFlag_Hovered)
+        col = GuiColor_CheckBoxHovered;
 
-    if (iflags & OverlayInteractionQueryFlag_LeftClicked)
+    if (iflags & GuiInteractionQueryFlag_LeftClicked)
         *enable = !*enable;
 
     m_LastItem.Id = ly->BeginPanel(
-        id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[OverlayStyle_ChildGap]});
+        id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
 
     ly->BeginPanel(LyPnPar{.FillColor = m_Style[col],
                            .Alignment = Center,
-                           .Sizing = sfix(m_Style[OverlayStyle_WidgetSize]),
-                           .Shape = rect(m_Style[OverlayStyle_CheckBoxRadius]),
+                           .Sizing = sfix(m_Style[GuiStyle_WidgetSize]),
+                           .Shape = rect(m_Style[GuiStyle_CheckBoxRadius]),
                            .Padding = 6.f});
 
     if (*enable)
-        ly->Panel(LyPnPar{.FillColor = m_Style[OverlayColor_CheckBoxInner],
+        ly->Panel(LyPnPar{.FillColor = m_Style[GuiColor_CheckBoxInner],
                           .Sizing = grow(),
-                          .Shape = rect(m_Style[OverlayStyle_CheckBoxRadius])});
+                          .Shape = rect(m_Style[GuiStyle_CheckBoxRadius])});
     ly->EndPanel();
 
     titleText(ly, label.Title);
 
     ly->EndPanel();
     PopId();
-    return iflags & OverlayInteractionQueryFlag_LeftClicked;
+    return iflags & GuiInteractionQueryFlag_LeftClicked;
 }
 
-bool Overlay::BeginSelectable(LayoutId id, const bool enabled, const OverlaySelectableFlags flags)
+bool Gui::BeginSelectable(LayoutId id, const bool enabled, const GuiSelectableFlags flags)
 {
     Layout *ly = m_Active->GetActiveLayout();
     id = PushId(id);
     const LayoutElementQueryInfo *elm = ly->QueryElement(id);
 
-    const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(elm);
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(elm);
 
-    const bool highlight = flags & OverlaySelectableFlag_Highlight;
-    const bool cb = flags & OverlaySelectableFlag_CheckBox;
+    const bool highlight = flags & GuiSelectableFlag_Highlight;
+    const bool cb = flags & GuiSelectableFlag_CheckBox;
 
-    OverlayColor col = highlight ? OverlayColor_SelectableHovered : OverlayColor_SelectableIdle;
+    GuiColor col = highlight ? GuiColor_SelectableHovered : GuiColor_SelectableIdle;
 
-    if (iflags & OverlayInteractionQueryFlag_Pressed)
-        col = OverlayColor_SelectablePressed;
-    else if (iflags & OverlayInteractionQueryFlag_Hovered)
-        col = OverlayColor_SelectableHovered;
+    if (iflags & GuiInteractionQueryFlag_Pressed)
+        col = GuiColor_SelectablePressed;
+    else if (iflags & GuiInteractionQueryFlag_Hovered)
+        col = GuiColor_SelectableHovered;
     else if (enabled && !cb)
-        col = OverlayColor_SelectablePressed;
+        col = GuiColor_SelectablePressed;
 
-    const bool spanLabel = flags & OverlaySelectableFlag_SpanLabelWidth;
-    const bool fwidth = isAutoResize() || (flags & OverlaySelectableFlag_FlexWidth);
+    const bool spanLabel = flags & GuiSelectableFlag_SpanLabelWidth;
+    const bool fwidth = isAutoResize() || (flags & GuiSelectableFlag_FlexWidth);
 
     const LySz xsizing = fwidth ? flex() : grow();
     const LySz2 sizing = {spanLabel ? fit() : xsizing, fit()};
@@ -4197,36 +4197,36 @@ bool Overlay::BeginSelectable(LayoutId id, const bool enabled, const OverlaySele
                                                .Direction = LayoutDirection_RightToLeft,
                                                .Alignment = CenterLeft,
                                                .Sizing = sizing,
-                                               .Shape = rect(m_Style[OverlayStyle_SelectableRadius])});
+                                               .Shape = rect(m_Style[GuiStyle_SelectableRadius])});
 
-    const f32 padding = m_Style[OverlayStyle_WidgetPadding];
+    const f32 padding = m_Style[GuiStyle_WidgetPadding];
     if (cb)
     {
         ly->BeginPanel(LyPnPar{.FillColor = m_Style[col],
                                .Alignment = Center,
-                               .Sizing = {sfix(m_Style[OverlayStyle_WidgetSize]), flex()},
-                               .Shape = rect(m_Style[OverlayStyle_SelectableCheckBoxRadius]),
+                               .Sizing = {sfix(m_Style[GuiStyle_WidgetSize]), flex()},
+                               .Shape = rect(m_Style[GuiStyle_SelectableCheckBoxRadius]),
                                .Padding = padding});
 
         if (enabled)
-            ly->Panel(LyPnPar{.FillColor = m_Style[OverlayColor_CheckBoxInner],
+            ly->Panel(LyPnPar{.FillColor = m_Style[GuiColor_CheckBoxInner],
                               .Sizing = grow(),
-                              .Shape = rect(m_Style[OverlayStyle_SelectableCheckBoxRadius])});
+                              .Shape = rect(m_Style[GuiStyle_SelectableCheckBoxRadius])});
         ly->EndPanel();
     }
 
-    const bool ltr = flags & OverlaySelectableFlag_LeftToRight;
+    const bool ltr = flags & GuiSelectableFlag_LeftToRight;
     ly->BeginPanel(LyPnPar{.Direction = ltr ? LayoutDirection_LeftToRight : LayoutDirection_TopToBottom,
                            .Alignment = CenterLeft,
                            .Sizing = sizing,
                            .Padding = padding});
 
-    if (!enabled && (flags & OverlaySelectableFlag_SelectOnDoubleClick))
-        return iflags & OverlayInteractionQueryFlag_DoubleClicked;
+    if (!enabled && (flags & GuiSelectableFlag_SelectOnDoubleClick))
+        return iflags & GuiInteractionQueryFlag_DoubleClicked;
 
-    return iflags & OverlayInteractionQueryFlag_LeftClicked;
+    return iflags & GuiInteractionQueryFlag_LeftClicked;
 }
-bool Overlay::BeginSelectable(const LayoutId id, bool *enabled, const OverlaySelectableFlags flags)
+bool Gui::BeginSelectable(const LayoutId id, bool *enabled, const GuiSelectableFlags flags)
 {
     if (BeginSelectable(id, *enabled, flags))
     {
@@ -4236,7 +4236,7 @@ bool Overlay::BeginSelectable(const LayoutId id, bool *enabled, const OverlaySel
     return false;
 }
 
-void Overlay::EndSelectable()
+void Gui::EndSelectable()
 {
     Layout *ly = m_Active->GetActiveLayout();
     PopId();
@@ -4244,7 +4244,7 @@ void Overlay::EndSelectable()
     ly->EndPanel();
 }
 
-bool Overlay::Selectable(const OverlayLabel label, const bool enabled, const OverlaySelectableFlags flags)
+bool Gui::Selectable(const GuiLabel label, const bool enabled, const GuiSelectableFlags flags)
 {
     const bool selected = BeginSelectable(label.Id, enabled, flags);
     Layout *ly = m_Active->GetActiveLayout();
@@ -4254,7 +4254,7 @@ bool Overlay::Selectable(const OverlayLabel label, const bool enabled, const Ove
     return selected;
 }
 
-bool Overlay::Selectable(const OverlayLabel label, bool *enabled, const OverlaySelectableFlags flags)
+bool Gui::Selectable(const GuiLabel label, bool *enabled, const GuiSelectableFlags flags)
 {
     if (Selectable(label, *enabled, flags))
     {
@@ -4264,21 +4264,21 @@ bool Overlay::Selectable(const OverlayLabel label, bool *enabled, const OverlayS
     return false;
 }
 
-void Overlay::ProgressBar(const OverlayLabel label, const TKit::StringView text, const f32 pct)
+void Gui::ProgressBar(const GuiLabel label, const TKit::StringView text, const f32 pct)
 {
     beginHorizontalWidget(PushId(label.Id));
 
     Layout *ly = m_Active->GetActiveLayout();
 
-    const f32 padding = m_Style[OverlayStyle_WidgetPadding];
+    const f32 padding = m_Style[GuiStyle_WidgetPadding];
     const f32 lh = getLineHeight() + 2.f * padding;
     ly->BeginPanel(LyPnPar{
-        .FillColor = m_Style[OverlayColor_ProgressBarBackground], .Alignment = Center, .Sizing = {flex(), fit(lh)}});
+        .FillColor = m_Style[GuiColor_ProgressBarBackground], .Alignment = Center, .Sizing = {flex(), fit(lh)}});
 
     const bool isIndeterminate = pct < 0.f;
     const f32 idetSize = 0.4f;
     ly->Panel(
-        LyPnPar{.FillColor = m_Style[OverlayColor_ProgressBarInner],
+        LyPnPar{.FillColor = m_Style[GuiColor_ProgressBarInner],
                 .Sizing = sprop({isIndeterminate ? idetSize : Math::Clamp(pct, 0.f, 1.f), 1.f}),
                 .SelfOffset = oprop({isIndeterminate ? (Math::Modulo(-pct, 1.f + idetSize) - idetSize) : 0.f, 0.f}),
                 .Floating = {.Enable = true,
@@ -4296,33 +4296,33 @@ void Overlay::ProgressBar(const OverlayLabel label, const TKit::StringView text,
     PopId();
 }
 
-void Overlay::BeginTabBar(const LayoutId id, const OverlayTabBarFlags flags)
+void Gui::BeginTabBar(const LayoutId id, const GuiTabBarFlags flags)
 {
     // actually we can now
-    // TKIT_ASSERT(!m_CurrentTabBar, "[ONYX][OVERLAY] A tab bar is already opened. Cannot nest two tab bars in one");
+    // TKIT_ASSERT(!m_CurrentTabBar, "[ONYX][GUI] A tab bar is already opened. Cannot nest two tab bars in one");
     const LayoutId tid = PushId(id);
     TabBarData *data = &m_TabBarData[tid];
     m_TabBarStack.Append(tid);
     beginTabBar(data, tid, flags);
 }
 
-void Overlay::EndTabBar()
+void Gui::EndTabBar()
 {
     ASSERT_WITH_WINDOW(m_Active, !m_TabBarStack.IsEmpty(),
-                       "[ONYX][OVERLAY] Cannot end a tab bar without starting one to begin with");
+                       "[ONYX][GUI] Cannot end a tab bar without starting one to begin with");
     endTabBar(&m_TabBarData[m_TabBarStack.GetBack()]);
     PopId();
     m_TabBarStack.Pop();
 }
 
-bool Overlay::BeginTab(const OverlayLabel label, bool *enabled, const OverlayTabFlags flags)
+bool Gui::BeginTab(const GuiLabel label, bool *enabled, const GuiTabFlags flags)
 {
     ASSERT_WITH_WINDOW(m_Active, !m_TabBarStack.IsEmpty(),
-                       "[ONYX][OVERLAY] Tabs can only be created inside an active tab bar");
+                       "[ONYX][GUI] Tabs can only be created inside an active tab bar");
     return beginTab(&m_TabBarData[m_TabBarStack.GetBack()], label, enabled, flags);
 }
-bool Overlay::InputText(const OverlayLabel label, char *buf, const u32 size, const TKit::StringView hint,
-                        const OverlayInputFlags flags)
+bool Gui::InputText(const GuiLabel label, char *buf, const u32 size, const TKit::StringView hint,
+                        const GuiInputFlags flags)
 {
     beginHorizontalWidget(PushId(label.Id));
     const bool updated = inputTextBox(buf, size, hint, flags);
@@ -4331,14 +4331,14 @@ bool Overlay::InputText(const OverlayLabel label, char *buf, const u32 size, con
     return updated;
 }
 
-void Overlay::ColorPreviewTooltip(const OverlayTitle title, const Color &col, const OverlayColorFlags flags)
+void Gui::ColorPreviewTooltip(const GuiTitle title, const Color &col, const GuiColorFlags flags)
 {
-    const bool alpha = !(flags & OverlayColorFlag_NoAlpha);
-    const bool tlabel = !(flags & OverlayColorFlag_NoTooltipLabel);
-    const f32 tooltipSize = m_Style[OverlayStyle_ColorTooltipSize];
+    const bool alpha = !(flags & GuiColorFlag_NoAlpha);
+    const bool tlabel = !(flags & GuiColorFlag_NoTooltipLabel);
+    const f32 tooltipSize = m_Style[GuiStyle_ColorTooltipSize];
 
     Layout *ly = m_Active->GetActiveLayout();
-    const bool info = !(flags & OverlayColorFlag_NoTooltipColorInfo);
+    const bool info = !(flags & GuiColorFlag_NoTooltipColorInfo);
     if (info)
     {
         if (tlabel)
@@ -4346,7 +4346,7 @@ void Overlay::ColorPreviewTooltip(const OverlayTitle title, const Color &col, co
             ly->BeginPanel({.Direction = LayoutDirection_TopToBottom,
                             .Alignment = CenterLeft,
                             .Sizing = fit(),
-                            .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                            .ChildGap = m_Style[GuiStyle_ChildGap]});
 
             titleText(ly, title);
             HorizontalLine();
@@ -4355,17 +4355,17 @@ void Overlay::ColorPreviewTooltip(const OverlayTitle title, const Color &col, co
         ly->BeginPanel({.Direction = LayoutDirection_LeftToRight,
                         .Alignment = CenterLeft,
                         .Sizing = fit(),
-                        .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                        .ChildGap = m_Style[GuiStyle_ChildGap]});
 
         drawColorPreview(col, tooltipSize, alpha);
 
         ly->BeginPanel({.Direction = LayoutDirection_TopToBottom,
                         .Alignment = CenterLeft,
                         .Sizing = fit(),
-                        .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                        .ChildGap = m_Style[GuiStyle_ChildGap]});
 
         const f32v4 hsv = col.ToHSV();
-        if (flags & OverlayColorFlag_Float)
+        if (flags & GuiColorFlag_Float)
         {
             if (alpha)
             {
@@ -4406,7 +4406,7 @@ void Overlay::ColorPreviewTooltip(const OverlayTitle title, const Color &col, co
         ly->BeginPanel({.Direction = LayoutDirection_LeftToRight,
                         .Alignment = CenterLeft,
                         .Sizing = fit(),
-                        .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                        .ChildGap = m_Style[GuiStyle_ChildGap]});
         drawColorPreview(col, tooltipSize, alpha);
         if (tlabel)
             titleText(ly, title);
@@ -4414,17 +4414,17 @@ void Overlay::ColorPreviewTooltip(const OverlayTitle title, const Color &col, co
     }
 }
 
-void Overlay::ColorPreview(const OverlayLabel label, const Color &col, const OverlayColorFlags flags)
+void Gui::ColorPreview(const GuiLabel label, const Color &col, const GuiColorFlags flags)
 {
-    const f32 previewSize = m_Style[OverlayStyle_ColorPreviewSize];
+    const f32 previewSize = m_Style[GuiStyle_ColorPreviewSize];
 
     PushId(label.Id);
-    const bool alpha = !(flags & OverlayColorFlag_NoAlpha);
+    const bool alpha = !(flags & GuiColorFlag_NoAlpha);
 
     m_LastItem = {};
     m_LastItem.Id = drawColorPreview(col, previewSize, alpha);
-    const bool tooltip = !(flags & OverlayColorFlag_NoTooltip);
-    if (tooltip && BeginItemTooltip(OverlayFocusFlag_ShortDelay))
+    const bool tooltip = !(flags & GuiColorFlag_NoTooltip);
+    if (tooltip && BeginItemTooltip(GuiFocusFlag_ShortDelay))
     {
         ColorPreviewTooltip(label.Title, col, flags);
         EndTooltip();
@@ -4432,18 +4432,18 @@ void Overlay::ColorPreview(const OverlayLabel label, const Color &col, const Ove
 
     PopId();
 }
-bool Overlay::ColorPicker(const OverlayLabel label, const OverlayColorHandle color, const Color *original,
-                          const f32 size, const OverlayColorFlags flags)
+bool Gui::ColorPicker(const GuiLabel label, const GuiColorHandle color, const Color *original,
+                          const f32 size, const GuiColorFlags flags)
 {
     PushId(label.Id);
     f32 *colPtr = color.Data;
 
-    const bool alpha = !(flags & OverlayColorFlag_NoAlpha);
+    const bool alpha = !(flags & GuiColorFlag_NoAlpha);
     const Color col =
         alpha ? Color{colPtr[0], colPtr[1], colPtr[2], colPtr[3]} : Color{colPtr[0], colPtr[1], colPtr[2]};
     bool changed = colorPicker(label, colPtr, col, original, flags, size);
 
-    const bool inputs = !(flags & OverlayColorFlag_NoInput);
+    const bool inputs = !(flags & GuiColorFlag_NoInput);
     if (inputs)
     {
         beginHorizontalWidget(PushId("__onyx_id_RGB"), 1.f);
@@ -4452,7 +4452,7 @@ bool Overlay::ColorPicker(const OverlayLabel label, const OverlayColorHandle col
         PopId();
 
         beginHorizontalWidget(PushId("__onyx_id_HSV"), 1.f);
-        changed |= colorDrag(colPtr, col, flags | OverlayColorFlag_HSV);
+        changed |= colorDrag(colPtr, col, flags | GuiColorFlag_HSV);
         endHorizontalWidget();
         PopId();
 
@@ -4462,10 +4462,10 @@ bool Overlay::ColorPicker(const OverlayLabel label, const OverlayColorHandle col
     return changed;
 }
 
-bool Overlay::ColorButton(const OverlayLabel label, const OverlayColorHandle color, const OverlayColorFlags flags)
+bool Gui::ColorButton(const GuiLabel label, const GuiColorHandle color, const GuiColorFlags flags)
 {
     f32 *colPtr = color.Data;
-    const bool alpha = !(flags & OverlayColorFlag_NoAlpha);
+    const bool alpha = !(flags & GuiColorFlag_NoAlpha);
     const Color col =
         alpha ? Color{colPtr[0], colPtr[1], colPtr[2], colPtr[3]} : Color{colPtr[0], colPtr[1], colPtr[2]};
 
@@ -4473,16 +4473,16 @@ bool Overlay::ColorButton(const OverlayLabel label, const OverlayColorHandle col
     bool changed = false;
 
     const LayoutId id = PushId(label.Id);
-    if (!(flags & OverlayColorFlag_NoPicker) &&
+    if (!(flags & GuiColorFlag_NoPicker) &&
         BeginPopupContextItem(label,
-                              OverlayWindowFlag_AutoResize | OverlayWindowFlag_NoHeaderBar |
-                                  OverlayWindowFlag_BringToTop | OverlayWindowFlag_MergeIdWithStack,
-                              OverlayPopupFlag_LeftClick))
+                              GuiWindowFlag_AutoResize | GuiWindowFlag_NoHeaderBar |
+                                  GuiWindowFlag_BringToTop | GuiWindowFlag_MergeIdWithStack,
+                              GuiPopupFlag_LeftClick))
     {
         if (!checkWidgetState(id, WidgetStateFlag_Opened))
             m_PickerOriginal = col;
 
-        changed = ColorPicker(label, color, &m_PickerOriginal, m_Style[OverlayStyle_ColorPickerSize], flags);
+        changed = ColorPicker(label, color, &m_PickerOriginal, m_Style[GuiStyle_ColorPickerSize], flags);
         EndPopup();
         m_WidgetStates[id] = WidgetStateFlag_Opened;
     }
@@ -4493,20 +4493,20 @@ bool Overlay::ColorButton(const OverlayLabel label, const OverlayColorHandle col
     return changed;
 }
 
-bool Overlay::ColorEditor(const OverlayLabel label, const OverlayColorHandle color, const OverlayColorFlags flags)
+bool Gui::ColorEditor(const GuiLabel label, const GuiColorHandle color, const GuiColorFlags flags)
 {
     f32 *colPtr = color.Data;
-    const bool inputs = !(flags & OverlayColorFlag_NoInput);
+    const bool inputs = !(flags & GuiColorFlag_NoInput);
 
     if (inputs)
         beginHorizontalWidget(PushId(label.Id));
     else
         beginHorizontalWidget(PushId(label.Id), fit(), fit());
 
-    const bool alpha = !(flags & OverlayColorFlag_NoAlpha);
+    const bool alpha = !(flags & GuiColorFlag_NoAlpha);
     const u32 count = 3 + alpha;
-    TKIT_ENSURE(count <= color.Size, "[ONYX][OVERLAY] Specified color has no alpha! Must pass "
-                                     "OverlayColorFlag_NoAlpha flag to avoid memory corruption");
+    TKIT_ENSURE(count <= color.Size, "[ONYX][GUI] Specified color has no alpha! Must pass "
+                                     "GuiColorFlag_NoAlpha flag to avoid memory corruption");
 
     bool changed = false;
     const Color col =
@@ -4514,19 +4514,19 @@ bool Overlay::ColorEditor(const OverlayLabel label, const OverlayColorHandle col
 
     if (inputs)
     {
-        if (flags & OverlayColorFlag_Hex)
+        if (flags & GuiColorFlag_Hex)
             colorHexInput(colPtr, col, flags);
         else
             colorDrag(colPtr, col, flags);
     }
 
-    const f32 lh = getLineHeight() + 2.f * m_Style[OverlayStyle_WidgetPadding];
+    const f32 lh = getLineHeight() + 2.f * m_Style[GuiStyle_WidgetPadding];
     const LastItemData oldItem = m_LastItem;
 
-    if (!(flags & OverlayColorFlag_NoPreview))
+    if (!(flags & GuiColorFlag_NoPreview))
     {
-        PushStyleVar(OverlayStyle_ColorPreviewSize, lh);
-        PushStyleVar(OverlayStyle_ColorTooltipSize, 2.f * lh);
+        PushStyleVar(GuiStyle_ColorPreviewSize, lh);
+        PushStyleVar(GuiStyle_ColorTooltipSize, 2.f * lh);
         ColorButton(label, color, flags);
         PopStyleVar(2);
     }
@@ -4536,13 +4536,13 @@ bool Overlay::ColorEditor(const OverlayLabel label, const OverlayColorHandle col
     endHorizontalWidget(label.Title);
     PopId();
 
-    if (!(flags & OverlayColorFlag_NoDragDrop))
+    if (!(flags & GuiColorFlag_NoDragDrop))
     {
         if (BeginDragDropSource())
         {
             SetDragDropPayload("__onyx_id_Color", colPtr, count);
-            PushStyleVar(OverlayStyle_ColorTooltipSize, m_Style[OverlayStyle_ColorDragTooltipSize]);
-            ColorPreviewTooltip(label.Title, col, OverlayColorFlag_NoTooltipColorInfo);
+            PushStyleVar(GuiStyle_ColorTooltipSize, m_Style[GuiStyle_ColorDragTooltipSize]);
+            ColorPreviewTooltip(label.Title, col, GuiColorFlag_NoTooltipColorInfo);
             PopStyleVar();
             EndDragDropSource();
         }
@@ -4561,17 +4561,17 @@ bool Overlay::ColorEditor(const OverlayLabel label, const OverlayColorHandle col
     return changed;
 }
 
-bool Overlay::colorHexInput(f32 *colPtr, const Color &col, const OverlayColorFlags flags)
+bool Gui::colorHexInput(f32 *colPtr, const Color &col, const GuiColorFlags flags)
 {
     constexpr u32 bsize = 10;
-    const bool alpha = !(flags & OverlayColorFlag_NoAlpha);
+    const bool alpha = !(flags & GuiColorFlag_NoAlpha);
 
     TKit::StaticString<bsize> strBuf = col.ToHexadecimal<TKit::StaticString<bsize>>(alpha);
     char *buf = strBuf.CString();
 
     const u32 count = 3 + alpha;
 
-    if (inputTextBox(buf, bsize, {}, OverlayInputFlag_AutoSelectAll))
+    if (inputTextBox(buf, bsize, {}, GuiInputFlag_AutoSelectAll))
     {
         TKit::StaticString<bsize> hex = buf;
         if (!hex.IsEmpty() && hex[0] == '#')
@@ -4591,12 +4591,12 @@ bool Overlay::colorHexInput(f32 *colPtr, const Color &col, const OverlayColorFla
     }
     return false;
 }
-bool Overlay::colorDrag(f32 *colPtr, const Color &col, const OverlayColorFlags flags)
+bool Gui::colorDrag(f32 *colPtr, const Color &col, const GuiColorFlags flags)
 {
     const TKit::FixedArray4<Color> colors{Color_Red, Color_Green, Color_Blue, Color_White * 0.4f};
 
-    const bool markers = !(flags & OverlayColorFlag_NoColorMarkers) && !(flags & OverlayColorFlag_HSV);
-    const bool alpha = !(flags & OverlayColorFlag_NoAlpha);
+    const bool markers = !(flags & GuiColorFlag_NoColorMarkers) && !(flags & GuiColorFlag_HSV);
+    const bool alpha = !(flags & GuiColorFlag_NoAlpha);
     const u32 count = 3 + alpha;
 
     constexpr TKit::FixedArray8<const char *> rgbFormats = {"R: {:.2f}", "G: {:.2f}", "B: {:.2f}", "A: {:.2f}",
@@ -4608,7 +4608,7 @@ bool Overlay::colorDrag(f32 *colPtr, const Color &col, const OverlayColorFlags f
     constexpr TKit::FixedArray4<f32> rgbNorm = {255.f, 255.f, 255.f, 255.f};
     constexpr TKit::FixedArray4<f32> hsvNorm = {360.f, 100.f, 100.f, 255.f};
 
-    const bool hsv = flags & OverlayColorFlag_HSV;
+    const bool hsv = flags & GuiColorFlag_HSV;
 
     f32v4 colVals = hsv ? col.ToHSV() : col.rgba;
 
@@ -4626,13 +4626,13 @@ bool Overlay::colorDrag(f32 *colPtr, const Color &col, const OverlayColorFlags f
             ly->BeginPanel(LyPnPar{.Alignment = CenterLeft, .Sizing = {flex(), fit()}});
             ly->Panel(LyPnPar{.FillColor = colors[i % 4], .Sizing = {sfix(2.f), grow()}});
         }
-        if (flags & OverlayColorFlag_Float)
-            changed |= horizontalDragBox(&colVals[i], 0.01f, 0.f, 1.f, formats->At(i), OverlaySliderFlag_ClampOnInput);
+        if (flags & GuiColorFlag_Float)
+            changed |= horizontalDragBox(&colVals[i], 0.01f, 0.f, 1.f, formats->At(i), GuiSliderFlag_ClampOnInput);
         else
         {
             u32 uval = u32(colVals[i] * norms->At(i));
             if (horizontalDragBox(&uval, 0.5f, 0u, u32(norms->At(i)), formats->At(i + 4),
-                                  OverlaySliderFlag_ClampOnInput))
+                                  GuiSliderFlag_ClampOnInput))
             {
                 changed = true;
                 colVals[i] = f32(uval) / norms->At(i);
@@ -4652,14 +4652,14 @@ bool Overlay::colorDrag(f32 *colPtr, const Color &col, const OverlayColorFlags f
     }
     return changed;
 }
-bool Overlay::colorPicker(const OverlayLabel label, f32 *colPtr, const Color &col, const Color *original,
-                          const OverlayColorFlags flags, f32 pickerSize)
+bool Gui::colorPicker(const GuiLabel label, f32 *colPtr, const Color &col, const Color *original,
+                          const GuiColorFlags flags, f32 pickerSize)
 {
     Layout *ly = m_Active->GetActiveLayout();
 
     const LayoutId outerId = IdFromStack("__onyx_id_Outer_picker");
     const auto it = m_PickerMeshes.Find(outerId);
-    const bool alpha = !(flags & OverlayColorFlag_NoAlpha);
+    const bool alpha = !(flags & GuiColorFlag_NoAlpha);
 
     PickerData *pdata;
 
@@ -4798,10 +4798,10 @@ bool Overlay::colorPicker(const OverlayLabel label, f32 *colPtr, const Color &co
 
     constexpr f32 barWidth = 32.f;
 
-    const bool drawPreview = !(flags & OverlayColorFlag_NoPreview);
-    const f32 previewSize = m_Style[OverlayStyle_ColorPickerPreviewSize];
+    const bool drawPreview = !(flags & GuiColorFlag_NoPreview);
+    const f32 previewSize = m_Style[GuiStyle_ColorPickerPreviewSize];
 
-    const f32 cgap = m_Style[OverlayStyle_ChildGap];
+    const f32 cgap = m_Style[GuiStyle_ChildGap];
     const bool inferPickerSize = pickerSize < 0.f;
     if (inferPickerSize)
     {
@@ -4816,7 +4816,7 @@ bool Overlay::colorPicker(const OverlayLabel label, f32 *colPtr, const Color &co
     const f32 posOffset = 0.5f * pickerSize;
 
     const NativeWindow *nw = m_Active->GetNative();
-    if (pickerFlags & OverlayInteractionQueryFlag_Pressed)
+    if (pickerFlags & GuiInteractionQueryFlag_Pressed)
     {
         circleSize *= 1.2f;
         pdata->CirclePos = nw->WorldMouse - pickerElm->Position - posOffset;
@@ -4834,7 +4834,7 @@ bool Overlay::colorPicker(const OverlayLabel label, f32 *colPtr, const Color &co
         pdata->CirclePos[1] = pickerSize * (hsv[2] - 0.5f);
     }
 
-    if (hueBarFlags & OverlayInteractionQueryFlag_Pressed)
+    if (hueBarFlags & GuiInteractionQueryFlag_Pressed)
     {
         pdata->HueRodPos = nw->WorldMouse[1] - hueBarElm->Position[1] - posOffset;
         pdata->HueRodPos = Math::Clamp(pdata->HueRodPos, -posOffset, posOffset);
@@ -4848,7 +4848,7 @@ bool Overlay::colorPicker(const OverlayLabel label, f32 *colPtr, const Color &co
     else
         pdata->HueRodPos = pickerSize * (0.5f - hsv[0]);
 
-    if (alphaBarFlags & OverlayInteractionQueryFlag_Pressed)
+    if (alphaBarFlags & GuiInteractionQueryFlag_Pressed)
     {
         pdata->AlphaRodPos = nw->WorldMouse[1] - alphaBarElm->Position[1] - posOffset;
         pdata->AlphaRodPos = Math::Clamp(pdata->AlphaRodPos, -posOffset, posOffset);
@@ -4943,13 +4943,13 @@ bool Overlay::colorPicker(const OverlayLabel label, f32 *colPtr, const Color &co
     ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_TopToBottom,
                            .Alignment = TopLeft,
                            .Sizing = fit(),
-                           .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                           .ChildGap = m_Style[GuiStyle_ChildGap]});
 
     titleText(ly, original ? "Current" : label.Title);
     if (drawPreview)
     {
-        PushStyleVar(OverlayStyle_ColorPreviewSize, previewSize);
-        PushStyleVar(OverlayStyle_ColorTooltipSize, m_Style[OverlayStyle_ColorPickerTooltipSize]);
+        PushStyleVar(GuiStyle_ColorPreviewSize, previewSize);
+        PushStyleVar(GuiStyle_ColorTooltipSize, m_Style[GuiStyle_ColorPickerTooltipSize]);
         ColorPreview(label, col, flags);
         if (original)
         {
@@ -4975,7 +4975,7 @@ bool Overlay::colorPicker(const OverlayLabel label, f32 *colPtr, const Color &co
     return changed;
 }
 
-LayoutId Overlay::drawColorPreview(const Color &col, const f32 size, bool alpha)
+LayoutId Gui::drawColorPreview(const Color &col, const f32 size, bool alpha)
 {
     Layout *ly = m_Active->GetActiveLayout();
     if (alpha)
@@ -5008,7 +5008,7 @@ LayoutId Overlay::drawColorPreview(const Color &col, const f32 size, bool alpha)
     return ly->Panel(IdFromStack("__onyx_id_Preview"), {.FillColor = Color{col, 1.f}, .Sizing = sfix(size)});
 }
 
-void Overlay::beginTabBar(TabBarData *data, const LayoutId id, const OverlayTabBarFlags flags)
+void Gui::beginTabBar(TabBarData *data, const LayoutId id, const GuiTabBarFlags flags)
 {
     const LySz2 scrollSizing = {isAutoResize() ? fit() : grow(), fit()};
 
@@ -5016,22 +5016,22 @@ void Overlay::beginTabBar(TabBarData *data, const LayoutId id, const OverlayTabB
     ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_TopToBottom,
                            .Alignment = CenterLeft,
                            .Sizing = {grow(), fit()},
-                           .Shape = rect(m_Style[OverlayStyle_ScrollAreaBorderRadius])});
+                           .Shape = rect(m_Style[GuiStyle_ScrollAreaBorderRadius])});
 
-    const bool permaHide = flags & OverlayTabBarFlag_HideTabBar;
+    const bool permaHide = flags & GuiTabBarFlag_HideTabBar;
     const LayoutId hideId = permaHide ? LayoutId{NullLayoutId} : IdFromStack("__onyx_id_Tab_bar_hide_button");
 
-    OverlayColor col = OverlayColor_SelectablePressed;
+    GuiColor col = GuiColor_SelectablePressed;
 
     if (!permaHide)
     {
-        const OverlayInteractionQueryFlags iflags =
+        const GuiInteractionQueryFlags iflags =
             queryAndSetInteraction(ly->QueryElement(hideId), InteractionFlag_DoNotSetLastItem);
-        if (iflags & OverlayInteractionQueryFlag_Pressed)
-            col = OverlayColor_SelectableIdle;
-        else if (iflags & OverlayInteractionQueryFlag_Hovered)
-            col = OverlayColor_SelectableHovered;
-        if (iflags & OverlayInteractionQueryFlag_LeftClicked)
+        if (iflags & GuiInteractionQueryFlag_Pressed)
+            col = GuiColor_SelectableIdle;
+        else if (iflags & GuiInteractionQueryFlag_Hovered)
+            col = GuiColor_SelectableHovered;
+        if (iflags & GuiInteractionQueryFlag_LeftClicked)
         {
             if (data->Flags & TabBarFlag_HideTabBar)
                 data->Flags &= ~TabBarFlag_HideTabBar;
@@ -5043,34 +5043,34 @@ void Overlay::beginTabBar(TabBarData *data, const LayoutId id, const OverlayTabB
     // the id that will need to be opened by tab items to keep appending
 
     data->Flags = flags | (data->Flags & TabBarFlag_HideTabBar);
-    if (!(data->Flags & (TabBarFlag_HideTabBar | OverlayTabBarFlag_HideTabBar)))
+    if (!(data->Flags & (TabBarFlag_HideTabBar | GuiTabBarFlag_HideTabBar)))
     {
         // if this is false, could actually just replace this begin scroll for a trivial panel
-        const bool hscroll = data->Tabs.GetSize() > 1 && !(flags & OverlayTabBarFlag_NoHorizontalScroll);
-        OverlayScrollFlags sflags = OverlayScrollFlag_NoVerticalScroll;
+        const bool hscroll = data->Tabs.GetSize() > 1 && !(flags & GuiTabBarFlag_NoHorizontalScroll);
+        GuiScrollFlags sflags = GuiScrollFlag_NoVerticalScroll;
         if (hscroll)
-            sflags |= OverlayScrollFlag_HorizontalScroll;
+            sflags |= GuiScrollFlag_HorizontalScroll;
         data->Id = beginScroll({.Id = id,
                                 .Direction = LayoutDirection_LeftToRight,
                                 .OuterSizing = scrollSizing,
                                 .ContentSizing = scrollSizing,
                                 .ContentPadding = 0.f,
-                                .ChildGap = m_Style[OverlayStyle_TabGap],
+                                .ChildGap = m_Style[GuiStyle_TabGap],
                                 .Flags = sflags});
 
         endScroll();
     }
 
-    ly->Panel(hideId, LyPnPar{.FillColor = m_Style[col], .Sizing = {grow(), sfix(m_Style[OverlayStyle_TabBarWidth])}});
+    ly->Panel(hideId, LyPnPar{.FillColor = m_Style[col], .Sizing = {grow(), sfix(m_Style[GuiStyle_TabBarWidth])}});
 
     ly->EndPanel();
 }
 
-void Overlay::endTabBar(TabBarData *data, DockNode *node)
+void Gui::endTabBar(TabBarData *data, DockNode *node)
 {
     Layout *ly = m_Active->GetActiveLayout();
 
-    if (!(data->Flags & (TabBarFlag_HideTabBar | OverlayTabBarFlag_HideTabBar)))
+    if (!(data->Flags & (TabBarFlag_HideTabBar | GuiTabBarFlag_HideTabBar)))
     {
         ly->OpenPanel(data->Id);
 
@@ -5079,22 +5079,22 @@ void Overlay::endTabBar(TabBarData *data, DockNode *node)
         {
             ASSERT_WITH_WINDOW(
                 node->Host, node && node->IsLeaf(),
-                "[ONYX][OVERLAY] If the _ForDocking tab flag is set, endTabBar() must take a non null dock node leaf");
+                "[ONYX][GUI] If the _ForDocking tab flag is set, endTabBar() must take a non null dock node leaf");
 
-            const OverlayFocusQueryFlags iflags =
+            const GuiFocusQueryFlags iflags =
                 iconButtonWithInteraction(IdFromStack("__onyx_id_Tab_header_button"), getArrowDownCodePoint(), grow());
 
-            if ((iflags & OverlayInteractionQueryFlag_DragSource) && node->CanUndock())
+            if ((iflags & GuiInteractionQueryFlag_DragSource) && node->CanUndock())
             {
                 if (node->Windows.GetSize() != 1)
                     node->Flags |= DockNodeFlag_MustUndock | DockNodeFlag_MustGrabWhenUndocked;
-                else if (iflags & OverlayInteractionQueryFlag_DragSource)
+                else if (iflags & GuiInteractionQueryFlag_DragSource)
                     node->Windows[0]->Flags |= WindowInternalFlag_MustUndock | WindowInternalFlag_MustGrabWhenUndocked;
             }
         }
 
-        PushStyleVar(OverlayStyle_SelectableRadius, m_Style[OverlayStyle_TabRadius]);
-        PushStyleVar(OverlayStyle_WidgetPadding, m_Style[OverlayStyle_TabPadding]);
+        PushStyleVar(GuiStyle_SelectableRadius, m_Style[GuiStyle_TabRadius]);
+        PushStyleVar(GuiStyle_WidgetPadding, m_Style[GuiStyle_TabPadding]);
 
         struct Permutation
         {
@@ -5107,11 +5107,11 @@ void Overlay::endTabBar(TabBarData *data, DockNode *node)
         auto &order = data->Order;
         auto &tabs = data->Tabs;
 
-        const bool reorderable = data->Flags & OverlayTabBarFlag_Reorderable;
+        const bool reorderable = data->Flags & GuiTabBarFlag_Reorderable;
 
         const NativeWindow *nw = m_Active->GetNative();
         const f32 mydelta = Math::Absolute(nw->WorldMouse[1] - nw->WorldMouseOnPress[1]);
-        const f32 th = m_Style[OverlayStyle_DragThreshold];
+        const f32 th = m_Style[GuiStyle_DragThreshold];
         const bool ydragging = mydelta > th;
 
         for (u32 i = 0; i < order.GetSize(); ++i)
@@ -5154,7 +5154,7 @@ void Overlay::endTabBar(TabBarData *data, DockNode *node)
                     LyPnPar{.Direction = LayoutDirection_LeftToRight, .Alignment = CenterLeft, .Sizing = fit()});
 
             if (BeginSelectable(IdFromStack(tab.Id), opened,
-                                OverlaySelectableFlag_SpanLabelWidth | OverlaySelectableFlag_LeftToRight))
+                                GuiSelectableFlag_SpanLabelWidth | GuiSelectableFlag_LeftToRight))
             {
                 if (tab.Flags & TabFlag_Unselectable)
                     tab.Flags &= ~TabFlag_Unselectable;
@@ -5170,10 +5170,10 @@ void Overlay::endTabBar(TabBarData *data, DockNode *node)
             PopId();
 
             const LayoutElementQueryInfo *elm = m_LastItem.Element;
-            const OverlayInteractionQueryFlags iflags = m_LastItem.InteractionFlags;
+            const GuiInteractionQueryFlags iflags = m_LastItem.InteractionFlags;
 
-            const bool dragSource = iflags & OverlayInteractionQueryFlag_DragSource;
-            const bool canUndock = tab.Window && !(tab.Window->Flags & OverlayWindowFlag_NoUndocking);
+            const bool dragSource = iflags & GuiInteractionQueryFlag_DragSource;
+            const bool canUndock = tab.Window && !(tab.Window->Flags & GuiWindowFlag_NoUndocking);
 
             if (dragSource && reorderable)
                 tab.Flags |= TabFlag_Unselectable;
@@ -5185,7 +5185,7 @@ void Overlay::endTabBar(TabBarData *data, DockNode *node)
             {
                 const LayoutElementQueryInfo *belm = button ? ly->QueryElement(butId) : nullptr;
 
-                const f32 cgap = 0.5f * m_Style[OverlayStyle_ChildGap];
+                const f32 cgap = 0.5f * m_Style[GuiStyle_ChildGap];
                 const f32 mpos = nw->WorldMouse[0];
 
                 const f32 pos = elm->Position[0] - cgap;
@@ -5225,7 +5225,7 @@ void Overlay::endTabBar(TabBarData *data, DockNode *node)
                     tab.Flags &= ~TabFlag_JustPermuted;
             }
 
-            if (button && iconButton(butId, getCrossCodePoint(), grow(), OverlayColor_SelectableIdle))
+            if (button && iconButton(butId, getCrossCodePoint(), grow(), GuiColor_SelectableIdle))
             {
                 tab.Flags |= TabFlag_RequestClose;
                 if (opened)
@@ -5248,12 +5248,12 @@ void Overlay::endTabBar(TabBarData *data, DockNode *node)
     for (Tab &tab : data->Tabs)
         tab.Flags &= ~TabFlag_Enabled;
 
-    if (!(data->Flags & OverlayTabBarFlag_NoBottomLine))
+    if (!(data->Flags & GuiTabBarFlag_NoBottomLine))
         HorizontalLine();
 }
 
-bool Overlay::beginTab(TabBarData *data, const OverlayLabel label, bool *enabled, const OverlayTabFlags flags,
-                       OverlayWindow *window)
+bool Gui::beginTab(TabBarData *data, const GuiLabel label, bool *enabled, const GuiTabFlags flags,
+                       GuiWindow *window)
 {
     const bool forDocking = flags & TabFlag_ForDocking;
     const LayoutId tabId = forDocking ? label.Id : IdFromStack(label.Id);
@@ -5275,9 +5275,9 @@ bool Overlay::beginTab(TabBarData *data, const OverlayLabel label, bool *enabled
     tab.TitleCodePoint = label.Title.CodePoint;
     Layout *ly = m_Active->GetActiveLayout();
 
-    const bool mustStartOpen = (flags & OverlayTabFlag_StartOpen) && data->OpenId == NullLayoutId;
+    const bool mustStartOpen = (flags & GuiTabFlag_StartOpen) && data->OpenId == NullLayoutId;
     const bool opened = data->OpenId == tabId || mustStartOpen;
-    const bool pushId = !(flags & OverlayTabFlag_NoPushId);
+    const bool pushId = !(flags & GuiTabFlag_NoPushId);
 
     if (mustStartOpen)
         data->OpenId = tabId;
@@ -5318,62 +5318,62 @@ bool Overlay::beginTab(TabBarData *data, const OverlayLabel label, bool *enabled
     if (pushId)
         PushId(tabId);
     TKIT_ASSERT(forDocking == bool(window),
-                "[ONYX][OVERLAY] If the _ForDocking tab flag is set, beginTab() must take a non null window");
+                "[ONYX][GUI] If the _ForDocking tab flag is set, beginTab() must take a non null window");
     ly->BeginPanel(tabId, LyPnPar{.Direction = LayoutDirection_TopToBottom,
                                   .Alignment = TopLeft,
                                   .Sizing = {isAutoResize() ? fit() : grow(), forDocking ? grow() : fit()},
-                                  .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                                  .ChildGap = m_Style[GuiStyle_ChildGap]});
 
     data->Current = idx;
     return true;
 }
 
-void Overlay::endTab(TabBarData *data)
+void Gui::endTab(TabBarData *data)
 {
-    if (!(data->Tabs[data->Current].Flags & OverlayTabFlag_NoPushId))
+    if (!(data->Tabs[data->Current].Flags & GuiTabFlag_NoPushId))
         PopId();
     m_Active->GetActiveLayout()->EndPanel();
 }
 
-void Overlay::beginHorizontalWidget(const LayoutId id, const LySz2 &outerSizing, const LySz2 &innerSizing)
+void Gui::beginHorizontalWidget(const LayoutId id, const LySz2 &outerSizing, const LySz2 &innerSizing)
 {
     Layout *ly = m_Active->GetActiveLayout();
     m_LastItem.Id = ly->BeginPanel(
-        id, LyPnPar{.Alignment = CenterLeft, .Sizing = outerSizing, .ChildGap = m_Style[OverlayStyle_ChildGap]});
+        id, LyPnPar{.Alignment = CenterLeft, .Sizing = outerSizing, .ChildGap = m_Style[GuiStyle_ChildGap]});
 
-    ly->BeginPanel(LyPnPar{.Alignment = CenterLeft, .Sizing = innerSizing, .ChildGap = m_Style[OverlayStyle_ChildGap]});
+    ly->BeginPanel(LyPnPar{.Alignment = CenterLeft, .Sizing = innerSizing, .ChildGap = m_Style[GuiStyle_ChildGap]});
 }
-void Overlay::beginHorizontalWidget(const LayoutId id, const f32 normSize)
+void Gui::beginHorizontalWidget(const LayoutId id, const f32 normSize)
 {
     const bool autoResize = isAutoResize();
     const bool isFloat = m_CurrentPopupDepth != m_Active->PopupDepth;
     const f32 wsize = m_Active->Size[0];
     const f32 effW = isFloat ? TKIT_F32_MAX : (normSize * wsize);
 
-    const f32 mnw = m_Style[OverlayStyle_WidgetMinimumWidth];
+    const f32 mnw = m_Style[GuiStyle_WidgetMinimumWidth];
 
     const LySz2 outerSizing = {autoResize ? fit(mnw) : grow(), fit()};
     const LySz2 innerSizing = {autoResize ? fit(mnw) : flex(0.f, Math::Max(mnw, effW)), fit()};
 
     return beginHorizontalWidget(id, outerSizing, innerSizing);
 }
-void Overlay::endHorizontalWidget(const OverlayTitle &title)
+void Gui::endHorizontalWidget(const GuiTitle &title)
 {
     Layout *ly = m_Active->GetActiveLayout();
     ly->EndPanel();
     titleText(ly, title);
     ly->EndPanel();
 }
-bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView hint, const OverlayInputFlags flags,
+bool Gui::inputTextBox(char *buf, const u32 capacity, const TKit::StringView hint, const GuiInputFlags flags,
                            const InputConvertInfoFlags cflags)
 {
-    TKIT_ASSERT(capacity != 0, "[ONYX][OVERLAY] Buffer capacity for text input cannot be zero");
+    TKIT_ASSERT(capacity != 0, "[ONYX][GUI] Buffer capacity for text input cannot be zero");
     TextInputInfo &m = m_TextInputInfo;
 
     Layout *ly = m_Active->GetActiveLayout();
     const u32 bufSize = u32(std::strlen(buf));
     TKIT_ASSERT(bufSize < capacity,
-                "[ONYX][OVERLAY] The input character length ({}) must be lower than buffer capacity ({}) as the latter "
+                "[ONYX][GUI] The input character length ({}) must be lower than buffer capacity ({}) as the latter "
                 "must to account for the null terminator",
                 bufSize, capacity);
 
@@ -5387,23 +5387,23 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
     if (mustConvert)
         interFlags |= InteractionFlag_AllowPressedOnEnter;
 
-    const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(ibox, interFlags);
-    const bool pressed = iflags & OverlayInteractionQueryFlag_Pressed;
-    const bool hovered = iflags & OverlayInteractionQueryFlag_Hovered;
-    const bool active = iflags & OverlayInteractionQueryFlag_Active;
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ibox, interFlags);
+    const bool pressed = iflags & GuiInteractionQueryFlag_Pressed;
+    const bool hovered = iflags & GuiInteractionQueryFlag_Hovered;
+    const bool active = iflags & GuiInteractionQueryFlag_Active;
 
-    OverlayColor col = OverlayColor_InputBackgroundIdle;
+    GuiColor col = GuiColor_InputBackgroundIdle;
     if (active)
-        col = OverlayColor_InputBackgroundActive;
+        col = GuiColor_InputBackgroundActive;
     else if (hovered)
-        col = OverlayColor_InputBackgroundHovered;
+        col = GuiColor_InputBackgroundHovered;
 
     ly->BeginPanel(iboxId, LyPnPar{.FillColor = m_Style[col],
                                    .Direction = LayoutDirection_TopToBottom,
                                    .Alignment = CenterLeft,
                                    .Sizing = {grow(), fit()},
-                                   .Shape = rect(m_Style[OverlayStyle_InputBoxRadius]),
-                                   .Padding = m_Style[OverlayStyle_WidgetPadding]});
+                                   .Shape = rect(m_Style[GuiStyle_InputBoxRadius]),
+                                   .Padding = m_Style[GuiStyle_WidgetPadding]});
 
     // This input text box may be a "converted" slider/drag. this means that the first frame (where layout
     // element querying is not available) must be valid in the sense that we need valid queries. boxPos is very
@@ -5413,18 +5413,18 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
     // i knew why :) const LayoutElementQueryInfo *box =
     //     mustConvert ? ly->QueryElement(IdFromStack("__onyx_id_Drag/Slider_hbox")) : ibox;
     const LayoutElementQueryInfo *box = ibox;
-    const f32 boxSize = ibox ? (ibox->Size[0] - 2.f * m_Style[OverlayStyle_WidgetPadding]) : 0.f;
+    const f32 boxSize = ibox ? (ibox->Size[0] - 2.f * m_Style[GuiStyle_WidgetPadding]) : 0.f;
 
     const FontInfo &finfo = getFontInfo();
-    const f32 fs = m_Style[OverlayStyle_FontSize];
+    const f32 fs = m_Style[GuiStyle_FontSize];
 
     LyTxPar tparams = getTextParams();
     if (pressed || hovered)
         m_Active->Flags |= WindowInternalFlag_InputHovered;
 
-    const bool multiline = flags & OverlayInputFlag_MultiLine;
+    const bool multiline = flags & GuiInputFlag_MultiLine;
     bool updated = false;
-    if ((iflags & OverlayInteractionQueryFlag_Active) || mustConvert)
+    if ((iflags & GuiInteractionQueryFlag_Active) || mustConvert)
     {
         m_StateFlags |= StateFlag_RequestCaptureKeyboard | StateFlag_WantCaptureKeyboard;
 
@@ -5435,7 +5435,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         TKit::TierString &str = m.InputWidgetBuffer;
 
         const bool overrideHighlight = cflags & InputConvertFlag_MustOverrideHighlight;
-        const bool activated = (iflags & OverlayInteractionQueryFlag_Activated) || overrideHighlight;
+        const bool activated = (iflags & GuiInteractionQueryFlag_Activated) || overrideHighlight;
         if (activated)
         {
             m = {};
@@ -5446,7 +5446,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
                 str.Replace('\n', ' ');
         }
 
-        const bool undoRedo = !(flags & OverlayInputFlag_NoUndoRedo);
+        const bool undoRedo = !(flags & GuiInputFlag_NoUndoRedo);
         const auto popUndoRedo = [&](TKit::TierArray<TextInputState> &popper, TKit::TierArray<TextInputState> &pusher,
                                      const Graph::Key key) {
             if (undoRedo && ctrl && !popper.IsEmpty() && nw->EventKeys[key])
@@ -5532,13 +5532,13 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             }
         };
 
-        const bool escapeEnds = flags & OverlayInputFlag_EscapeEndsEdit;
-        const bool enterEnds = flags & OverlayInputFlag_EnterEndsEdit;
+        const bool escapeEnds = flags & GuiInputFlag_EscapeEndsEdit;
+        const bool enterEnds = flags & GuiInputFlag_EnterEndsEdit;
         const bool pressedEnter = nw->EventKeys[Graph::Key_Enter] || nw->EventKeys[Graph::Key_KPEnter];
         if ((escapeEnds && nw->EventKeys[Graph::Key_Escape]) || (enterEnds && pressedEnter))
             m_ActiveId = NullLayoutId;
 
-        const bool escapeClears = flags & OverlayInputFlag_EscapeClearsAll;
+        const bool escapeClears = flags & GuiInputFlag_EscapeClearsAll;
         if (escapeClears && nw->EventKeys[Graph::Key_Escape])
         {
             pushUndo(UndoGrouping_None);
@@ -5567,15 +5567,15 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
                 m.Cursor.Start = m.Cursor.End;
         }
 
-        const f32v2 boxPos = box ? (box->Position + m_Style[OverlayStyle_WidgetPadding]) : f32v2{0.f};
-        const bool clicked = iflags & OverlayInteractionQueryFlag_LeftClicked;
+        const f32v2 boxPos = box ? (box->Position + m_Style[GuiStyle_WidgetPadding]) : f32v2{0.f};
+        const bool clicked = iflags & GuiInteractionQueryFlag_LeftClicked;
 
-        const bool autoSelectAll = flags & OverlayInputFlag_AutoSelectAll;
+        const bool autoSelectAll = flags & GuiInputFlag_AutoSelectAll;
 
-        const f32 cwidth = m_Style[OverlayStyle_CursorWidth];
-        const bool horScroll = ibox && !(flags & OverlayInputFlag_NoHorizontalScroll);
+        const f32 cwidth = m_Style[GuiStyle_CursorWidth];
+        const bool horScroll = ibox && !(flags & GuiInputFlag_NoHorizontalScroll);
         // const f32 textOffset =
-        //     noHorScroll ? 0.f : Math::Min(0.f, boxSize - textWidth - m_Style[OverlayStyle_CursorWidth]);
+        //     noHorScroll ? 0.f : Math::Min(0.f, boxSize - textWidth - m_Style[GuiStyle_CursorWidth]);
 
         const auto scrollLeftIfNeeded = [&] {
             if (horScroll)
@@ -5802,8 +5802,8 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             ly->BeginPanel(LyPnPar{.Sizing = {grow(), fit()}});
             if (useHint)
             {
-                tparams.FillColor.rgba[3] = m_Style[OverlayStyle_HintOpacity];
-                // tparams.FillColor *= m_Style[OverlayStyle_HintOpacity];
+                tparams.FillColor.rgba[3] = m_Style[GuiStyle_HintOpacity];
+                // tparams.FillColor *= m_Style[GuiStyle_HintOpacity];
                 ly->Text(hint, tparams);
             }
             else
@@ -5822,16 +5822,16 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
                 if (useHint)
                     cursorOffset -= fs * finfo.ComputeTextWidth(hint);
 
-                const bool blink = flags & OverlayInputFlag_CursorBlink;
+                const bool blink = flags & GuiInputFlag_CursorBlink;
                 const bool visible = !blink || m.CursorVisible;
-                if (m.CursorBlinkClock.GetElapsed().AsSeconds() >= 1.f / m_Style[OverlayStyle_CursorBlinkFrequency])
+                if (m.CursorBlinkClock.GetElapsed().AsSeconds() >= 1.f / m_Style[GuiStyle_CursorBlinkFrequency])
                 {
                     m.CursorVisible = !m.CursorVisible;
                     m.CursorBlinkClock.Restart();
                 }
 
                 ly->Panel(LyPnPar{
-                    .FillColor = visible ? Color{m_Style[OverlayColor_InputCursor], m_Style[OverlayStyle_CursorOpacity]}
+                    .FillColor = visible ? Color{m_Style[GuiColor_InputCursor], m_Style[GuiStyle_CursorOpacity]}
                                          : Color_Transparent,
                     .Sizing = {sfix(cwidth), grow()},
                     .SelfOffset = ofix({cursorOffset, 0.f})});
@@ -5851,7 +5851,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
                 if (onEndCursor)
                     hoffset -= cwidth;
 
-                ly->Panel(LyPnPar{.FillColor = Color{m_Style[OverlayColor_InputHighlight], 0.4f},
+                ly->Panel(LyPnPar{.FillColor = Color{m_Style[GuiColor_InputHighlight], 0.4f},
                                   .Sizing = {sfix(hLen), grow()},
                                   .SelfOffset = ofix({hoffset, 0.f})});
             }
@@ -5947,7 +5947,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
             xmoveCursor(m.Cursor.End, insertions);
         }
 
-        const bool enterCommits = !multiline && (flags & OverlayInputFlag_EnterCommitsBuffer);
+        const bool enterCommits = !multiline && (flags & GuiInputFlag_EnterCommitsBuffer);
         if (enterCommits)
             updated = pressedEnter;
         if (updated)
@@ -5961,7 +5961,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
 
         if (!enterCommits)
         {
-            const bool enterTrue = flags & OverlayInputFlag_EnterReturnsTrue;
+            const bool enterTrue = flags & GuiInputFlag_EnterReturnsTrue;
             if (enterTrue)
                 updated = pressedEnter;
         }
@@ -5970,9 +5970,9 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
     }
     else
     {
-        const bool elide = flags & OverlayInputFlag_ElideLeft;
+        const bool elide = flags & GuiInputFlag_ElideLeft;
         const f32 textOffset =
-            elide ? Math::Min(0.f, boxSize - fs * finfo.ComputeTextWidth(buf) - m_Style[OverlayStyle_CursorWidth])
+            elide ? Math::Min(0.f, boxSize - fs * finfo.ComputeTextWidth(buf) - m_Style[GuiStyle_CursorWidth])
                   : 0.f;
         const bool useHint = bufSize == 0 && !hint.IsEmpty();
 
@@ -5981,8 +5981,8 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
         // characters to create the lines themselves
         if (useHint)
         {
-            tparams.FillColor.rgba[3] = m_Style[OverlayStyle_HintOpacity];
-            // tparams.FillColor *= m_Style[OverlayStyle_HintOpacity];
+            tparams.FillColor.rgba[3] = m_Style[GuiStyle_HintOpacity];
+            // tparams.FillColor *= m_Style[GuiStyle_HintOpacity];
             ly->Text(hint, tparams);
         }
         else if (multiline)
@@ -6008,7 +6008,7 @@ bool Overlay::inputTextBox(char *buf, const u32 capacity, const TKit::StringView
 /// DISPLAY
 /////////////////////////////////////////////
 
-void Overlay::TextRaw(const LayoutTextMode mode, const TKit::StringView text)
+void Gui::TextRaw(const LayoutTextMode mode, const TKit::StringView text)
 {
     LyTxPar params = getTextParams();
     params.Mode = mode;
@@ -6024,7 +6024,7 @@ void Overlay::TextRaw(const LayoutTextMode mode, const TKit::StringView text)
     }
     m_NextItem.Flags = 0;
 }
-void Overlay::TextIconRaw(const CodePoint icon, const LayoutTextMode mode, const TKit::StringView text)
+void Gui::TextIconRaw(const CodePoint icon, const LayoutTextMode mode, const TKit::StringView text)
 {
     PushPanel(LayoutDirection_LeftToRight);
 
@@ -6034,32 +6034,32 @@ void Overlay::TextIconRaw(const CodePoint icon, const LayoutTextMode mode, const
     PopPanel();
 }
 
-bool Overlay::BeginDisabled(const bool enabled)
+bool Gui::BeginDisabled(const bool enabled)
 {
-    m_DisabledStack.Append(m_Style[OverlayStyle_Alpha], u32(enabled));
+    m_DisabledStack.Append(m_Style[GuiStyle_Alpha], u32(enabled));
     if (enabled)
     {
         ++m_DisabledDepth;
-        m_Style.Variables[OverlayStyle_Alpha] *= m_Style[OverlayStyle_DisabledAlpha];
+        m_Style.Variables[GuiStyle_Alpha] *= m_Style[GuiStyle_DisabledAlpha];
     }
     return enabled;
 }
-void Overlay::EndDisabled()
+void Gui::EndDisabled()
 {
     const DisableInfo &dinfo = m_DisabledStack.GetBack();
-    m_Style.Variables[OverlayStyle_Alpha] = dinfo.Alpha;
+    m_Style.Variables[GuiStyle_Alpha] = dinfo.Alpha;
     m_DisabledDepth -= dinfo.Depth;
 
     m_DisabledStack.Pop();
 }
 
-bool Overlay::BeginReadOnly(const bool enabled)
+bool Gui::BeginReadOnly(const bool enabled)
 {
     m_ReadOnlyStack.Append(u32(enabled));
     m_ReadOnlyDepth += enabled;
     return enabled;
 }
-void Overlay::EndReadOnly()
+void Gui::EndReadOnly()
 {
     m_ReadOnlyDepth -= m_ReadOnlyStack.GetBack();
     m_ReadOnlyStack.Pop();
@@ -6073,7 +6073,7 @@ void Overlay::EndReadOnly()
 /// POPUPS
 /////////////////////////////////////////////
 
-void Overlay::OpenPopup(const LayoutId id)
+void Gui::OpenPopup(const LayoutId id)
 {
     if ((m_StateFlags & StateFlag_MainMenuBarActive) || (m_Active->Flags & WindowInternalFlag_MenuBarOpened))
         m_PopupToOpenFromMenuBar = id;
@@ -6081,24 +6081,24 @@ void Overlay::OpenPopup(const LayoutId id)
         openPopup(id);
 }
 
-void Overlay::CloseCurrentPopup()
+void Gui::CloseCurrentPopup()
 {
     TKIT_ASSERT(m_CurrentPopupDepth != 0,
-                "[ONYX][OVERLAY] CloseCurrentPopup() can only be called inside an active popup");
+                "[ONYX][GUI] CloseCurrentPopup() can only be called inside an active popup");
     closePopup(m_CurrentPopupDepth - 1);
 }
-void Overlay::CloseChildPopup()
+void Gui::CloseChildPopup()
 {
     closePopup(m_CurrentPopupDepth);
 }
-void Overlay::CollapsePopups()
+void Gui::CollapsePopups()
 {
     closePopup(0);
 }
 
-bool Overlay::BeginPopup(const OverlayLabel label, const OverlayWindowFlags flags)
+bool Gui::BeginPopup(const GuiLabel label, const GuiWindowFlags flags)
 {
-    const LayoutId id = (flags & OverlayWindowFlag_MergeIdWithStack) ? IdFromStack(label.Id) : label.Id;
+    const LayoutId id = (flags & GuiWindowFlag_MergeIdWithStack) ? IdFromStack(label.Id) : label.Id;
     if (m_CurrentPopupDepth == m_PopupStack.GetSize() || m_PopupStack[m_CurrentPopupDepth] != id)
     {
         m_WidgetStates[id] = 0;
@@ -6109,55 +6109,55 @@ bool Overlay::BeginPopup(const OverlayLabel label, const OverlayWindowFlags flag
     ++m_CurrentPopupDepth;
     if (getWidgetState(id) == 0)
     {
-        OverlayWindow *win = getOrCreateOverlayWindow(id);
+        GuiWindow *win = getOrCreateGuiWindow(id);
         if (!(win->Flags & WindowInternalFlag_OwnsNative))
             // we dont handle size because BeginWindow does that for us
             win->Native = m_Active->GetNative();
 
-        if (!(flags & OverlayWindowFlag_PopupDoNotPlaceAtMouse))
+        if (!(flags & GuiWindowFlag_PopupDoNotPlaceAtMouse))
             win->SetActivePosition(win->ToScreen(
-                computeMouseAlignedPosition(win->Native, win->Size, !(flags & OverlayWindowFlag_NoPromotion))));
+                computeMouseAlignedPosition(win->Native, win->Size, !(flags & GuiWindowFlag_NoPromotion))));
     }
     m_WidgetStates[id] = WidgetStateFlag_Opened;
-    return BeginWindow(label, flags | OverlayWindowFlag_NoCollapse | WindowInternalFlag_Popup |
-                                  OverlayWindowFlag_NoDocking | OverlayWindowFlag_BringToTop);
+    return BeginWindow(label, flags | GuiWindowFlag_NoCollapse | WindowInternalFlag_Popup |
+                                  GuiWindowFlag_NoDocking | GuiWindowFlag_BringToTop);
 }
 
-void Overlay::EndPopup()
+void Gui::EndPopup()
 {
     --m_CurrentPopupDepth;
     EndWindow();
 }
-bool Overlay::BeginDropDown(const OverlayLabel label, const TKit::StringView preview, const OverlayDropDownFlags flags)
+bool Gui::BeginDropDown(const GuiLabel label, const TKit::StringView preview, const GuiDropDownFlags flags)
 {
     Layout *ly = m_Active->GetActiveLayout();
     beginHorizontalWidget(PushId(label.Id), 1.f);
 
     const LayoutId id = IdFromStack("__onyx_id__Drop_down_box");
     const LayoutElementQueryInfo *elm = ly->QueryElement(id);
-    OverlayColor boxCol = OverlayColor_DropDownIdle;
+    GuiColor boxCol = GuiColor_DropDownIdle;
 
-    const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(elm, InteractionFlag_LeftClickOpensPopup);
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(elm, InteractionFlag_LeftClickOpensPopup);
 
-    if (iflags & OverlayInteractionQueryFlag_Pressed)
-        boxCol = OverlayColor_DropDownPressed;
-    else if (iflags & OverlayInteractionQueryFlag_Hovered)
-        boxCol = OverlayColor_DropDownHovered;
+    if (iflags & GuiInteractionQueryFlag_Pressed)
+        boxCol = GuiColor_DropDownPressed;
+    else if (iflags & GuiInteractionQueryFlag_Hovered)
+        boxCol = GuiColor_DropDownHovered;
 
-    const bool hasPreview = !(flags & OverlayDropDownFlag_NoPreview);
-    const f32 padding = m_Style[OverlayStyle_WidgetPadding];
+    const bool hasPreview = !(flags & GuiDropDownFlag_NoPreview);
+    const f32 padding = m_Style[GuiStyle_WidgetPadding];
 
     const f32 maxWidth = m_CurrentPopupDepth == 0 ? (0.5f * m_Active->Size[0]) : TKIT_F32_MAX;
     ly->BeginPanel(id,
                    LyPnPar{.FillColor = m_Style[boxCol],
                            .Alignment = CenterLeft,
                            .Sizing = {flex(0.f, maxWidth), hasPreview ? fit() : sfix(getLineHeight() + 2.f * padding)},
-                           .Shape = rect(m_Style[OverlayStyle_DropDownRadius])});
+                           .Shape = rect(m_Style[GuiStyle_DropDownRadius])});
 
     if (hasPreview)
     {
         ly->BeginPanel(LyPnPar{
-            .Alignment = CenterLeft, .Sizing = {grow(), fit()}, .Padding = m_Style[OverlayStyle_WidgetPadding]});
+            .Alignment = CenterLeft, .Sizing = {grow(), fit()}, .Padding = m_Style[GuiStyle_WidgetPadding]});
 
         ly->Text(preview, getTextParams());
         ly->EndPanel();
@@ -6165,13 +6165,13 @@ bool Overlay::BeginDropDown(const OverlayLabel label, const TKit::StringView pre
 
     // ly->Panel(IdFromStack("__onyx_id_Push"), LyPnPar{.Sizing = grow()});
 
-    const bool dropDownActive = iflags & OverlayInteractionQueryFlag_PopupOpen;
-    if (!(flags & OverlayDropDownFlag_NoArrowButton))
+    const bool dropDownActive = iflags & GuiInteractionQueryFlag_PopupOpen;
+    if (!(flags & GuiDropDownFlag_NoArrowButton))
     {
-        OverlayColor buttonCol = dropDownActive ? OverlayColor_DropDownButton : OverlayColor_DropDownHovered;
+        GuiColor buttonCol = dropDownActive ? GuiColor_DropDownButton : GuiColor_DropDownHovered;
         ly->BeginPanel(LyPnPar{.FillColor = m_Style[buttonCol],
                                .Alignment = Center,
-                               .Sizing = {sfix(m_Style[OverlayStyle_IconWidth]), flex()}});
+                               .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), flex()}});
         ly->Unicode(NullLayoutId, getArrowDownCodePoint(), getUnicodeParams());
         ly->EndPanel();
     }
@@ -6187,7 +6187,7 @@ bool Overlay::BeginDropDown(const OverlayLabel label, const TKit::StringView pre
         const f32 ppos = elm->Position[1];
         const f32 psize = elm->Size[0];
 
-        const bool tight = flags & OverlayDropDownFlag_Tight;
+        const bool tight = flags & GuiDropDownFlag_Tight;
 
         const f32v4 borders = getWorldEffectiveBorders();
         const f32 bborder = borders[3];
@@ -6196,31 +6196,31 @@ bool Overlay::BeginDropDown(const OverlayLabel label, const TKit::StringView pre
         const LyAlg2 att = {Alignment_Left, surpasses ? Alignment_Top : Alignment_Bottom};
         const LyAlg2 alg = surpasses ? BottomLeft : TopLeft;
 
-        ly->BeginPanel(did, LyPnPar{.FillColor = m_Style[OverlayColor_PopupBackground],
+        ly->BeginPanel(did, LyPnPar{.FillColor = m_Style[GuiColor_PopupBackground],
                                     .Direction = LayoutDirection_TopToBottom,
                                     .Alignment = TopLeft,
                                     .Sizing = {fit(psize), fit()},
-                                    .Shape = rect(m_Style[OverlayStyle_DropDownPopupRadius]),
+                                    .Shape = rect(m_Style[GuiStyle_DropDownPopupRadius]),
                                     .Floating = {.Enable = true, .Attachment = att, .Alignment = alg},
-                                    .Padding = tight ? 0.f : m_Style[OverlayStyle_WidgetPadding]});
+                                    .Padding = tight ? 0.f : m_Style[GuiStyle_WidgetPadding]});
 
-        const f32 height = (flags & OverlayDropDownFlag_HeightSmall) ? m_Style[OverlayStyle_DropDownHeightSmall]
-                                                                     : m_Style[OverlayStyle_DropDownHeightRegular];
-        const bool largest = flags & OverlayDropDownFlag_HeightLargest;
+        const f32 height = (flags & GuiDropDownFlag_HeightSmall) ? m_Style[GuiStyle_DropDownHeightSmall]
+                                                                     : m_Style[GuiStyle_DropDownHeightRegular];
+        const bool largest = flags & GuiDropDownFlag_HeightLargest;
 
         const LayoutId sid = IdFromStack("__onyx_id_Scroll");
         const LySz2 osizing = flex();
         const LySz2 csizing = {flex(), largest ? fit() : fit(0.f, height)};
-        const f32 cgap = tight ? 0.f : m_Style[OverlayStyle_ChildGap];
+        const f32 cgap = tight ? 0.f : m_Style[GuiStyle_ChildGap];
 
         ++m_CurrentPopupDepth;
-        PushStyleVar(OverlayStyle_ScrollBarGap, 0.f);
+        PushStyleVar(GuiStyle_ScrollBarGap, 0.f);
         beginScroll({.Id = sid,
                      .OuterSizing = osizing,
                      .ContentSizing = csizing,
                      .ContentPadding = 0.f,
                      .ChildGap = cgap,
-                     .Flags = OverlayScrollFlag_NoBackground});
+                     .Flags = GuiScrollFlag_NoBackground});
 
         // we set an interaction status to the dropdown so that it can register inputs and collapse/persist popups
         queryAndSetInteraction(delm, InteractionFlag_DoNotSetPressedId | InteractionFlag_DoNotSetActiveId |
@@ -6233,7 +6233,7 @@ bool Overlay::BeginDropDown(const OverlayLabel label, const TKit::StringView pre
     return false;
 }
 
-void Overlay::closePopup(const u32 depth)
+void Gui::closePopup(const u32 depth)
 {
     m_StateFlags |= StateFlag_PopupProtectionForbidden | StateFlag_MustCollapsePopups;
     m_PopupCollapseDepth = depth;
@@ -6241,7 +6241,7 @@ void Overlay::closePopup(const u32 depth)
     m_ModalCollapseDepth = Math::Min(m_ModalCollapseDepth, depth);
     m_WidgetStates[m_Active->MenuBarId] = 0;
 }
-void Overlay::requestCollapsePopups()
+void Gui::requestCollapsePopups()
 {
     m_StateFlags |= StateFlag_MustCollapsePopups;
     m_PopupCollapseDepth = 0;
@@ -6250,13 +6250,13 @@ static f32v2 getMonitorSize()
 {
     return f32v2{Graph::Monitor_GetVideoMode(Graph::Monitor_GetPrimary()).Size};
 }
-f32v2 Overlay::computeMouseAlignedPosition(const NativeWindow *win, const f32v2 &size, const bool allowPromotions) const
+f32v2 Gui::computeMouseAlignedPosition(const NativeWindow *win, const f32v2 &size, const bool allowPromotions) const
 {
-    const f32 toffset = m_Style[OverlayStyle_TooltipOffset];
+    const f32 toffset = m_Style[GuiStyle_TooltipOffset];
     const f32v2 offset = f32v2{toffset, -2.f * toffset};
 
     f32v2 pos = win->WorldMouse + offset;
-    const bool windowPromotions = allowPromotions && (Flags & OverlayFlag_WindowPromotions);
+    const bool windowPromotions = allowPromotions && (Flags & GuiFlag_WindowPromotions);
 
     const f32v2 br = windowPromotions ? win->ToWorld(getMonitorSize()) : win->WorldBottomRightBorder;
     const f32 rt = win->WorldMouse[0] + offset[0] + size[0];
@@ -6276,17 +6276,17 @@ f32v2 Overlay::computeMouseAlignedPosition(const NativeWindow *win, const f32v2 
 /////////////////////////////////////////////
 /// TOOLTIPS
 /////////////////////////////////////////////
-void Overlay::BeginTooltip(const OverlayTooltipFlags flags)
+void Gui::BeginTooltip(const GuiTooltipFlags flags)
 {
     m_LastItemTooltipBackup = m_LastItem;
-    if (flags & OverlayTooltipFlag_Reset)
+    if (flags & GuiTooltipFlag_Reset)
         trashTooltip();
 
     const LayoutId id = "__onyx_id_Tooltip";
-    OverlayWindow *parent = m_Active;
+    GuiWindow *parent = m_Active;
 
-    m_Active = getOrCreateOverlayWindow(id);
-    m_Active->Flags |= OverlayWindowFlag_AutoResize;
+    m_Active = getOrCreateGuiWindow(id);
+    m_Active->Flags |= GuiWindowFlag_AutoResize;
 
     PushId(id);
 
@@ -6297,7 +6297,7 @@ void Overlay::BeginTooltip(const OverlayTooltipFlags flags)
         return;
 
     m_Active->Flags |= WindowInternalFlag_Active;
-    m_Active->Flags |= OverlayWindowFlag_NoDocking;
+    m_Active->Flags |= GuiWindowFlag_NoDocking;
 
     Layout *ly = m_Active->GetActiveLayout();
 
@@ -6310,12 +6310,12 @@ void Overlay::BeginTooltip(const OverlayTooltipFlags flags)
     if (!ownsNative)
         m_Active->Native = pnw;
 
-    const bool noProm = flags & OverlayTooltipFlag_NoPromotion;
+    const bool noProm = flags & GuiTooltipFlag_NoPromotion;
     if (noProm)
-        m_Active->Flags |= OverlayWindowFlag_NoPromotion;
+        m_Active->Flags |= GuiWindowFlag_NoPromotion;
 
     const f32v2 pos = computeMouseAlignedPosition(pnw, size, !noProm);
-    if (Flags & OverlayFlag_WindowPromotions)
+    if (Flags & GuiFlag_WindowPromotions)
     {
         // we dont care about the window's actual position (as the tooltip is just visually driven, there is no active
         // interaction for which we would need to store its position) EXCEPT when multi window is involved. thats why we
@@ -6336,38 +6336,38 @@ void Overlay::BeginTooltip(const OverlayTooltipFlags flags)
         }
     }
 
-    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[OverlayColor_WindowBorderIdle],
+    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[GuiColor_WindowBorderIdle],
                                .Sizing = fit(),
                                .SelfOffset = ofix(ownsNative ? m_Active->GetNative()->GetWorldTopLeft() : pos),
-                               .Shape = rect(m_Style[OverlayStyle_TooltipRadius]),
-                               .Padding = m_Style[OverlayStyle_TooltipPadding]});
+                               .Shape = rect(m_Style[GuiStyle_TooltipRadius]),
+                               .Padding = m_Style[GuiStyle_TooltipPadding]});
 
-    ly->BeginPanel(LyPnPar{.FillColor = m_Style[OverlayColor_WindowBackgroundExpanded],
+    ly->BeginPanel(LyPnPar{.FillColor = m_Style[GuiColor_WindowBackgroundExpanded],
                            .Direction = LayoutDirection_TopToBottom,
                            .Alignment = TopLeft,
                            .Sizing = fit(),
-                           .Shape = rect(m_Style[OverlayStyle_TooltipRadius]),
-                           .Padding = m_Style[OverlayStyle_ContentAreaPadding],
-                           .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                           .Shape = rect(m_Style[GuiStyle_TooltipRadius]),
+                           .Padding = m_Style[GuiStyle_ContentAreaPadding],
+                           .ChildGap = m_Style[GuiStyle_ChildGap]});
 }
 
-bool Overlay::BeginItemTooltip(const OverlayFocusFlags flags)
+bool Gui::BeginItemTooltip(const GuiFocusFlags flags)
 {
     if (!IsItemHovered(flags))
         return false;
 
-    BeginTooltip(OverlayTooltipFlag_Reset);
+    BeginTooltip(GuiTooltipFlag_Reset);
     return true;
 }
 
-void Overlay::EndTooltip()
+void Gui::EndTooltip()
 {
     PopId();
     popWindowStack();
     m_LastItem = m_LastItemTooltipBackup;
 }
 
-void Overlay::trashTooltip()
+void Gui::trashTooltip()
 {
     if (!m_Tooltip)
         return;
@@ -6385,7 +6385,7 @@ void Overlay::trashTooltip()
     m_Tooltip->Native = getMainNativeWindow();
     m_Tooltip = nullptr;
 }
-void Overlay::resetTooltip()
+void Gui::resetTooltip()
 {
     if (!m_Tooltip)
         return;
@@ -6406,16 +6406,16 @@ void Overlay::resetTooltip()
 /// LAYOUT
 /////////////////////////////////////////////
 
-void Overlay::BeginScroll(const OverlayLabel label, const f32v2 &maxSize, const OverlayScrollFlags flags)
+void Gui::BeginScroll(const GuiLabel label, const f32v2 &maxSize, const GuiScrollFlags flags)
 {
     const LayoutId id = PushId(label.Id);
     const bool autoResize = isAutoResize();
 
-    const f32 padding = m_Style[OverlayStyle_ContentAreaPadding];
+    const f32 padding = m_Style[GuiStyle_ContentAreaPadding];
 
-    const bool borders = flags & OverlayScrollFlag_Borders;
-    const bool tight = flags & OverlayScrollFlag_Tight;
-    const bool flexWidth = flags & OverlayScrollFlag_FlexWidth;
+    const bool borders = flags & GuiScrollFlag_Borders;
+    const bool tight = flags & GuiScrollFlag_Tight;
+    const bool flexWidth = flags & GuiScrollFlag_FlexWidth;
 
     LySz2 outer;
     LySz2 content;
@@ -6435,14 +6435,14 @@ void Overlay::BeginScroll(const OverlayLabel label, const f32v2 &maxSize, const 
     content[1] = fit(0.f, maxSize[1]);
 
     Layout *ly = m_Active->GetActiveLayout();
-    ly->BeginPanel(LyPnPar{.FillColor = borders ? m_Style[OverlayColor_ScrollAreaBorders] : Color_Transparent,
+    ly->BeginPanel(LyPnPar{.FillColor = borders ? m_Style[GuiColor_ScrollAreaBorders] : Color_Transparent,
                            .Direction = LayoutDirection_TopToBottom,
                            .Alignment = CenterLeft,
                            .Sizing = outer,
-                           .Shape = rect(m_Style[OverlayStyle_ScrollAreaBorderRadius]),
+                           .Shape = rect(m_Style[GuiStyle_ScrollAreaBorderRadius]),
                            .Padding = borders ? padding : 0.f});
 
-    if (flags & OverlayScrollFlag_Title)
+    if (flags & GuiScrollFlag_Title)
         titleText(ly, label.Title);
 
     m_LastItem = {};
@@ -6450,70 +6450,70 @@ void Overlay::BeginScroll(const OverlayLabel label, const f32v2 &maxSize, const 
                                  .OuterSizing = outer,
                                  .ContentSizing = content,
                                  .ContentPadding = tight ? 0.f : padding,
-                                 .ChildGap = tight ? 0.f : m_Style[OverlayStyle_ChildGap],
+                                 .ChildGap = tight ? 0.f : m_Style[GuiStyle_ChildGap],
                                  .Flags = flags});
 }
-void Overlay::HorizontalSeparator(const TKit::StringView title)
+void Gui::HorizontalSeparator(const TKit::StringView title)
 {
     Layout *ly = m_Active->GetActiveLayout();
     ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_LeftToRight,
                            .Alignment = CenterLeft,
                            .Sizing = {flex(), fit()},
-                           .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                           .ChildGap = m_Style[GuiStyle_ChildGap]});
 
-    const f32 textOffset = m_Style[OverlayStyle_SeparatorTextOffset];
-    const f32 width = m_Style[OverlayStyle_LineWidth];
+    const f32 textOffset = m_Style[GuiStyle_SeparatorTextOffset];
+    const f32 width = m_Style[GuiStyle_LineWidth];
 
     ly->Panel(
-        LyPnPar{.FillColor = m_Style[OverlayColor_Line], .Sizing = sfix({textOffset, width}), .Shape = rect(width)});
+        LyPnPar{.FillColor = m_Style[GuiColor_Line], .Sizing = sfix({textOffset, width}), .Shape = rect(width)});
 
     ly->Text(title, getTextParams());
     ly->Panel(LyPnPar{
-        .FillColor = m_Style[OverlayColor_Line], .Sizing = {grow(textOffset), sfix(width)}, .Shape = rect(width)});
+        .FillColor = m_Style[GuiColor_Line], .Sizing = {grow(textOffset), sfix(width)}, .Shape = rect(width)});
     ly->EndPanel();
 }
 
-bool Overlay::PushTree(const OverlayLabel label, const OverlayTreeFlags flags)
+bool Gui::PushTree(const GuiLabel label, const GuiTreeFlags flags)
 {
     const LayoutId id = PushId(label.Id);
     Layout *ly = m_Active->GetActiveLayout();
-    const bool framed = flags & OverlayTreeFlag_Framed;
+    const bool framed = flags & GuiTreeFlag_Framed;
 
-    OverlayColor col = framed ? OverlayColor_TreeIdle : OverlayColor_None;
+    GuiColor col = framed ? GuiColor_TreeIdle : GuiColor_None;
 
-    const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
-    if (iflags & OverlayInteractionQueryFlag_Pressed)
-        col = OverlayColor_TreePressed;
-    else if (iflags & OverlayInteractionQueryFlag_Hovered)
-        col = OverlayColor_TreeHovered;
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
+    if (iflags & GuiInteractionQueryFlag_Pressed)
+        col = GuiColor_TreePressed;
+    else if (iflags & GuiInteractionQueryFlag_Hovered)
+        col = GuiColor_TreeHovered;
 
-    const bool horScroll = m_Active->Flags & OverlayWindowFlag_HorizontalScroll;
+    const bool horScroll = m_Active->Flags & GuiWindowFlag_HorizontalScroll;
     const bool autoResize = isAutoResize();
     const LySz growOrFlex = (horScroll || autoResize) ? flex() : grow();
 
-    const bool spanLabel = flags & OverlayTreeFlag_SpanLabelWidth;
+    const bool spanLabel = flags & GuiTreeFlag_SpanLabelWidth;
     const LySz2 sizing = {spanLabel ? fit() : growOrFlex, fit()};
 
     m_LastItem.Id = ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
                                                .Alignment = CenterLeft,
                                                .Sizing = sizing,
-                                               .Shape = rect(m_Style[OverlayStyle_TreeRadius]),
-                                               .Padding = m_Style[OverlayStyle_HeaderPadding],
-                                               .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                                               .Shape = rect(m_Style[GuiStyle_TreeRadius]),
+                                               .Padding = m_Style[GuiStyle_HeaderPadding],
+                                               .ChildGap = m_Style[GuiStyle_ChildGap]});
 
-    const bool startOpen = flags & OverlayTreeFlag_StartOpen;
+    const bool startOpen = flags & GuiTreeFlag_StartOpen;
     const bool opened = checkWidgetState(id, WidgetStateFlag_Opened, startOpen ? WidgetStateFlag_Opened : 0);
 
     const LayoutId buttonId =
         ly->BeginPanel(IdFromStack("__onyx_id_Tree_collapse"),
-                       LyPnPar{.Alignment = Center, .Sizing = {sfix(m_Style[OverlayStyle_IconWidth]), fit()}});
+                       LyPnPar{.Alignment = Center, .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), fit()}});
 
-    bool toggleOpen = iflags & OverlayInteractionQueryFlag_LeftClicked;
+    bool toggleOpen = iflags & GuiInteractionQueryFlag_LeftClicked;
     if (toggleOpen)
     {
-        const bool onArrow = flags & OverlayTreeFlag_ToggleOnArrow;
-        const bool onDoubleClick = !opened && (flags & OverlayTreeFlag_OpenOnDoubleClick);
-        const bool doubleClicked = iflags & OverlayInteractionQueryFlag_DoubleClicked;
+        const bool onArrow = flags & GuiTreeFlag_ToggleOnArrow;
+        const bool onDoubleClick = !opened && (flags & GuiTreeFlag_OpenOnDoubleClick);
+        const bool doubleClicked = iflags & GuiInteractionQueryFlag_DoubleClicked;
         const NativeWindow *nw = m_Active->GetNative();
         if (onArrow)
             toggleOpen = ly->IsHovered(buttonId, nw->WorldMouse) || (onDoubleClick && doubleClicked);
@@ -6538,23 +6538,23 @@ bool Overlay::PushTree(const OverlayLabel label, const OverlayTreeFlags flags)
         return false;
     }
 
-    const bool indent = !(flags & OverlayTreeFlag_NoIndent);
+    const bool indent = !(flags & GuiTreeFlag_NoIndent);
 
     const FontInfo &finfo = getFontInfo();
-    const f32 fs = m_Style[OverlayStyle_FontSize];
+    const f32 fs = m_Style[GuiStyle_FontSize];
 
     ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_LeftToRight, .Alignment = TopLeft, .Sizing = sizing});
 
     if (indent)
     {
         const f32 iconWidth =
-            Math::Max(fs * finfo.GetGlyphData(getArrowDownCodePoint())->Advance, m_Style[OverlayStyle_IconWidth]);
-        const f32 treeIndent = iconWidth + 2.f * m_Style[OverlayStyle_HeaderPadding];
+            Math::Max(fs * finfo.GetGlyphData(getArrowDownCodePoint())->Advance, m_Style[GuiStyle_IconWidth]);
+        const f32 treeIndent = iconWidth + 2.f * m_Style[GuiStyle_HeaderPadding];
 
         ly->BeginPanel(LyPnPar{
             .Direction = LayoutDirection_TopToBottom, .Alignment = Center, .Sizing = {sfix(treeIndent), flex()}});
 
-        if (flags & OverlayTreeFlag_DrawLines)
+        if (flags & GuiTreeFlag_DrawLines)
             VerticalLine();
 
         ly->EndPanel();
@@ -6563,43 +6563,43 @@ bool Overlay::PushTree(const OverlayLabel label, const OverlayTreeFlags flags)
     ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_TopToBottom,
                            .Alignment = TopLeft,
                            .Sizing = sizing,
-                           .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                           .ChildGap = m_Style[GuiStyle_ChildGap]});
 
     return true;
 }
-LayoutId Overlay::beginScroll(const ScrollParameterSpecs &specs)
+LayoutId Gui::beginScroll(const ScrollParameterSpecs &specs)
 {
     Layout *ly = m_Active->GetActiveLayout();
     ScrollInfo &sinfo = m_Scrollables[specs.Id];
     sinfo.Flags = specs.Flags;
 
-    const bool noHeader = m_Active->Flags & OverlayWindowFlag_NoHeaderBar;
+    const bool noHeader = m_Active->Flags & GuiWindowFlag_NoHeaderBar;
     const bool collapsed = !noHeader && m_Active->HeaderIcon == getArrowRightCodePoint();
-    const bool drawBar = !(specs.Flags & OverlayScrollFlag_NoScrollBar);
+    const bool drawBar = !(specs.Flags & GuiScrollFlag_NoScrollBar);
 
-    const bool borders = specs.Flags & OverlayScrollFlag_Borders;
-    const f32 cpadding = m_Style[OverlayStyle_ContentAreaPadding];
-    const bool bckg = !(specs.Flags & OverlayScrollFlag_NoBackground);
+    const bool borders = specs.Flags & GuiScrollFlag_Borders;
+    const f32 cpadding = m_Style[GuiStyle_ContentAreaPadding];
+    const bool bckg = !(specs.Flags & GuiScrollFlag_NoBackground);
     ly->BeginPanel(specs.Id,
-                   LyPnPar{.FillColor = bckg ? m_Style[OverlayColor_WindowBackgroundExpanded] : Color_Transparent,
+                   LyPnPar{.FillColor = bckg ? m_Style[GuiColor_WindowBackgroundExpanded] : Color_Transparent,
                            .Direction = LayoutDirection_BottomToTop,
                            .Alignment = TopLeft,
                            .Sizing = specs.OuterSizing,
-                           .Shape = rect(m_Style[OverlayStyle_ScrollAreaBorderRadius]),
+                           .Shape = rect(m_Style[GuiStyle_ScrollAreaBorderRadius]),
                            .Padding = borders ? cpadding : 0.f,
-                           .ChildGap = m_Style[OverlayStyle_ScrollBarGap]});
+                           .ChildGap = m_Style[GuiStyle_ScrollBarGap]});
 
     const LayoutId contentId = IdFromStack("__onyx_id_Content_area");
     bool appendStack = false;
-    if (!collapsed && (specs.Flags & OverlayScrollFlag_HorizontalScroll))
+    if (!collapsed && (specs.Flags & GuiScrollFlag_HorizontalScroll))
         appendStack |= performScroll(contentId, sinfo.Horizontal, LayoutAxis_Horizontal, specs.ContentPadding, drawBar);
 
     ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_RightToLeft,
                            .Alignment = TopLeft,
                            .Sizing = specs.OuterSizing,
-                           .ChildGap = m_Style[OverlayStyle_ScrollBarGap]});
+                           .ChildGap = m_Style[GuiStyle_ScrollBarGap]});
 
-    if (!collapsed && !(specs.Flags & OverlayScrollFlag_NoVerticalScroll))
+    if (!collapsed && !(specs.Flags & GuiScrollFlag_NoVerticalScroll))
         appendStack |= performScroll(contentId, sinfo.Vertical, LayoutAxis_Vertical, specs.ContentPadding, drawBar);
 
     ly->BeginPanel(contentId, LyPnPar{.Direction = specs.Direction,
@@ -6610,23 +6610,23 @@ LayoutId Overlay::beginScroll(const ScrollParameterSpecs &specs)
                                       .Padding = specs.ContentPadding,
                                       .ChildGap = specs.ChildGap});
 
-    if (appendStack && isElementHovered(ly->QueryElement(specs.Id), OverlayFocusFlag_AllowBlockedByPressedItem |
-                                                                        OverlayFocusFlag_AllowBlockedByActiveItem |
-                                                                        OverlayFocusFlag_AllowBlockedByDrag |
+    if (appendStack && isElementHovered(ly->QueryElement(specs.Id), GuiFocusFlag_AllowBlockedByPressedItem |
+                                                                        GuiFocusFlag_AllowBlockedByActiveItem |
+                                                                        GuiFocusFlag_AllowBlockedByDrag |
                                                                         standardHoverAllowance()))
         m_ScrollStack.Append(specs.Id);
 
     return contentId;
 }
 
-void Overlay::endScroll()
+void Gui::endScroll()
 {
     Layout *ly = m_Active->GetActiveLayout();
     ly->EndPanel();
     ly->EndPanel();
     ly->EndPanel();
 }
-bool Overlay::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, const LayoutAxis axis,
+bool Gui::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, const LayoutAxis axis,
                             const f32 contentPadding, const bool drawBar)
 {
     Layout *ly = m_Active->GetActiveLayout();
@@ -6636,7 +6636,7 @@ bool Overlay::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, 
     {
         const f32 size = contentArea->Size[axis];
         const f32 csize = contentArea->ChildrenSize[axis] + 2.f * contentPadding;
-        OverlayColor col = OverlayColor_ScrollBarIdle;
+        GuiColor col = GuiColor_ScrollBarIdle;
 
         const char *name =
             axis == LayoutAxis_Horizontal ? "__onyx_id_Horizontal_scroll_bar" : "__onyx_id_Vertical_scroll_bar";
@@ -6645,7 +6645,7 @@ bool Overlay::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, 
         const LayoutElementQueryInfo *scrollBar = ly->QueryElement(scrollId);
         const f32 sign = axis == LayoutAxis_Horizontal ? -1.f : 1.f;
 
-        const f32 sw = m_Style[OverlayStyle_ScrollBarWidth];
+        const f32 sw = m_Style[GuiStyle_ScrollBarWidth];
         const f32 mw = 2.f * sw;
 
         const f32 barSize = Math::Max(mw, size * size / csize);
@@ -6654,11 +6654,11 @@ bool Overlay::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, 
         const f32 maxElementTravel = csize - size;
         const f32 barToElement = maxBarTravel > TKIT_F32_EPSILON ? (maxElementTravel / maxBarTravel) : 0.f;
 
-        const OverlayInteractionQueryFlags iflags = queryAndSetInteraction(
+        const GuiInteractionQueryFlags iflags = queryAndSetInteraction(
             scrollBar, InteractionFlag_PressedEvenWhenAwayFromHover | InteractionFlag_DoNotSetLastItem);
 
-        const bool pressed = iflags & OverlayInteractionQueryFlag_Pressed;
-        const bool hovered = iflags & OverlayInteractionQueryFlag_Hovered;
+        const bool pressed = iflags & GuiInteractionQueryFlag_Pressed;
+        const bool hovered = iflags & GuiInteractionQueryFlag_Hovered;
         if (pressed || !Math::ApproachesZero(sinfo.WheelOffset))
         {
             const f32 wheel = barToElement > TKIT_F32_EPSILON ? (sinfo.WheelOffset / barToElement) : 0.f;
@@ -6670,7 +6670,7 @@ bool Overlay::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, 
 
             if (pressed)
             {
-                col = OverlayColor_ScrollBarPressed;
+                col = GuiColor_ScrollBarPressed;
                 const NativeWindow *nw = m_Active->GetNative();
                 sinfo.CursorOffset += sign * nw->WorldMouseDelta[axis];
             }
@@ -6687,7 +6687,7 @@ bool Overlay::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, 
             sinfo.CursorOffset = sign * sinfo.BarOffset; // this indirectly saves the WheelOffset state
         }
         if (!pressed && hovered)
-            col = OverlayColor_ScrollBarHovered;
+            col = GuiColor_ScrollBarHovered;
 
         if (drawBar)
         {
@@ -6702,7 +6702,7 @@ bool Overlay::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, 
             ly->Panel(scrollId, LyPnPar{.FillColor = m_Style[col],
                                         .Sizing = sizing,
                                         .SelfOffset = offset,
-                                        .Shape = rect(m_Style[OverlayStyle_ScrollBarWidth])});
+                                        .Shape = rect(m_Style[GuiStyle_ScrollBarWidth])});
         }
         return true;
     }
@@ -6719,14 +6719,14 @@ bool Overlay::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, 
 /// INTERACTION/INPUT
 /////////////////////////////////////////////
 
-bool Overlay::BeginDragDropSource(const OverlayDragDropFlags flags)
+bool Gui::BeginDragDropSource(const GuiDragDropFlags flags)
 {
     const LayoutElementQueryInfo *elm = QueryLastItem();
     // we need to query and set explicitly bc for the case of sliders for example, whose interaction box is different
     // from the whole item id, the desired interaction in this case is from the whole item id
     const InteractionFlags iflags = queryAndSetInteraction(elm, InteractionFlag_DoNotSetLastItem);
 
-    if (iflags & OverlayInteractionQueryFlag_DragSource)
+    if (iflags & GuiInteractionQueryFlag_DragSource)
     {
         BeginTooltip();
 
@@ -6736,15 +6736,15 @@ bool Overlay::BeginDragDropSource(const OverlayDragDropFlags flags)
     }
     return false;
 }
-void Overlay::EndDragDropSource()
+void Gui::EndDragDropSource()
 {
     EndTooltip();
-    if (m_DragDropFlags & (OverlayDragDropFlag_SourceNoTooltip | DragDropFlag_MustClearTooltip))
+    if (m_DragDropFlags & (GuiDragDropFlag_SourceNoTooltip | DragDropFlag_MustClearTooltip))
         trashTooltip();
 
     m_DragDropFlags = 0;
 }
-bool Overlay::BeginDragDropTarget(const OverlayDragDropFlags flags)
+bool Gui::BeginDragDropTarget(const GuiDragDropFlags flags)
 {
     if (m_DragDropId == NullLayoutId)
         return false;
@@ -6753,24 +6753,24 @@ bool Overlay::BeginDragDropTarget(const OverlayDragDropFlags flags)
     const InteractionFlags iflags = queryAndSetInteraction(elm, InteractionFlag_DoNotSetLastItem);
 
     m_DragDropFlags = flags;
-    const bool target = iflags & OverlayInteractionQueryFlag_DragTarget;
+    const bool target = iflags & GuiInteractionQueryFlag_DragTarget;
     if (target)
     {
-        if (!(flags & OverlayDragDropFlag_TargetNoOutline))
+        if (!(flags & GuiDragDropFlag_TargetNoOutline))
         {
             Layout *ly = m_Active->GetActiveLayout();
             LayoutElement *mod = ly->ModifyElement(m_LastItem.Id);
-            mod->OutlineColor = m_Style[OverlayColor_DragOutline];
-            mod->OutlineWidth = m_Style[OverlayStyle_DragOutlineWidth];
+            mod->OutlineColor = m_Style[GuiColor_DragOutline];
+            mod->OutlineWidth = m_Style[GuiStyle_DragOutlineWidth];
         }
-        if (flags & OverlayDragDropFlag_TargetNoTooltip)
+        if (flags & GuiDragDropFlag_TargetNoTooltip)
         {
             trashTooltip();
             m_DragDropFlags |= DragDropFlag_MustClearTooltip;
         }
     }
 
-    if (iflags & OverlayInteractionQueryFlag_DragPayloadDropped)
+    if (iflags & GuiInteractionQueryFlag_DragPayloadDropped)
     {
         m_DragDropFlags |= DragDropFlag_PayloadDropped;
         return true;
@@ -6778,12 +6778,12 @@ bool Overlay::BeginDragDropTarget(const OverlayDragDropFlags flags)
     return target;
 }
 
-OverlayDragDropPayload Overlay::AcceptDragDropPayload(const TKit::StringView identifier)
+GuiDragDropPayload Gui::AcceptDragDropPayload(const TKit::StringView identifier)
 {
     if (!m_DragDropPayload)
         return {};
 
-    const bool canAccept = m_DragDropFlags & (OverlayDragDropFlag_TargetAcceptOnHover | DragDropFlag_PayloadDropped);
+    const bool canAccept = m_DragDropFlags & (GuiDragDropFlag_TargetAcceptOnHover | DragDropFlag_PayloadDropped);
     const bool isValid = m_DragDropPayload.Identifier == identifier;
     if (isValid)
     {
@@ -6791,28 +6791,28 @@ OverlayDragDropPayload Overlay::AcceptDragDropPayload(const TKit::StringView ide
         if (canAccept)
             return m_DragDropPayload;
     }
-    else if (!(m_DragDropFlags & OverlayDragDropFlag_TargetNoNotAllowedCursor))
+    else if (!(m_DragDropFlags & GuiDragDropFlag_TargetNoNotAllowedCursor))
         m_StateFlags |= StateFlag_DragPayloadRejected;
 
     return {};
 }
 
-bool Overlay::WantCaptureMouse() const
+bool Gui::WantCaptureMouse() const
 {
     return m_StateFlags & StateFlag_WantCaptureMouse;
 }
-bool Overlay::WantCaptureScroll() const
+bool Gui::WantCaptureScroll() const
 {
     return m_StateFlags & StateFlag_WantCaptureScroll;
 }
-bool Overlay::WantCaptureKeyboard() const
+bool Gui::WantCaptureKeyboard() const
 {
     return m_StateFlags & StateFlag_WantCaptureKeyboard;
 }
 
-OverlayFocusQueryFlags Overlay::queryFocus(const LayoutElementQueryInfo *elm, const f32v2 &padding) const
+GuiFocusQueryFlags Gui::queryFocus(const LayoutElementQueryInfo *elm, const f32v2 &padding) const
 {
-    OverlayFocusQueryFlags flags = OverlayFocusQueryFlag_Queried;
+    GuiFocusQueryFlags flags = GuiFocusQueryFlag_Queried;
     const LayoutId id = elm ? elm->Id : LayoutId{NullLayoutId};
 
     const NativeWindow *nw = m_Active->GetNative();
@@ -6829,34 +6829,34 @@ OverlayFocusQueryFlags Overlay::queryFocus(const LayoutElementQueryInfo *elm, co
     const bool disabledBlocked = m_DisabledDepth != 0 || m_ReadOnlyDepth != 0;
     const bool dragBlocked = m_DraggedId != NullLayoutId && m_DraggedId != id;
 
-    flags |= OverlayFocusQueryFlag_Hovered * hovered;
-    flags |= OverlayFocusQueryFlag_BlockedByWindow * windowBlock;
-    flags |= OverlayFocusQueryFlag_BlockedByWindowGrab * grabBlock;
-    flags |= OverlayFocusQueryFlag_BlockedByPressedItem * pressBlock;
-    flags |= OverlayFocusQueryFlag_BlockedByActiveItem * activeBlocked;
-    flags |= OverlayFocusQueryFlag_BlockedByPopup * popupBlocked;
-    flags |= OverlayFocusQueryFlag_BlockedByPopupCollapse * popupCollapseBlocked;
-    flags |= OverlayFocusQueryFlag_BlockedByDisabled * disabledBlocked;
-    flags |= OverlayFocusQueryFlag_BlockedByDrag * dragBlocked;
+    flags |= GuiFocusQueryFlag_Hovered * hovered;
+    flags |= GuiFocusQueryFlag_BlockedByWindow * windowBlock;
+    flags |= GuiFocusQueryFlag_BlockedByWindowGrab * grabBlock;
+    flags |= GuiFocusQueryFlag_BlockedByPressedItem * pressBlock;
+    flags |= GuiFocusQueryFlag_BlockedByActiveItem * activeBlocked;
+    flags |= GuiFocusQueryFlag_BlockedByPopup * popupBlocked;
+    flags |= GuiFocusQueryFlag_BlockedByPopupCollapse * popupCollapseBlocked;
+    flags |= GuiFocusQueryFlag_BlockedByDisabled * disabledBlocked;
+    flags |= GuiFocusQueryFlag_BlockedByDrag * dragBlocked;
 
     return flags;
 }
 
-bool Overlay::isElementHovered(const LayoutElementQueryInfo *elm, const OverlayFocusFlags flags, const f32v2 &padding)
+bool Gui::isElementHovered(const LayoutElementQueryInfo *elm, const GuiFocusFlags flags, const f32v2 &padding)
 {
-    const OverlayFocusQueryFlags qflags = queryFocus(elm, padding);
+    const GuiFocusQueryFlags qflags = queryFocus(elm, padding);
     const bool candidate = isElementHovered(qflags, flags);
 
-    const bool shortDelay = flags & OverlayFocusFlag_ShortDelay;
-    const bool normalDelay = flags & OverlayFocusFlag_NormalDelay;
-    const bool stationary = flags & OverlayFocusFlag_Stationary;
+    const bool shortDelay = flags & GuiFocusFlag_ShortDelay;
+    const bool normalDelay = flags & GuiFocusFlag_NormalDelay;
+    const bool stationary = flags & GuiFocusFlag_Stationary;
     TKIT_ASSERT(normalDelay + shortDelay != 2,
-                "[ONYX][OVERLAY] Cannot have short delay and normal delay at the same time in tooltip");
+                "[ONYX][GUI] Cannot have short delay and normal delay at the same time in tooltip");
 
     const Layout *ly = m_Active->GetActiveLayout();
     if (candidate)
     {
-        const f32 statThres = stationary ? m_Style[OverlayStyle_HoverStationaryThreshold] : TKIT_F32_MAX;
+        const f32 statThres = stationary ? m_Style[GuiStyle_HoverStationaryThreshold] : TKIT_F32_MAX;
         const NativeWindow *nw = m_Active->GetNative();
         if (Math::NormSquared(nw->WorldMouseDelta) > statThres)
         {
@@ -6866,9 +6866,9 @@ bool Overlay::isElementHovered(const LayoutElementQueryInfo *elm, const OverlayF
         if (!shortDelay && !normalDelay)
             return true;
 
-        const f32 delay = shortDelay ? m_Style[OverlayStyle_HoverDelayShort] : m_Style[OverlayStyle_HoverDelayNormal];
+        const f32 delay = shortDelay ? m_Style[GuiStyle_HoverDelayShort] : m_Style[GuiStyle_HoverDelayNormal];
         const bool wasCandidate = m_HoveredWidgetCandidate == m_LastItem.Id;
-        const bool noShared = flags & OverlayFocusFlag_NoSharedDelay;
+        const bool noShared = flags & GuiFocusFlag_NoSharedDelay;
 
         m_HoveredWidgetCandidate = m_LastItem.Id;
         m_HoveredLayoutCandidate = ly;
@@ -6882,7 +6882,7 @@ bool Overlay::isElementHovered(const LayoutElementQueryInfo *elm, const OverlayF
     return false;
 }
 
-InputConvertInfoFlags Overlay::mustConvertToInputBox(const InputConvertInfoFlags flags)
+InputConvertInfoFlags Gui::mustConvertToInputBox(const InputConvertInfoFlags flags)
 {
     InputConvertInfoFlags outFlags = flags;
     const bool allowDoubleClick = flags & InputConvertFlag_AllowDoubleClick;
@@ -6915,12 +6915,12 @@ InputConvertInfoFlags Overlay::mustConvertToInputBox(const InputConvertInfoFlags
     return outFlags;
 }
 
-OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElementQueryInfo *elm,
+GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInfo *elm,
                                                              const InteractionFlags flags, const f32v2 &padding,
-                                                             const OverlayFocusFlags focusFlags)
+                                                             const GuiFocusFlags focusFlags)
 {
-    OverlayInteractionQueryFlags outFlags = OverlayInteractionQueryFlag_Queried;
-    OverlayFocusQueryFlags fflags = OverlayFocusQueryFlag_Queried;
+    GuiInteractionQueryFlags outFlags = GuiInteractionQueryFlag_Queried;
+    GuiFocusQueryFlags fflags = GuiFocusQueryFlag_Queried;
 
     const auto finish = [&] {
         m_NextItem.Flags &= ~NextItemFlag_HasActivationKey;
@@ -6945,7 +6945,7 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
         return finish();
 
     TKIT_ASSERT(m_CurrentPopupDepth <= m_PopupStack.GetSize(),
-                "[ONYX][OVERLAY] Popup depth ({}) must not be greater than popup stack ({})", m_CurrentPopupDepth,
+                "[ONYX][GUI] Popup depth ({}) must not be greater than popup stack ({})", m_CurrentPopupDepth,
                 m_PopupStack.GetSize());
 
     const bool evenWhenAway = flags & InteractionFlag_PressedEvenWhenAwayFromHover;
@@ -6989,9 +6989,9 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
     // signals
     // we additionally allow grab blocks here. this is required for window popups: their own grab event would block
     // this hover check, thus disallowing the popup itself to protect itself because of its own interaction
-    const OverlayFocusFlags popHoverFlags =
-        OverlayFocusFlag_AllowBlockedByPopup | OverlayFocusFlag_AllowBlockedByPopupCollapse |
-        OverlayFocusFlag_AllowBlockedByWindow | OverlayFocusFlag_AllowBlockedByWindowGrab;
+    const GuiFocusFlags popHoverFlags =
+        GuiFocusFlag_AllowBlockedByPopup | GuiFocusFlag_AllowBlockedByPopupCollapse |
+        GuiFocusFlag_AllowBlockedByWindow | GuiFocusFlag_AllowBlockedByWindowGrab;
 
     const bool popupHovered = actKeyPressing || isElementHovered(fflags, popHoverFlags);
     if (popupHovered && protectPopup)
@@ -7000,7 +7000,7 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
         if (hoverOpens)
         {
             TKIT_ASSERT(flags & InteractionFlag_HoverRequestsPopupCollapse,
-                        "[ONYX][OVERLAY] Causing hover to open a popup without forcing a collapse on this level "
+                        "[ONYX][GUI] Causing hover to open a popup without forcing a collapse on this level "
                         "will cause the popup stack to grow indefinitely");
             // the popup takes this level, replacing what was open there (another header's menu and its submenus)
             // instead of being appended once more every frame
@@ -7011,7 +7011,7 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
                     m_PopupStack.Resize(depth);
                 openPopup(elm->Id);
             }
-            outFlags |= OverlayInteractionQueryFlag_PopupOpen;
+            outFlags |= GuiInteractionQueryFlag_PopupOpen;
         }
         if (flags & InteractionFlag_HoverRequestsPopupCollapse)
             requestCollapsePopups();
@@ -7023,7 +7023,7 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
     if (m_CurrentPopupDepth != m_PopupStack.GetSize())
     {
         if (m_PopupStack[m_CurrentPopupDepth] == elm->Id)
-            outFlags |= OverlayInteractionQueryFlag_PopupOpen;
+            outFlags |= GuiInteractionQueryFlag_PopupOpen;
 
         // hover id is essentially used to stop windows from moving/resizing when a widget is being hovered. we
         // want to allow immediate dragging when out of the popup, and close everything, except for intermediate
@@ -7054,43 +7054,43 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
     if (interactionHovered && setHovered)
     {
         m_HoveredId = elm->Id;
-        outFlags |= OverlayInteractionQueryFlag_Hovered;
+        outFlags |= GuiInteractionQueryFlag_Hovered;
     }
 
     const bool dragged = (interactionHovered && lmpressed) || (m_PressedId == elm->Id && pressingMouse);
     if (dragged)
     {
         const f32 drag = Math::NormSquared(nw->WorldMouse - nw->WorldMouseOnPress);
-        const f32 th = m_Style[OverlayStyle_DragThreshold];
+        const f32 th = m_Style[GuiStyle_DragThreshold];
         if (setDragged && drag >= th * th)
             m_DraggedId = elm->Id;
     }
     const bool dragHovered =
-        isElementHovered(fflags, OverlayFocusFlag_AllowBlockedByPressedItem |
-                                     OverlayFocusFlag_AllowBlockedByActiveItem | OverlayFocusFlag_AllowBlockedByDrag);
+        isElementHovered(fflags, GuiFocusFlag_AllowBlockedByPressedItem |
+                                     GuiFocusFlag_AllowBlockedByActiveItem | GuiFocusFlag_AllowBlockedByDrag);
     if (dragHovered && m_DraggedId != NullLayoutId && m_DraggedId != elm->Id)
     {
-        outFlags |= OverlayInteractionQueryFlag_DragTarget;
+        outFlags |= GuiInteractionQueryFlag_DragTarget;
         if (lmreleased)
-            outFlags |= OverlayInteractionQueryFlag_DragPayloadDropped;
+            outFlags |= GuiInteractionQueryFlag_DragPayloadDropped;
     }
 
     if (pressed)
     {
         if (m_ActiveId != elm->Id && m_ActiveIdLastFrame != elm->Id)
-            outFlags |= OverlayInteractionQueryFlag_Activated;
+            outFlags |= GuiInteractionQueryFlag_Activated;
 
         if (setActive && !(flags & InteractionFlag_SetActiveOnRelease))
             m_ActiveId = elm->Id;
         if (setPressed && !(flags & InteractionFlag_DoNotSetPressedId))
             m_PressedId = elm->Id;
-        outFlags |= OverlayInteractionQueryFlag_Pressed;
+        outFlags |= GuiInteractionQueryFlag_Pressed;
     }
     if (lclicked)
     {
-        outFlags |= OverlayInteractionQueryFlag_LeftClicked;
+        outFlags |= GuiInteractionQueryFlag_LeftClicked;
         if (nw->OverflowReleases == 1)
-            outFlags |= OverlayInteractionQueryFlag_DoubleClicked;
+            outFlags |= GuiInteractionQueryFlag_DoubleClicked;
 
         if (setActive)
         {
@@ -7102,17 +7102,17 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
         if (flags & InteractionFlag_LeftClickOpensPopup)
         {
             openPopup(elm->Id);
-            outFlags |= OverlayInteractionQueryFlag_PopupOpen;
+            outFlags |= GuiInteractionQueryFlag_PopupOpen;
         }
     }
     // no rclicked if lclicked, so that popup doesnt increase twice
     else if (rclicked)
     {
-        outFlags |= OverlayInteractionQueryFlag_RightClicked;
+        outFlags |= GuiInteractionQueryFlag_RightClicked;
         if (flags & InteractionFlag_RightClickOpensPopup)
         {
             openPopup(elm->Id);
-            outFlags |= OverlayInteractionQueryFlag_PopupOpen;
+            outFlags |= GuiInteractionQueryFlag_PopupOpen;
         }
     }
 
@@ -7134,7 +7134,7 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
     if (m_DraggedId == elm->Id && !lmreleased)
     {
         m_StateFlags |= StateFlag_DraggedIdMustPersist;
-        outFlags |= OverlayInteractionQueryFlag_DragSource;
+        outFlags |= GuiInteractionQueryFlag_DragSource;
     }
 
     if (m_ActiveId == elm->Id)
@@ -7148,7 +7148,7 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
         if (!unclaimOnPress && !unclaimOnRelease)
         {
             m_StateFlags |= StateFlag_ActiveIdMustPersist;
-            outFlags |= OverlayInteractionQueryFlag_Active;
+            outFlags |= GuiInteractionQueryFlag_Active;
 
             if ((flags & InteractionFlag_ActiveAllowsInteraction) && !pressed)
                 m_StateFlags |= StateFlag_ActiveAllowsInteraction;
@@ -7158,7 +7158,7 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
         }
     }
     else if (m_ActiveIdLastFrame == elm->Id)
-        outFlags |= OverlayInteractionQueryFlag_Deactivated;
+        outFlags |= GuiInteractionQueryFlag_Deactivated;
 
     return finish();
 }
@@ -7171,17 +7171,17 @@ OverlayInteractionQueryFlags Overlay::queryAndSetInteraction(const LayoutElement
 /// RENDERING
 /////////////////////////////////////////////
 
-void Overlay::Draw()
+void Gui::Draw()
 {
     ++m_FrameCount;
-    TKIT_PROFILE_NSCOPE("Onyx::Overlay::Draw");
+    TKIT_PROFILE_NSCOPE("Onyx::Gui::Draw");
     TKIT_ASSERT(m_IdStack.IsEmpty(),
-                "[ONYX][OVERLAY] Id stack size mismatch (size = {}, should be 0). For every PushId(), there must "
+                "[ONYX][GUI] Id stack size mismatch (size = {}, should be 0). For every PushId(), there must "
                 "be a PopId()",
                 m_IdStack.GetSize());
 
     const u32 modalWindow = processWindows();
-    const bool windowPromotions = Flags & OverlayFlag_WindowPromotions;
+    const bool windowPromotions = Flags & GuiFlag_WindowPromotions;
 
     for (const NativeWindow *nw : m_NativeWindows)
     {
@@ -7195,10 +7195,10 @@ void Overlay::Draw()
 
     u32 idx = 0;
 
-    OverlayWindow *dockTargetWin = nullptr;
+    GuiWindow *dockTargetWin = nullptr;
     RenderContext<D2> *dockTargetCtx = nullptr;
 
-    const auto tryAssignDockTarget = [&](OverlayWindow *win, RenderContext<D2> *ctx) {
+    const auto tryAssignDockTarget = [&](GuiWindow *win, RenderContext<D2> *ctx) {
         if (win->Flags & WindowInternalFlag_IsDockTarget)
         {
             dockTargetWin = win;
@@ -7211,7 +7211,7 @@ void Overlay::Draw()
     for (const Layout *ly : m_Layouts)
         floatDepthCounter += ly->GetElements().GetSize();
 
-    for (OverlayWindow *win : m_ActiveWindows)
+    for (GuiWindow *win : m_ActiveWindows)
     {
         NativeWindow *nw = win->GetNative();
         RenderContext<D2> *ctx = nw->Context;
@@ -7352,7 +7352,7 @@ void Overlay::Draw()
             manageWindowPromotions();
     };
 
-    const bool floating = Flags & OverlayFlag_FloatingMode;
+    const bool floating = Flags & GuiFlag_FloatingMode;
     if (floating)
     {
         runWindowPromotions();
@@ -7386,29 +7386,29 @@ void Overlay::Draw()
 /// HELPERS
 /////////////////////////////////////////////
 
-f32 Overlay::getLineHeight() const
+f32 Gui::getLineHeight() const
 {
-    return m_Style[OverlayStyle_FontSize] * getFontInfo().LineHeight;
+    return m_Style[GuiStyle_FontSize] * getFontInfo().LineHeight;
 }
 
 // used when having menu bars with windows that are not brought to focus when grabbed. in those cases popups created by
 // such window will be blocked if there is another window existing with a greater layer. so in that case, we allow the
 // hover, apart from additional overloads used sometimes
-OverlayFocusFlags Overlay::standardHoverAllowance() const
+GuiFocusFlags Gui::standardHoverAllowance() const
 {
     return (m_Active->PopupDepth != m_CurrentPopupDepth &&
                     (m_Active->Flags &
-                     (OverlayWindowFlag_NoBringToFocus | OverlayWindowFlags(WindowInternalFlag_HasActiveChildren)))
-                ? OverlayFocusFlag_AllowBlockedByWindow
+                     (GuiWindowFlag_NoBringToFocus | GuiWindowFlags(WindowInternalFlag_HasActiveChildren)))
+                ? GuiFocusFlag_AllowBlockedByWindow
                 : 0);
 }
 
-bool Overlay::isAutoResize() const
+bool Gui::isAutoResize() const
 {
-    return m_CurrentPopupDepth == m_Active->PopupDepth && (m_Active->Flags & OverlayWindowFlag_AutoResize) &&
+    return m_CurrentPopupDepth == m_Active->PopupDepth && (m_Active->Flags & GuiWindowFlag_AutoResize) &&
            !(m_Active->Flags & WindowInternalFlag_MenuBarOpened);
 }
-u32 Overlay::getFormatDecimals(const char *format)
+u32 Gui::getFormatDecimals(const char *format)
 {
     for (const char *cc = format; *cc != 0; ++cc)
     {
@@ -7420,10 +7420,10 @@ u32 Overlay::getFormatDecimals(const char *format)
     return 0;
 }
 
-f32v4 Overlay::getWorldEffectiveBorders() const
+f32v4 Gui::getWorldEffectiveBorders() const
 {
     const NativeWindow *nw = m_Active->GetNative();
-    const bool windowPromotions = Flags & OverlayFlag_WindowPromotions;
+    const bool windowPromotions = Flags & GuiFlag_WindowPromotions;
     f32v2 topLeft;
     f32v2 bottomRight;
     if (windowPromotions)
@@ -7469,395 +7469,395 @@ static bool s_EnableTier = false;
 static bool s_EnableMainMenu = false;
 static bool s_FullScreenDockSpace = false;
 
-static void editDemoWindowFlags(Overlay *ov, OverlayWindowFlags *flags)
+static void editDemoWindowFlags(Gui *gui, GuiWindowFlags *flags)
 {
-    ov->CheckBoxFlags("OverlayWindowFlag_DockSpaceUndockWhenNotSubmitted", flags,
-                      Onyx::OverlayWindowFlag_DockSpaceUndockWhenNotSubmitted);
-    ov->CheckBoxFlags("OverlayWindowFlag_MousePassThrough", flags, Onyx::OverlayWindowFlag_MousePassThrough);
-    ov->CheckBoxFlags("OverlayWindowFlag_ChildGrowWidth", flags, Onyx::OverlayWindowFlag_ChildGrowWidth);
-    ov->CheckBoxFlags("OverlayWindowFlag_ChildGrowHeight", flags, Onyx::OverlayWindowFlag_ChildGrowHeight);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoUndocking", flags, Onyx::OverlayWindowFlag_NoUndocking);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoBackground", flags, Onyx::OverlayWindowFlag_NoBackground);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoBorders", flags, Onyx::OverlayWindowFlag_NoBorders);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoDocking", flags, Onyx::OverlayWindowFlag_NoDocking);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoResize", flags, Onyx::OverlayWindowFlag_NoResize);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoMove", flags, Onyx::OverlayWindowFlag_NoMove);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoCollapse", flags, Onyx::OverlayWindowFlag_NoCollapse);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoScrollBar", flags, Onyx::OverlayWindowFlag_NoScrollBar);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoHeaderBar", flags, Onyx::OverlayWindowFlag_NoHeaderBar);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoBringToFocus", flags, Onyx::OverlayWindowFlag_NoBringToFocus);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoPromotion", flags, Onyx::OverlayWindowFlag_NoPromotion);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoVerticalScroll", flags, Onyx::OverlayWindowFlag_NoVerticalScroll);
-    ov->CheckBoxFlags("OverlayWindowFlag_HorizontalScroll", flags, Onyx::OverlayWindowFlag_HorizontalScroll);
-    ov->CheckBoxFlags("OverlayWindowFlag_AutoResize", flags, Onyx::OverlayWindowFlag_AutoResize);
-    ov->CheckBoxFlags("OverlayWindowFlag_BringToTop", flags, Onyx::OverlayWindowFlag_BringToTop);
-    ov->CheckBoxFlags("OverlayWindowFlag_PopupModal", flags, Onyx::OverlayWindowFlag_PopupModal);
-    ov->CheckBoxFlags("OverlayWindowFlag_NoCloseButton", flags, Onyx::OverlayWindowFlag_NoCloseButton);
-    ov->CheckBoxFlags("OverlayWindowFlag_MenuBar", flags, Onyx::OverlayWindowFlag_MenuBar);
-    ov->CheckBoxFlags("OverlayWindowFlag_MoveWithHeader", flags, Onyx::OverlayWindowFlag_MoveWithHeader);
+    gui->CheckBoxFlags("GuiWindowFlag_DockSpaceUndockWhenNotSubmitted", flags,
+                      Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
+    gui->CheckBoxFlags("GuiWindowFlag_MousePassThrough", flags, Onyx::GuiWindowFlag_MousePassThrough);
+    gui->CheckBoxFlags("GuiWindowFlag_ChildGrowWidth", flags, Onyx::GuiWindowFlag_ChildGrowWidth);
+    gui->CheckBoxFlags("GuiWindowFlag_ChildGrowHeight", flags, Onyx::GuiWindowFlag_ChildGrowHeight);
+    gui->CheckBoxFlags("GuiWindowFlag_NoUndocking", flags, Onyx::GuiWindowFlag_NoUndocking);
+    gui->CheckBoxFlags("GuiWindowFlag_NoBackground", flags, Onyx::GuiWindowFlag_NoBackground);
+    gui->CheckBoxFlags("GuiWindowFlag_NoBorders", flags, Onyx::GuiWindowFlag_NoBorders);
+    gui->CheckBoxFlags("GuiWindowFlag_NoDocking", flags, Onyx::GuiWindowFlag_NoDocking);
+    gui->CheckBoxFlags("GuiWindowFlag_NoResize", flags, Onyx::GuiWindowFlag_NoResize);
+    gui->CheckBoxFlags("GuiWindowFlag_NoMove", flags, Onyx::GuiWindowFlag_NoMove);
+    gui->CheckBoxFlags("GuiWindowFlag_NoCollapse", flags, Onyx::GuiWindowFlag_NoCollapse);
+    gui->CheckBoxFlags("GuiWindowFlag_NoScrollBar", flags, Onyx::GuiWindowFlag_NoScrollBar);
+    gui->CheckBoxFlags("GuiWindowFlag_NoHeaderBar", flags, Onyx::GuiWindowFlag_NoHeaderBar);
+    gui->CheckBoxFlags("GuiWindowFlag_NoBringToFocus", flags, Onyx::GuiWindowFlag_NoBringToFocus);
+    gui->CheckBoxFlags("GuiWindowFlag_NoPromotion", flags, Onyx::GuiWindowFlag_NoPromotion);
+    gui->CheckBoxFlags("GuiWindowFlag_NoVerticalScroll", flags, Onyx::GuiWindowFlag_NoVerticalScroll);
+    gui->CheckBoxFlags("GuiWindowFlag_HorizontalScroll", flags, Onyx::GuiWindowFlag_HorizontalScroll);
+    gui->CheckBoxFlags("GuiWindowFlag_AutoResize", flags, Onyx::GuiWindowFlag_AutoResize);
+    gui->CheckBoxFlags("GuiWindowFlag_BringToTop", flags, Onyx::GuiWindowFlag_BringToTop);
+    gui->CheckBoxFlags("GuiWindowFlag_PopupModal", flags, Onyx::GuiWindowFlag_PopupModal);
+    gui->CheckBoxFlags("GuiWindowFlag_NoCloseButton", flags, Onyx::GuiWindowFlag_NoCloseButton);
+    gui->CheckBoxFlags("GuiWindowFlag_MenuBar", flags, Onyx::GuiWindowFlag_MenuBar);
+    gui->CheckBoxFlags("GuiWindowFlag_MoveWithHeader", flags, Onyx::GuiWindowFlag_MoveWithHeader);
 }
 
-static void drawDemoMenus(Overlay *ov)
+static void drawDemoMenus(Gui *gui)
 {
-    if (ov->BeginMenu("Options"))
+    if (gui->BeginMenu("Options"))
     {
-        ov->MenuItem("Window settings", &s_EnableSettings);
-        ov->MenuItem("Renderer stats", &s_EnableRenderer);
-        ov->MenuItem("Style editor", &s_EnableStyleEditor);
+        gui->MenuItem("Window settings", &s_EnableSettings);
+        gui->MenuItem("Renderer stats", &s_EnableRenderer);
+        gui->MenuItem("Style editor", &s_EnableStyleEditor);
 #ifdef TKIT_ENABLE_ENSURE
-        ov->MenuItem("Tier stats", &s_EnableTier);
+        gui->MenuItem("Tier stats", &s_EnableTier);
 #endif
-        ov->MenuItem("Main menu bar", &s_EnableMainMenu);
-        ov->EndMenu();
+        gui->MenuItem("Main menu bar", &s_EnableMainMenu);
+        gui->EndMenu();
     }
-    if (ov->BeginMenu("Menu"))
+    if (gui->BeginMenu("Menu"))
     {
         static bool selected = false;
-        ov->HorizontalSeparator("This is a demo menu");
-        ov->MenuItem("New");
-        ov->MenuItem("Open");
-        if (ov->BeginMenu("Open as..."))
+        gui->HorizontalSeparator("This is a demo menu");
+        gui->MenuItem("New");
+        gui->MenuItem("Open");
+        if (gui->BeginMenu("Open as..."))
         {
-            ov->MenuItem("File 1");
-            ov->MenuItem("File 2");
-            ov->MenuItem("File 3");
-            ov->MenuItem("File 4");
-            if (ov->BeginMenu("More..."))
+            gui->MenuItem("File 1");
+            gui->MenuItem("File 2");
+            gui->MenuItem("File 3");
+            gui->MenuItem("File 4");
+            if (gui->BeginMenu("More..."))
             {
-                ov->MenuItem("Nothing to see here");
-                ov->EndMenu();
+                gui->MenuItem("Nothing to see here");
+                gui->EndMenu();
             }
-            ov->EndMenu();
+            gui->EndMenu();
         }
-        if (ov->BeginMenu("Options"))
+        if (gui->BeginMenu("Options"))
         {
             static f32 val = 3.f;
-            ov->HorizontalSlider("Slider", &val, -10.f, 10.f);
-            ov->Button("Press me");
+            gui->HorizontalSlider("Slider", &val, -10.f, 10.f);
+            gui->Button("Press me");
 
-            ov->BeginScroll("Scroll", 100.f, Onyx::OverlayScrollFlag_Borders);
+            gui->BeginScroll("Scroll", 100.f, Onyx::GuiScrollFlag_Borders);
             for (u32 i = 0; i < 10; ++i)
-                ov->Text("Bla bla");
-            ov->EndScroll();
+                gui->Text("Bla bla");
+            gui->EndScroll();
 
             static u32 element = 0;
-            ov->DropDown("Drop down", &element, "Hello 1#Hello 2#Hello 3");
-            ov->EndMenu();
+            gui->DropDown("Drop down", &element, "Hello 1#Hello 2#Hello 3");
+            gui->EndMenu();
         }
-        if (ov->BeginMenu("Recurse"))
+        if (gui->BeginMenu("Recurse"))
         {
-            drawDemoMenus(ov);
-            ov->EndMenu();
+            drawDemoMenus(gui);
+            gui->EndMenu();
         }
-        ov->MenuItem("Select", &selected);
-        ov->EndMenu();
+        gui->MenuItem("Select", &selected);
+        gui->EndMenu();
     }
 }
 
-static void drawDemoContents(Overlay *ov, OverlayFlags &flags, const OverlayWindowFlags wflags, const u32 depth)
+static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wflags, const u32 depth)
 {
 #ifdef DEMO_START_OPEN
-    const Onyx::OverlayTreeFlags drawLines = Onyx::OverlayTreeFlag_DrawLines | Onyx::OverlayTreeFlag_StartOpen;
+    const Onyx::GuiTreeFlags drawLines = Onyx::GuiTreeFlag_DrawLines | Onyx::GuiTreeFlag_StartOpen;
 #else
-    const Onyx::OverlayTreeFlags drawLines = Onyx::OverlayTreeFlag_DrawLines;
+    const Onyx::GuiTreeFlags drawLines = Onyx::GuiTreeFlag_DrawLines;
 #endif
     static bool disableGlobal = false;
-    if (ov->PushTree("Configuration"))
+    if (gui->PushTree("Configuration"))
     {
         const Graph::PlatformBackendInfo binfo = Graph::GetPlatformBackendInfo();
-        ov->BeginDisabled((flags & Onyx::OverlayFlag_FloatingMode) || binfo.Platform == Graph::Platform_Wayland);
-        ov->CheckBoxFlags("OverlayFlag_WindowPromotions", &flags, Onyx::OverlayFlag_WindowPromotions);
-        ov->EndDisabled();
+        gui->BeginDisabled((flags & Onyx::GuiFlag_FloatingMode) || binfo.Platform == Graph::Platform_Wayland);
+        gui->CheckBoxFlags("GuiFlag_WindowPromotions", &flags, Onyx::GuiFlag_WindowPromotions);
+        gui->EndDisabled();
 
-        if (flags & Onyx::OverlayFlag_FloatingMode)
-            ov->SetItemTooltipRaw("When in floating mode, window promotions must be on or terrible things will happen",
-                                  Onyx::OverlayFocusQueryFlag_BlockedByDisabled);
+        if (flags & Onyx::GuiFlag_FloatingMode)
+            gui->SetItemTooltipRaw("When in floating mode, window promotions must be on or terrible things will happen",
+                                  Onyx::GuiFocusQueryFlag_BlockedByDisabled);
 
         if (binfo.Platform == Graph::Platform_Wayland)
-            ov->SetItemTooltipRaw("Window promotions are not supported on wayland",
-                                  Onyx::OverlayFocusQueryFlag_BlockedByDisabled);
+            gui->SetItemTooltipRaw("Window promotions are not supported on wayland",
+                                  Onyx::GuiFocusQueryFlag_BlockedByDisabled);
 
-        ov->CheckBoxFlags("OverlayFlag_Docking", &flags, Onyx::OverlayFlag_Docking);
-        ov->PopTree();
+        gui->CheckBoxFlags("GuiFlag_Docking", &flags, Onyx::GuiFlag_Docking);
+        gui->PopTree();
     }
 
-    const Onyx::OverlayTreeFlags tcflags =
-        depth > DEMO_MAX_OPEN_DEPTH ? (drawLines & ~Onyx::OverlayTreeFlag_StartOpen) : drawLines;
-    if (ov->PushTree("Child windows", tcflags))
+    const Onyx::GuiTreeFlags tcflags =
+        depth > DEMO_MAX_OPEN_DEPTH ? (drawLines & ~Onyx::GuiTreeFlag_StartOpen) : drawLines;
+    if (gui->PushTree("Child windows", tcflags))
     {
         static bool enableChild = true;
-        ov->CheckBox("Enable child", &enableChild);
-        if (ov->BeginWindow("Overlay demo child", &enableChild,
-                            wflags | Onyx::OverlayWindowFlag_MenuBar | Onyx::OverlayWindowFlag_MergeIdWithStack))
+        gui->CheckBox("Enable child", &enableChild);
+        if (gui->BeginWindow("Gui demo child", &enableChild,
+                            wflags | Onyx::GuiWindowFlag_MenuBar | Onyx::GuiWindowFlag_MergeIdWithStack))
         {
-            drawDemoContents(ov, flags, wflags, depth + 1);
-            ov->EndWindow();
+            drawDemoContents(gui, flags, wflags, depth + 1);
+            gui->EndWindow();
         }
 
-        ov->PopTree();
+        gui->PopTree();
     }
 
-    const NativeWindow *nw = ov->GetMainNativeWindow();
+    const NativeWindow *nw = gui->GetMainNativeWindow();
     const f32 ftime = nw ? Onyx::GetDeltaTime(nw->Window).AsMilliseconds() : Onyx::GetDeltaTime().AsMilliseconds();
-    if (ov->PushTree("General", drawLines))
+    if (gui->PushTree("General", drawLines))
     {
-        ov->SetNextTextId(ov->IdFromStack("Delta time"));
-        ov->Text("Delta time: {:.2f} ms", ftime);
-        if (ov->BeginItemTooltip())
+        gui->SetNextTextId(gui->IdFromStack("Delta time"));
+        gui->Text("Delta time: {:.2f} ms", ftime);
+        if (gui->BeginItemTooltip())
         {
-            ov->TextRaw("I am a tooltip!");
-            ov->TextRaw("And this is the time that passes between frames");
-            ov->EndTooltip();
+            gui->TextRaw("I am a tooltip!");
+            gui->TextRaw("And this is the time that passes between frames");
+            gui->EndTooltip();
         }
         static bool disableLocal = false;
         static bool dummy = false;
 
-        ov->CheckBox("Disable other sections", &disableGlobal);
-        ov->CheckBox("Disable items below", &disableLocal);
+        gui->CheckBox("Disable other sections", &disableGlobal);
+        gui->CheckBox("Disable items below", &disableLocal);
 
-        ov->BeginDisabled(disableLocal);
-        ov->TextRaw("I can be disabled");
-        ov->CheckBox("I can be disabled##CB", &dummy);
-        ov->Button("I can be disabled##ov->Button");
-        ov->EndDisabled();
+        gui->BeginDisabled(disableLocal);
+        gui->TextRaw("I can be disabled");
+        gui->CheckBox("I can be disabled##CB", &dummy);
+        gui->Button("I can be disabled##gui->Button");
+        gui->EndDisabled();
 
-        ov->PopTree();
+        gui->PopTree();
     }
 
-    if (ov->BeginMenuBar())
+    if (gui->BeginMenuBar())
     {
-        drawDemoMenus(ov);
-        ov->EndMenuBar();
+        drawDemoMenus(gui);
+        gui->EndMenuBar();
     }
 
-    ov->BeginDisabled(disableGlobal);
-    if (ov->PushTree("Buttons", drawLines))
+    gui->BeginDisabled(disableGlobal);
+    if (gui->PushTree("Buttons", drawLines))
     {
         static bool helloText = false;
-        ov->SetNextActivationKey(Graph::Key_B);
-        if (ov->Button("This is a button"))
+        gui->SetNextActivationKey(Graph::Key_B);
+        if (gui->Button("This is a button"))
             helloText = !helloText;
-        ov->SetItemTooltipRaw("You can also press 'B' to activate this button");
+        gui->SetItemTooltipRaw("You can also press 'B' to activate this button");
 
         if (helloText)
-            ov->Text("Hi!");
+            gui->Text("Hi!");
 
-        ov->Button("I have a twin##Cant see me");
-        ov->Button("I have a twin##Cant see me eiter");
-        ov->Button("I am a long button", Onyx::OverlayButtonFlag_SpanFullWidth);
+        gui->Button("I have a twin##Cant see me");
+        gui->Button("I have a twin##Cant see me eiter");
+        gui->Button("I am a long button", Onyx::GuiButtonFlag_SpanFullWidth);
 
-        ov->PushStyleVar(OverlayStyle_ChildGap, 0.f);
-        ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
-        ov->PopStyleVar();
-        ov->TextRaw("A small button can be easily ");
-        ov->Button("embedded", Onyx::OverlayButtonFlag_Small);
-        ov->TextRaw(" in text");
-        ov->PopPanel();
+        gui->PushStyleVar(GuiStyle_ChildGap, 0.f);
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+        gui->PopStyleVar();
+        gui->TextRaw("A small button can be easily ");
+        gui->Button("embedded", Onyx::GuiButtonFlag_Small);
+        gui->TextRaw(" in text");
+        gui->PopPanel();
 
         static u32 radio = 0;
-        ov->PushPanel(Onyx::LayoutDirection_LeftToRight);
-        ov->RadioButton("I am enabled!", &radio, 0);
-        ov->RadioButton("I am not :(", &radio, 1);
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+        gui->RadioButton("I am enabled!", &radio, 0);
+        gui->RadioButton("I am not :(", &radio, 1);
 
-        ov->PopPanel();
-        ov->PopTree();
+        gui->PopPanel();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Color editor", drawLines))
+    if (gui->PushTree("Color editor", drawLines))
     {
-        static Onyx::OverlayColorFlags cflags = 0;
-        ov->CheckBoxFlags("OverlayColorFlag_NoAlpha", &cflags, Onyx::OverlayColorFlag_NoAlpha);
-        ov->CheckBoxFlags("OverlayColorFlag_NoInput", &cflags, Onyx::OverlayColorFlag_NoInput);
-        ov->CheckBoxFlags("OverlayColorFlag_NoColorMarkers", &cflags, Onyx::OverlayColorFlag_NoColorMarkers);
-        ov->CheckBoxFlags("OverlayColorFlag_NoPicker", &cflags, Onyx::OverlayColorFlag_NoPicker);
-        ov->CheckBoxFlags("OverlayColorFlag_NoTooltip", &cflags, Onyx::OverlayColorFlag_NoTooltip);
-        ov->CheckBoxFlags("OverlayColorFlag_NoPreview", &cflags, Onyx::OverlayColorFlag_NoPreview);
-        ov->CheckBoxFlags("OverlayColorFlag_NoTooltipLabel", &cflags, Onyx::OverlayColorFlag_NoTooltipLabel);
-        ov->CheckBoxFlags("OverlayColorFlag_HSV", &cflags, Onyx::OverlayColorFlag_HSV);
-        ov->CheckBoxFlags("OverlayColorFlag_Hex", &cflags, Onyx::OverlayColorFlag_Hex);
-        ov->CheckBoxFlags("OverlayColorFlag_Float", &cflags, Onyx::OverlayColorFlag_Float);
+        static Onyx::GuiColorFlags cflags = 0;
+        gui->CheckBoxFlags("GuiColorFlag_NoAlpha", &cflags, Onyx::GuiColorFlag_NoAlpha);
+        gui->CheckBoxFlags("GuiColorFlag_NoInput", &cflags, Onyx::GuiColorFlag_NoInput);
+        gui->CheckBoxFlags("GuiColorFlag_NoColorMarkers", &cflags, Onyx::GuiColorFlag_NoColorMarkers);
+        gui->CheckBoxFlags("GuiColorFlag_NoPicker", &cflags, Onyx::GuiColorFlag_NoPicker);
+        gui->CheckBoxFlags("GuiColorFlag_NoTooltip", &cflags, Onyx::GuiColorFlag_NoTooltip);
+        gui->CheckBoxFlags("GuiColorFlag_NoPreview", &cflags, Onyx::GuiColorFlag_NoPreview);
+        gui->CheckBoxFlags("GuiColorFlag_NoTooltipLabel", &cflags, Onyx::GuiColorFlag_NoTooltipLabel);
+        gui->CheckBoxFlags("GuiColorFlag_HSV", &cflags, Onyx::GuiColorFlag_HSV);
+        gui->CheckBoxFlags("GuiColorFlag_Hex", &cflags, Onyx::GuiColorFlag_Hex);
+        gui->CheckBoxFlags("GuiColorFlag_Float", &cflags, Onyx::GuiColorFlag_Float);
 
         static Onyx::Color col = Onyx::Color_Red;
-        ov->ColorEditor("Color", &col, cflags);
-        ov->ColorPreview("Preview", col, cflags);
-        ov->ColorButton("Button", &col, cflags);
-        ov->ColorPicker("Picker", &col, cflags);
-        ov->PopTree();
+        gui->ColorEditor("Color", &col, cflags);
+        gui->ColorPreview("Preview", col, cflags);
+        gui->ColorButton("Button", &col, cflags);
+        gui->ColorPicker("Picker", &col, cflags);
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Docking", drawLines))
+    if (gui->PushTree("Docking", drawLines))
     {
-        static Onyx::OverlayDockNodeFlags dflags = Onyx::OverlayDockNodeFlag_CanBeEmpty;
-        static Onyx::OverlayWindowFlags windowFlags = 0;
+        static Onyx::GuiDockNodeFlags dflags = Onyx::GuiDockNodeFlag_CanBeEmpty;
+        static Onyx::GuiWindowFlags windowFlags = 0;
 
-        ov->BeginDisabled(flags & Onyx::OverlayFlag_FloatingMode);
-        ov->CheckBox("Enable full screen dock space", &s_FullScreenDockSpace);
-        ov->EndDisabled();
-        if (flags & Onyx::OverlayFlag_FloatingMode)
-            ov->SetItemTooltipRaw("When in floating mode, full screen dockspaces cannot exist");
+        gui->BeginDisabled(flags & Onyx::GuiFlag_FloatingMode);
+        gui->CheckBox("Enable full screen dock space", &s_FullScreenDockSpace);
+        gui->EndDisabled();
+        if (flags & Onyx::GuiFlag_FloatingMode)
+            gui->SetItemTooltipRaw("When in floating mode, full screen dockspaces cannot exist");
 
-        ov->HorizontalSeparator("Dock node flags");
+        gui->HorizontalSeparator("Dock node flags");
 
-        ov->CheckBoxFlags("OverlayDockNodeFlag_CanBeEmpty", &dflags, Onyx::OverlayDockNodeFlag_CanBeEmpty);
-        ov->SetItemTooltipRaw("It is strongly recommended you leave this on");
-        ov->CheckBoxFlags("OverlayDockNodeFlag_NoResize", &dflags, Onyx::OverlayDockNodeFlag_NoResize);
-        ov->CheckBoxFlags("OverlayDockNodeFlag_HideTabBar", &dflags, Onyx::OverlayDockNodeFlag_HideTabBar);
-        ov->CheckBoxFlags("OverlayDockNodeFlag_NoHorizontalScroll", &dflags,
-                          Onyx::OverlayDockNodeFlag_NoHorizontalScroll);
+        gui->CheckBoxFlags("GuiDockNodeFlag_CanBeEmpty", &dflags, Onyx::GuiDockNodeFlag_CanBeEmpty);
+        gui->SetItemTooltipRaw("It is strongly recommended you leave this on");
+        gui->CheckBoxFlags("GuiDockNodeFlag_NoResize", &dflags, Onyx::GuiDockNodeFlag_NoResize);
+        gui->CheckBoxFlags("GuiDockNodeFlag_HideTabBar", &dflags, Onyx::GuiDockNodeFlag_HideTabBar);
+        gui->CheckBoxFlags("GuiDockNodeFlag_NoHorizontalScroll", &dflags,
+                          Onyx::GuiDockNodeFlag_NoHorizontalScroll);
 
-        if (ov->PushTree("Window flags", drawLines))
+        if (gui->PushTree("Window flags", drawLines))
         {
-            editDemoWindowFlags(ov, &windowFlags);
-            ov->PopTree();
+            editDemoWindowFlags(gui, &windowFlags);
+            gui->PopTree();
         }
 
-        ov->TextRaw("This is an example dock space. You may dock windows here");
-        ov->DockSpace(ov->IdFromStack("My dock host"), dflags, windowFlags);
+        gui->TextRaw("This is an example dock space. You may dock windows here");
+        gui->DockSpace(gui->IdFromStack("My dock host"), dflags, windowFlags);
 
-        ov->PopTree();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Drag & Drop", drawLines))
+    if (gui->PushTree("Drag & Drop", drawLines))
     {
-        ov->TextRaw(
+        gui->TextRaw(
             TextMode_Wrapped,
             "Generally drag & drop is enabled by default in color editors. Here it is "
-            "disabled explicitly by using OverlayColorFlag_NoDragDrop for demonstration "
+            "disabled explicitly by using GuiColorFlag_NoDragDrop for demonstration "
             "purposes through the user-facing API. Color editors are the only widgets (for "
             "now) that provide drag & drop capabilities out of the box, but they can be set up for any UI element");
 
-        static Onyx::OverlayDragDropFlags dflags = 0;
-        ov->CheckBoxFlags("OverlayDragDropFlag_SourceNoTooltip", &dflags, Onyx::OverlayDragDropFlag_SourceNoTooltip);
+        static Onyx::GuiDragDropFlags dflags = 0;
+        gui->CheckBoxFlags("GuiDragDropFlag_SourceNoTooltip", &dflags, Onyx::GuiDragDropFlag_SourceNoTooltip);
 
-        ov->CheckBoxFlags("OverlayDragDropFlag_TargetNoTooltip", &dflags, Onyx::OverlayDragDropFlag_TargetNoTooltip);
-        ov->CheckBoxFlags("OverlayDragDropFlag_TargetNoOutline", &dflags, Onyx::OverlayDragDropFlag_TargetNoOutline);
-        ov->CheckBoxFlags("OverlayDragDropFlag_TargetNoNotAllowedCursor", &dflags,
-                          Onyx::OverlayDragDropFlag_TargetNoNotAllowedCursor);
-        ov->CheckBoxFlags("OverlayDragDropFlag_TargetAcceptOnHover", &dflags,
-                          Onyx::OverlayDragDropFlag_TargetAcceptOnHover);
+        gui->CheckBoxFlags("GuiDragDropFlag_TargetNoTooltip", &dflags, Onyx::GuiDragDropFlag_TargetNoTooltip);
+        gui->CheckBoxFlags("GuiDragDropFlag_TargetNoOutline", &dflags, Onyx::GuiDragDropFlag_TargetNoOutline);
+        gui->CheckBoxFlags("GuiDragDropFlag_TargetNoNotAllowedCursor", &dflags,
+                          Onyx::GuiDragDropFlag_TargetNoNotAllowedCursor);
+        gui->CheckBoxFlags("GuiDragDropFlag_TargetAcceptOnHover", &dflags,
+                          Onyx::GuiDragDropFlag_TargetAcceptOnHover);
 
         static Onyx::Color col1 = Color_Orange;
         static Onyx::Color col2 = Color_Cyan;
 
-        ov->ColorEditor("Pick me up!", &col1, OverlayColorFlag_NoDragDrop);
-        if (ov->BeginDragDropSource(dflags))
+        gui->ColorEditor("Pick me up!", &col1, GuiColorFlag_NoDragDrop);
+        if (gui->BeginDragDropSource(dflags))
         {
-            ov->SetDragDropPayload("COLOR", &col1);
-            ov->PushStyleVar(OverlayStyle_ColorTooltipSize, 32.f);
-            ov->ColorPreviewTooltip("Color", col1, OverlayColorFlag_NoTooltipColorInfo);
-            ov->PopStyleVar();
-            ov->EndDragDropSource();
+            gui->SetDragDropPayload("COLOR", &col1);
+            gui->PushStyleVar(GuiStyle_ColorTooltipSize, 32.f);
+            gui->ColorPreviewTooltip("Color", col1, GuiColorFlag_NoTooltipColorInfo);
+            gui->PopStyleVar();
+            gui->EndDragDropSource();
         }
 
-        ov->ColorEditor("Drop something on me!", &col2, OverlayColorFlag_NoDragDrop);
-        if (ov->BeginDragDropTarget(dflags))
+        gui->ColorEditor("Drop something on me!", &col2, GuiColorFlag_NoDragDrop);
+        if (gui->BeginDragDropTarget(dflags))
         {
-            if (const auto pl = ov->AcceptDragDropPayload("COLOR"))
+            if (const auto pl = gui->AcceptDragDropPayload("COLOR"))
                 col2 = *rcast<Color *>(pl.Data);
-            ov->EndDragDropTarget();
+            gui->EndDragDropTarget();
         }
 
         static f32 val1 = 1.f;
         static f32 val2 = 2.f;
         static f32 val3 = 3.f;
 
-        ov->HorizontalSlider("Pick me up!##Slider", &val1, 0.f, 10.f);
-        if (ov->BeginDragDropSource(dflags))
+        gui->HorizontalSlider("Pick me up!##Slider", &val1, 0.f, 10.f);
+        if (gui->BeginDragDropSource(dflags))
         {
-            ov->SetDragDropPayload("VALUE", &val1);
-            ov->Text("Value: {}", val1);
-            ov->EndDragDropSource();
+            gui->SetDragDropPayload("VALUE", &val1);
+            gui->Text("Value: {}", val1);
+            gui->EndDragDropSource();
         }
 
-        ov->HorizontalSlider("Drop something on me!##Slider", &val2, 0.f, 10.f);
-        if (ov->BeginDragDropTarget(dflags))
+        gui->HorizontalSlider("Drop something on me!##Slider", &val2, 0.f, 10.f);
+        if (gui->BeginDragDropTarget(dflags))
         {
-            if (const auto pl = ov->AcceptDragDropPayload("VALUE"))
+            if (const auto pl = gui->AcceptDragDropPayload("VALUE"))
                 val2 = *rcast<f32 *>(pl.Data);
-            ov->EndDragDropTarget();
+            gui->EndDragDropTarget();
         }
 
-        ov->HorizontalDrag("You can do both here!##Drag", &val3, 0.1f, 0.f, 10.f);
-        if (ov->BeginDragDropSource(dflags))
+        gui->HorizontalDrag("You can do both here!##Drag", &val3, 0.1f, 0.f, 10.f);
+        if (gui->BeginDragDropSource(dflags))
         {
-            ov->SetDragDropPayload("VALUE", &val3);
-            ov->Text("Value: {}", val3);
-            ov->EndDragDropSource();
+            gui->SetDragDropPayload("VALUE", &val3);
+            gui->Text("Value: {}", val3);
+            gui->EndDragDropSource();
         }
-        if (ov->BeginDragDropTarget(dflags))
+        if (gui->BeginDragDropTarget(dflags))
         {
-            if (const auto pl = ov->AcceptDragDropPayload("VALUE"))
+            if (const auto pl = gui->AcceptDragDropPayload("VALUE"))
                 val3 = *rcast<f32 *>(pl.Data);
-            ov->EndDragDropTarget();
+            gui->EndDragDropTarget();
         }
 
-        ov->PopTree();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Dropdowns", drawLines))
+    if (gui->PushTree("Dropdowns", drawLines))
     {
-        static Onyx::OverlayDropDownFlags dflags = 0;
-        ov->CheckBoxFlags("OverlayDropDownFlag_NoArrowButton", &dflags, Onyx::OverlayDropDownFlag_NoArrowButton);
-        ov->CheckBoxFlags("OverlayDropDownFlag_NoPreview", &dflags, Onyx::OverlayDropDownFlag_NoPreview);
-        ov->CheckBoxFlags("OverlayDropDownFlag_HeightSmall", &dflags, Onyx::OverlayDropDownFlag_HeightSmall);
-        ov->CheckBoxFlags("OverlayDropDownFlag_HeightRegular", &dflags, Onyx::OverlayDropDownFlag_HeightRegular);
-        ov->CheckBoxFlags("OverlayDropDownFlag_HeightLargest", &dflags, Onyx::OverlayDropDownFlag_HeightLargest);
-        ov->CheckBoxFlags("OverlayDropDownFlag_Tight", &dflags, Onyx::OverlayDropDownFlag_Tight);
-        if (ov->BeginDropDown("Hello", "Some preview", dflags))
+        static Onyx::GuiDropDownFlags dflags = 0;
+        gui->CheckBoxFlags("GuiDropDownFlag_NoArrowButton", &dflags, Onyx::GuiDropDownFlag_NoArrowButton);
+        gui->CheckBoxFlags("GuiDropDownFlag_NoPreview", &dflags, Onyx::GuiDropDownFlag_NoPreview);
+        gui->CheckBoxFlags("GuiDropDownFlag_HeightSmall", &dflags, Onyx::GuiDropDownFlag_HeightSmall);
+        gui->CheckBoxFlags("GuiDropDownFlag_HeightRegular", &dflags, Onyx::GuiDropDownFlag_HeightRegular);
+        gui->CheckBoxFlags("GuiDropDownFlag_HeightLargest", &dflags, Onyx::GuiDropDownFlag_HeightLargest);
+        gui->CheckBoxFlags("GuiDropDownFlag_Tight", &dflags, Onyx::GuiDropDownFlag_Tight);
+        if (gui->BeginDropDown("Hello", "Some preview", dflags))
         {
             static bool dummy = false;
-            ov->TextRaw("Some text");
-            ov->Button("I am a button in a drop down!");
-            ov->CheckBox("You can pretty much put whatever you want in here...", &dummy);
+            gui->TextRaw("Some text");
+            gui->Button("I am a button in a drop down!");
+            gui->CheckBox("You can pretty much put whatever you want in here...", &dummy);
 
-            if (ov->BeginDropDown("Even another dropdown!", "I am another preview", dflags))
+            if (gui->BeginDropDown("Even another dropdown!", "I am another preview", dflags))
             {
                 for (u32 i = 0; i < 10; ++i)
-                    ov->TextRaw("Bla bla");
-                ov->EndDropDown();
+                    gui->TextRaw("Bla bla");
+                gui->EndDropDown();
             }
 
-            ov->EndDropDown();
+            gui->EndDropDown();
         }
         const TKit::FixedArray<TKit::StringView, 8> elements{"Element 1", "Element 2", "Element 3", "Element 4",
                                                              "Element 5", "Element 6", "Element 7", "Element 8"};
         static u32 idx = 0;
-        ov->DropDown<TKit::StringView>("One-liner 1", &idx, elements, dflags);
-        ov->DropDown("One-liner 2##You should not see this", &idx, "I am#part of#the same#string", dflags);
-        ov->PopTree();
+        gui->DropDown<TKit::StringView>("One-liner 1", &idx, elements, dflags);
+        gui->DropDown("One-liner 2##You should not see this", &idx, "I am#part of#the same#string", dflags);
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Inputs", drawLines))
+    if (gui->PushTree("Inputs", drawLines))
     {
-        static Onyx::OverlayInputFlags iflags = 0;
-        ov->CheckBoxFlags("OverlayInputFlag_EnterReturnsTrue", &iflags, Onyx::OverlayInputFlag_EnterReturnsTrue);
-        ov->CheckBoxFlags("OverlayInputFlag_EnterCommitsBuffer", &iflags, Onyx::OverlayInputFlag_EnterCommitsBuffer);
-        ov->CheckBoxFlags("OverlayInputFlag_EscapeClearsAll", &iflags, Onyx::OverlayInputFlag_EscapeClearsAll);
-        ov->CheckBoxFlags("OverlayInputFlag_EscapeEndsEdit", &iflags, Onyx::OverlayInputFlag_EscapeEndsEdit);
-        ov->CheckBoxFlags("OverlayInputFlag_EnterEndsEdit", &iflags, Onyx::OverlayInputFlag_EnterEndsEdit);
-        ov->CheckBoxFlags("OverlayInputFlag_AutoSelectAll", &iflags, Onyx::OverlayInputFlag_AutoSelectAll);
-        ov->CheckBoxFlags("OverlayInputFlag_NoHorizontalScroll", &iflags, Onyx::OverlayInputFlag_NoHorizontalScroll);
-        ov->CheckBoxFlags("OverlayInputFlag_ElideLeft", &iflags, Onyx::OverlayInputFlag_ElideLeft);
-        ov->CheckBoxFlags("OverlayInputFlag_StepButtons", &iflags, Onyx::OverlayInputFlag_StepButtons);
-        ov->CheckBoxFlags("OverlayInputFlag_NoUndoRedo", &iflags, Onyx::OverlayInputFlag_NoUndoRedo);
-        ov->CheckBoxFlags("OverlayInputFlag_CursorBlink", &iflags, Onyx::OverlayInputFlag_CursorBlink);
-        ov->CheckBoxFlags("OverlayInputFlag_MultiLine", &iflags, Onyx::OverlayInputFlag_MultiLine);
+        static Onyx::GuiInputFlags iflags = 0;
+        gui->CheckBoxFlags("GuiInputFlag_EnterReturnsTrue", &iflags, Onyx::GuiInputFlag_EnterReturnsTrue);
+        gui->CheckBoxFlags("GuiInputFlag_EnterCommitsBuffer", &iflags, Onyx::GuiInputFlag_EnterCommitsBuffer);
+        gui->CheckBoxFlags("GuiInputFlag_EscapeClearsAll", &iflags, Onyx::GuiInputFlag_EscapeClearsAll);
+        gui->CheckBoxFlags("GuiInputFlag_EscapeEndsEdit", &iflags, Onyx::GuiInputFlag_EscapeEndsEdit);
+        gui->CheckBoxFlags("GuiInputFlag_EnterEndsEdit", &iflags, Onyx::GuiInputFlag_EnterEndsEdit);
+        gui->CheckBoxFlags("GuiInputFlag_AutoSelectAll", &iflags, Onyx::GuiInputFlag_AutoSelectAll);
+        gui->CheckBoxFlags("GuiInputFlag_NoHorizontalScroll", &iflags, Onyx::GuiInputFlag_NoHorizontalScroll);
+        gui->CheckBoxFlags("GuiInputFlag_ElideLeft", &iflags, Onyx::GuiInputFlag_ElideLeft);
+        gui->CheckBoxFlags("GuiInputFlag_StepButtons", &iflags, Onyx::GuiInputFlag_StepButtons);
+        gui->CheckBoxFlags("GuiInputFlag_NoUndoRedo", &iflags, Onyx::GuiInputFlag_NoUndoRedo);
+        gui->CheckBoxFlags("GuiInputFlag_CursorBlink", &iflags, Onyx::GuiInputFlag_CursorBlink);
+        gui->CheckBoxFlags("GuiInputFlag_MultiLine", &iflags, Onyx::GuiInputFlag_MultiLine);
 
         static char buf1[128] = "This is some nice text";
-        ov->InputText("Text 1", buf1, 128, "I am a little hint", iflags);
+        gui->InputText("Text 1", buf1, 128, "I am a little hint", iflags);
 
         static char buf2[128] = "This is some\nmultiline\ntext\n(enable the flag!)";
-        ov->InputText("Text 2", buf2, 128, {}, iflags);
+        gui->InputText("Text 2", buf2, 128, {}, iflags);
 
         static i32 iival = 4;
-        ov->InputNumeric("Some integer", &iival, "{}", "Add a number!", iflags);
+        gui->InputNumeric("Some integer", &iival, "{}", "Add a number!", iflags);
 
         static f32 ifval = 8.f;
-        ov->InputNumeric("Some float", &ifval, "{:.3f}", nullptr, iflags);
-        ov->PopTree();
+        gui->InputNumeric("Some float", &ifval, "{:.3f}", nullptr, iflags);
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Progress bars", drawLines))
+    if (gui->PushTree("Progress bars", drawLines))
     {
         constexpr u32 top = 1200;
         static u32 current = 0;
@@ -7865,9 +7865,9 @@ static void drawDemoContents(Overlay *ov, OverlayFlags &flags, const OverlayWind
         static TKit::Clock clock{};
         static bool manual = false;
 
-        ov->CheckBox("Manual", &manual);
+        gui->CheckBox("Manual", &manual);
         if (manual)
-            ov->HorizontalSlider("AAA", &current, 0u, top);
+            gui->HorizontalSlider("AAA", &current, 0u, top);
         else
         {
             time += clock.Restart().AsSeconds();
@@ -7875,95 +7875,95 @@ static void drawDemoContents(Overlay *ov, OverlayFlags &flags, const OverlayWind
         }
         const f32 pct = f32(current) / f32(top);
 
-        ov->ProgressBar("PB 1", pct, "{:.1f}%", 100.f * pct);
-        ov->ProgressBar("PB 2", pct, "{}/{}", current, top);
-        ov->ProgressBar("Indeterminate", "Waiting...", -time);
+        gui->ProgressBar("PB 1", pct, "{:.1f}%", 100.f * pct);
+        gui->ProgressBar("PB 2", pct, "{}/{}", current, top);
+        gui->ProgressBar("Indeterminate", "Waiting...", -time);
 
-        ov->PopTree();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Popups", drawLines))
+    if (gui->PushTree("Popups", drawLines))
     {
-        static Onyx::OverlayWindowFlags pflags =
-            Onyx::OverlayWindowFlag_BringToTop | Onyx::OverlayWindowFlag_AutoResize;
-        editDemoWindowFlags(ov, &pflags);
+        static Onyx::GuiWindowFlags pflags =
+            Onyx::GuiWindowFlag_BringToTop | Onyx::GuiWindowFlag_AutoResize;
+        editDemoWindowFlags(gui, &pflags);
 
-        if (ov->Button("Open popup"))
-            ov->OpenPopup("Popup example");
+        if (gui->Button("Open popup"))
+            gui->OpenPopup("Popup example");
 
-        if (ov->BeginPopup("Popup example", pflags))
+        if (gui->BeginPopup("Popup example", pflags))
         {
-            ov->TextRaw("I am a popup");
-            if (ov->Button("Another one?"))
-                ov->OpenPopup("Yes, another one");
+            gui->TextRaw("I am a popup");
+            if (gui->Button("Another one?"))
+                gui->OpenPopup("Yes, another one");
 
-            ov->SetItemTooltipRaw("This will open another popup!");
+            gui->SetItemTooltipRaw("This will open another popup!");
 
-            if (ov->BeginPopup("Yes, another one", pflags))
+            if (gui->BeginPopup("Yes, another one", pflags))
             {
-                ov->TextRaw("Hi!");
+                gui->TextRaw("Hi!");
 
                 static u32 value = 3;
-                ov->SetNextTextId(ov->IdFromStack("Text id"));
-                ov->Text("Right click me and change the value!: {}", value);
-                if (ov->BeginPopupContextItem("Value edit",
-                                              Onyx::OverlayWindowFlag_AutoResize | Onyx::OverlayWindowFlag_BringToTop))
+                gui->SetNextTextId(gui->IdFromStack("Text id"));
+                gui->Text("Right click me and change the value!: {}", value);
+                if (gui->BeginPopupContextItem("Value edit",
+                                              Onyx::GuiWindowFlag_AutoResize | Onyx::GuiWindowFlag_BringToTop))
                 {
-                    ov->InputNumeric("Value", &value);
-                    ov->EndPopup();
+                    gui->InputNumeric("Value", &value);
+                    gui->EndPopup();
                 }
 
-                if (ov->Button("Close##Two"))
-                    ov->CloseCurrentPopup();
-                ov->EndPopup();
+                if (gui->Button("Close##Two"))
+                    gui->CloseCurrentPopup();
+                gui->EndPopup();
             }
 
-            if (ov->Button("Close##One"))
-                ov->CloseCurrentPopup();
-            ov->EndPopup();
+            if (gui->Button("Close##One"))
+                gui->CloseCurrentPopup();
+            gui->EndPopup();
         }
-        ov->PopTree();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Queries", drawLines))
+    if (gui->PushTree("Queries", drawLines))
     {
-        ov->HorizontalSeparator("Focus flags");
-        static Onyx::OverlayFocusFlags qflags = 0;
+        gui->HorizontalSeparator("Focus flags");
+        static Onyx::GuiFocusFlags qflags = 0;
 
-        ov->CheckBoxFlags("OverlayFocusFlag_AllowBlockedByWindow", &qflags,
-                          Onyx::OverlayFocusFlag_AllowBlockedByWindow);
-        ov->CheckBoxFlags("OverlayFocusFlag_AllowBlockedByWindowGrab", &qflags,
-                          Onyx::OverlayFocusFlag_AllowBlockedByWindowGrab);
-        ov->CheckBoxFlags("OverlayFocusFlag_AllowBlockedByPressedItem", &qflags,
-                          Onyx::OverlayFocusFlag_AllowBlockedByPressedItem);
-        ov->CheckBoxFlags("OverlayFocusFlag_AllowBlockedByActiveItem", &qflags,
-                          Onyx::OverlayFocusFlag_AllowBlockedByActiveItem);
-        ov->CheckBoxFlags("OverlayFocusFlag_AllowBlockedByPopup", &qflags, Onyx::OverlayFocusFlag_AllowBlockedByPopup);
-        ov->CheckBoxFlags("OverlayFocusFlag_AllowBlockedByPopupCollapse", &qflags,
-                          Onyx::OverlayFocusFlag_AllowBlockedByPopupCollapse);
-        ov->CheckBoxFlags("OverlayFocusFlag_AllowBlockedByDisabled", &qflags,
-                          Onyx::OverlayFocusFlag_AllowBlockedByDisabled);
-        ov->CheckBoxFlags("OverlayFocusFlag_AllowBlockedByDrag", &qflags, Onyx::OverlayFocusFlag_AllowBlockedByDrag);
-        ov->CheckBoxFlags("OverlayFocusFlag_NoSharedDelay", &qflags, Onyx::OverlayFocusFlag_NoSharedDelay);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByWindow", &qflags,
+                          Onyx::GuiFocusFlag_AllowBlockedByWindow);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByWindowGrab", &qflags,
+                          Onyx::GuiFocusFlag_AllowBlockedByWindowGrab);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByPressedItem", &qflags,
+                          Onyx::GuiFocusFlag_AllowBlockedByPressedItem);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByActiveItem", &qflags,
+                          Onyx::GuiFocusFlag_AllowBlockedByActiveItem);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByPopup", &qflags, Onyx::GuiFocusFlag_AllowBlockedByPopup);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByPopupCollapse", &qflags,
+                          Onyx::GuiFocusFlag_AllowBlockedByPopupCollapse);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByDisabled", &qflags,
+                          Onyx::GuiFocusFlag_AllowBlockedByDisabled);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByDrag", &qflags, Onyx::GuiFocusFlag_AllowBlockedByDrag);
+        gui->CheckBoxFlags("GuiFocusFlag_NoSharedDelay", &qflags, Onyx::GuiFocusFlag_NoSharedDelay);
 
-        ov->BeginDisabled(qflags & Onyx::OverlayFocusFlag_NormalDelay);
-        ov->CheckBoxFlags("OverlayFocusFlag_ShortDelay", &qflags, Onyx::OverlayFocusFlag_ShortDelay);
-        ov->EndDisabled();
+        gui->BeginDisabled(qflags & Onyx::GuiFocusFlag_NormalDelay);
+        gui->CheckBoxFlags("GuiFocusFlag_ShortDelay", &qflags, Onyx::GuiFocusFlag_ShortDelay);
+        gui->EndDisabled();
 
-        ov->BeginDisabled(qflags & Onyx::OverlayFocusFlag_ShortDelay);
-        ov->CheckBoxFlags("OverlayFocusFlag_NormalDelay", &qflags, Onyx::OverlayFocusFlag_NormalDelay);
-        ov->EndDisabled();
+        gui->BeginDisabled(qflags & Onyx::GuiFocusFlag_ShortDelay);
+        gui->CheckBoxFlags("GuiFocusFlag_NormalDelay", &qflags, Onyx::GuiFocusFlag_NormalDelay);
+        gui->EndDisabled();
 
-        ov->CheckBoxFlags("OverlayFocusFlag_Stationary", &qflags, Onyx::OverlayFocusFlag_Stationary);
+        gui->CheckBoxFlags("GuiFocusFlag_Stationary", &qflags, Onyx::GuiFocusFlag_Stationary);
 
-        ov->HorizontalSeparator("Interaction flags");
-        static Onyx::OverlayInteractionFlags interFlags = 0;
-        ov->CheckBoxFlags("OverlayInteractionFlag_PressedEvenWhenAwayFromHover", &interFlags,
-                          Onyx::OverlayInteractionFlag_PressedEvenWhenAwayFromHover);
+        gui->HorizontalSeparator("Interaction flags");
+        static Onyx::GuiInteractionFlags interFlags = 0;
+        gui->CheckBoxFlags("GuiInteractionFlag_PressedEvenWhenAwayFromHover", &interFlags,
+                          Onyx::GuiInteractionFlag_PressedEvenWhenAwayFromHover);
 
-        ov->HorizontalSeparator("The experiment");
+        gui->HorizontalSeparator("The experiment");
         static u32 widget = 0;
-        ov->DropDown("Widget", &widget,
+        gui->DropDown("Widget", &widget,
                      "Button#CheckBox#RadioButton#Tree#Selectable#HorizontalSlider#HorizontalDrag#"
                      "VerticalSlider#VerticalDrag#ColorEditor#ColorButton#DropDown#InputText#InputNumeric#"
                      "ProgressBar#Text#ColorPreview#ColorPicker");
@@ -8000,77 +8000,77 @@ static void drawDemoContents(Overlay *ov, OverlayFlags &flags, const OverlayWind
         switch (widget)
         {
         case Widget_Button:
-            ov->Button("I am to be queried");
+            gui->Button("I am to be queried");
             break;
         case Widget_CheckBox:
-            ov->CheckBox("I am to be queried", &qbool);
+            gui->CheckBox("I am to be queried", &qbool);
             break;
         case Widget_RadioButton:
-            ov->RadioButton("I am to be queried", &qradio, 0);
+            gui->RadioButton("I am to be queried", &qradio, 0);
             break;
         case Widget_Tree:
-            if (ov->PushTree("I am to be queried"))
-                ov->PopTree();
+            if (gui->PushTree("I am to be queried"))
+                gui->PopTree();
             break;
         case Widget_Selectable:
-            ov->Selectable("I am to be queried", &qbool);
+            gui->Selectable("I am to be queried", &qbool);
             break;
         case Widget_HorizontalSlider:
-            ov->HorizontalSlider("I am to be queried", &qvec, 0.f, 10.f);
+            gui->HorizontalSlider("I am to be queried", &qvec, 0.f, 10.f);
             break;
         case Widget_HorizontalDrag:
-            ov->HorizontalDrag("I am to be queried", &qvec, 0.1f, 0.f, 10.f);
+            gui->HorizontalDrag("I am to be queried", &qvec, 0.1f, 0.f, 10.f);
             break;
         case Widget_VerticalSlider:
-            ov->VerticalSlider("I am to be queried", &qvec, 0.f, 10.f);
+            gui->VerticalSlider("I am to be queried", &qvec, 0.f, 10.f);
             break;
         case Widget_VerticalDrag:
-            ov->VerticalDrag("I am to be queried", &qvec, 0.1f, 0.f, 10.f);
+            gui->VerticalDrag("I am to be queried", &qvec, 0.1f, 0.f, 10.f);
             break;
         case Widget_ColorEditor:
-            ov->ColorEditor("I am to be queried", &qcolor);
+            gui->ColorEditor("I am to be queried", &qcolor);
             break;
         case Widget_ColorButton:
-            ov->ColorButton("I am to be queried", &qcolor);
+            gui->ColorButton("I am to be queried", &qcolor);
             break;
         case Widget_DropDown:
-            ov->DropDown("I am to be queried", &qdropdown, "Option A#Option B#Option C");
+            gui->DropDown("I am to be queried", &qdropdown, "Option A#Option B#Option C");
             break;
         case Widget_InputText:
-            ov->InputText("I am to be queried", qbuf, 32);
+            gui->InputText("I am to be queried", qbuf, 32);
             break;
         case Widget_InputNumeric:
-            ov->InputNumeric("I am to be queried", &qint);
+            gui->InputNumeric("I am to be queried", &qint);
             break;
         case Widget_Text:
-            ov->SetNextTextId(ov->IdFromStack("QueryText"));
-            ov->TextRaw("I am to be queried");
+            gui->SetNextTextId(gui->IdFromStack("QueryText"));
+            gui->TextRaw("I am to be queried");
             break;
         case Widget_ColorPreview:
-            ov->ColorPreview("I am to be queried", qcolor);
+            gui->ColorPreview("I am to be queried", qcolor);
             break;
         case Widget_ColorPicker:
-            ov->ColorPicker("I am to be queried", &qcolor);
+            gui->ColorPicker("I am to be queried", &qcolor);
             break;
         }
 
-        const bool hovered = ov->IsItemHovered(qflags);
-        const bool opened = ov->IsItemOpened();
-        const Onyx::OverlayFocusQueryFlags fqflags = ov->QueryItemFocusStatus();
-        const Onyx::OverlayInteractionQueryFlags iqflags = ov->QueryItemInteraction(interFlags);
+        const bool hovered = gui->IsItemHovered(qflags);
+        const bool opened = gui->IsItemOpened();
+        const Onyx::GuiFocusQueryFlags fqflags = gui->QueryItemFocusStatus();
+        const Onyx::GuiInteractionQueryFlags iqflags = gui->QueryItemInteraction(interFlags);
 
-        ov->HorizontalSeparator("Hovering info");
-        ov->Text("Hovered: {}", hovered);
-        ov->Text("Blocked by window: {}", bool(fqflags & Onyx::OverlayFocusQueryFlag_BlockedByWindow));
-        ov->Text("Blocked by window grab: {}", bool(fqflags & Onyx::OverlayFocusQueryFlag_BlockedByWindowGrab));
-        ov->Text("Blocked by pressed item: {}", bool(fqflags & Onyx::OverlayFocusQueryFlag_BlockedByPressedItem));
-        ov->Text("Blocked by active item: {}", bool(fqflags & Onyx::OverlayFocusQueryFlag_BlockedByActiveItem));
-        ov->Text("Blocked by popup : {}", bool(fqflags & Onyx::OverlayFocusQueryFlag_BlockedByPopup));
-        ov->Text("Blocked by popup collapse : {}", bool(fqflags & Onyx::OverlayFocusQueryFlag_BlockedByPopupCollapse));
-        ov->Text("Blocked by disabled : {}", bool(fqflags & Onyx::OverlayFocusQueryFlag_BlockedByDisabled));
-        ov->Text("Natively hovered: {}", bool(fqflags & Onyx::OverlayFocusQueryFlag_Hovered));
+        gui->HorizontalSeparator("Hovering info");
+        gui->Text("Hovered: {}", hovered);
+        gui->Text("Blocked by window: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByWindow));
+        gui->Text("Blocked by window grab: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByWindowGrab));
+        gui->Text("Blocked by pressed item: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByPressedItem));
+        gui->Text("Blocked by active item: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByActiveItem));
+        gui->Text("Blocked by popup : {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByPopup));
+        gui->Text("Blocked by popup collapse : {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByPopupCollapse));
+        gui->Text("Blocked by disabled : {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByDisabled));
+        gui->Text("Natively hovered: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_Hovered));
 
-        ov->HorizontalSeparator("Interaction info");
+        gui->HorizontalSeparator("Interaction info");
 
         static TKit::Clock lclickClock{};
         static TKit::Clock rclickClock{};
@@ -8078,354 +8078,354 @@ static void drawDemoContents(Overlay *ov, OverlayFlags &flags, const OverlayWind
         static TKit::Clock actClock{};
         static TKit::Clock deactClock{};
 
-        if (iqflags & Onyx::OverlayInteractionQueryFlag_LeftClicked)
+        if (iqflags & Onyx::GuiInteractionQueryFlag_LeftClicked)
             lclickClock.Restart();
-        if (iqflags & Onyx::OverlayInteractionQueryFlag_RightClicked)
+        if (iqflags & Onyx::GuiInteractionQueryFlag_RightClicked)
             rclickClock.Restart();
-        if (iqflags & Onyx::OverlayInteractionQueryFlag_DoubleClicked)
+        if (iqflags & Onyx::GuiInteractionQueryFlag_DoubleClicked)
             dclickClock.Restart();
-        if (iqflags & Onyx::OverlayInteractionQueryFlag_Activated)
+        if (iqflags & Onyx::GuiInteractionQueryFlag_Activated)
             actClock.Restart();
-        if (iqflags & Onyx::OverlayInteractionQueryFlag_Deactivated)
+        if (iqflags & Onyx::GuiInteractionQueryFlag_Deactivated)
             deactClock.Restart();
 
-        ov->Text("Hovered: {}", bool(iqflags & Onyx::OverlayInteractionQueryFlag_Hovered));
-        ov->Text("Pressed: {}", bool(iqflags & Onyx::OverlayInteractionQueryFlag_Pressed));
-        ov->Text("Left clicked: {:.1f} seconds ago", lclickClock.GetElapsed().AsSeconds());
-        ov->Text("Right clicked: {:.1f} seconds ago", rclickClock.GetElapsed().AsSeconds());
-        ov->Text("Double clicked: {:.1f} seconds ago", dclickClock.GetElapsed().AsSeconds());
-        ov->Text("Active: {}", bool(iqflags & Onyx::OverlayInteractionQueryFlag_Active));
-        ov->Text("Activated: {:.1f} seconds ago", actClock.GetElapsed().AsSeconds());
-        ov->Text("Deactivated: {:.1f} seconds ago", deactClock.GetElapsed().AsSeconds());
-        ov->Text("Dragged: {}", bool(iqflags & Onyx::OverlayInteractionQueryFlag_DragSource));
-        ov->Text("Drag hovered: {}", bool(iqflags & Onyx::OverlayInteractionQueryFlag_DragTarget));
-        ov->Text("Popup open: {}", bool(iqflags & Onyx::OverlayInteractionQueryFlag_PopupOpen));
+        gui->Text("Hovered: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_Hovered));
+        gui->Text("Pressed: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_Pressed));
+        gui->Text("Left clicked: {:.1f} seconds ago", lclickClock.GetElapsed().AsSeconds());
+        gui->Text("Right clicked: {:.1f} seconds ago", rclickClock.GetElapsed().AsSeconds());
+        gui->Text("Double clicked: {:.1f} seconds ago", dclickClock.GetElapsed().AsSeconds());
+        gui->Text("Active: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_Active));
+        gui->Text("Activated: {:.1f} seconds ago", actClock.GetElapsed().AsSeconds());
+        gui->Text("Deactivated: {:.1f} seconds ago", deactClock.GetElapsed().AsSeconds());
+        gui->Text("Dragged: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_DragSource));
+        gui->Text("Drag hovered: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_DragTarget));
+        gui->Text("Popup open: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_PopupOpen));
 
-        ov->HorizontalSeparator("State info");
-        ov->Text("Opened: {}", opened);
+        gui->HorizontalSeparator("State info");
+        gui->Text("Opened: {}", opened);
 
-        ov->HorizontalSeparator("Interaction info");
-        ov->Text("Want capture mouse: {}", ov->WantCaptureMouse());
-        ov->Text("Want capture scroll: {}", ov->WantCaptureScroll());
-        ov->Text("Want capture keyboard: {}", ov->WantCaptureKeyboard());
+        gui->HorizontalSeparator("Interaction info");
+        gui->Text("Want capture mouse: {}", gui->WantCaptureMouse());
+        gui->Text("Want capture scroll: {}", gui->WantCaptureScroll());
+        gui->Text("Want capture keyboard: {}", gui->WantCaptureKeyboard());
 
-        ov->PopTree();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Selectables", drawLines))
+    if (gui->PushTree("Selectables", drawLines))
     {
-        static Onyx::OverlaySelectableFlags sflags = 0;
+        static Onyx::GuiSelectableFlags sflags = 0;
 
-        ov->CheckBoxFlags("OverlaySelectableFlag_SpanLabelWidth", &sflags, Onyx::OverlaySelectableFlag_SpanLabelWidth);
-        ov->CheckBoxFlags("OverlaySelectableFlag_SelectOnDoubleClick", &sflags,
-                          Onyx::OverlaySelectableFlag_SelectOnDoubleClick);
-        ov->CheckBoxFlags("OverlaySelectableFlag_Highlight", &sflags, Onyx::OverlaySelectableFlag_Highlight);
-        ov->CheckBoxFlags("OverlaySelectableFlag_CheckBox", &sflags, Onyx::OverlaySelectableFlag_CheckBox);
+        gui->CheckBoxFlags("GuiSelectableFlag_SpanLabelWidth", &sflags, Onyx::GuiSelectableFlag_SpanLabelWidth);
+        gui->CheckBoxFlags("GuiSelectableFlag_SelectOnDoubleClick", &sflags,
+                          Onyx::GuiSelectableFlag_SelectOnDoubleClick);
+        gui->CheckBoxFlags("GuiSelectableFlag_Highlight", &sflags, Onyx::GuiSelectableFlag_Highlight);
+        gui->CheckBoxFlags("GuiSelectableFlag_CheckBox", &sflags, Onyx::GuiSelectableFlag_CheckBox);
 
-        ov->Selectable("I am not selected at all##One", false, sflags);
-        ov->Selectable("I am permanently selected", true, sflags);
-        ov->Selectable("I am not selected at all##Two", false, sflags);
+        gui->Selectable("I am not selected at all##One", false, sflags);
+        gui->Selectable("I am permanently selected", true, sflags);
+        gui->Selectable("I am not selected at all##Two", false, sflags);
 
         static bool enabled[3] = {false, false, false};
-        ov->Selectable("I can be toggled on and off##One", &enabled[0], sflags);
-        ov->Selectable("I can be toggled on and off##Two", &enabled[1], sflags);
+        gui->Selectable("I can be toggled on and off##One", &enabled[0], sflags);
+        gui->Selectable("I can be toggled on and off##Two", &enabled[1], sflags);
 
-        ov->BeginSelectable(&enabled[2], sflags);
-        ov->TextRaw("I am a fancy selectable");
-        ov->TextRaw("I even have multiple lines");
-        ov->EndSelectable();
+        gui->BeginSelectable(&enabled[2], sflags);
+        gui->TextRaw("I am a fancy selectable");
+        gui->TextRaw("I even have multiple lines");
+        gui->EndSelectable();
 
         const TKit::FixedArray<TKit::StringView, 8> elements{"Element 1", "Element 2", "Element 3", "Element 4",
                                                              "Element 5", "Element 6", "Element 7", "Element 8"};
 
         static u32 idx = 0;
-        ov->ListBox<TKit::StringView>("List box 1", &idx, elements, sflags);
-        ov->ListBox("List box 2##You should not see this", &idx, "I am#part of#the same#string", sflags);
+        gui->ListBox<TKit::StringView>("List box 1", &idx, elements, sflags);
+        gui->ListBox("List box 2##You should not see this", &idx, "I am#part of#the same#string", sflags);
 
-        ov->PopTree();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Scroll area", drawLines))
+    if (gui->PushTree("Scroll area", drawLines))
     {
         static f32v2 dimensions = {400.f, 200.f};
         static bool xunlim = true;
-        static Onyx::OverlayScrollFlags sflags = 0;
-        ov->CheckBoxFlags("OverlayScrollFlag_Borders", &sflags, Onyx::OverlayScrollFlag_Borders);
-        ov->CheckBoxFlags("OverlayScrollFlag_Title", &sflags, Onyx::OverlayScrollFlag_Title);
-        ov->CheckBoxFlags("OverlayScrollFlag_NoBackground", &sflags, Onyx::OverlayScrollFlag_NoBackground);
-        ov->CheckBoxFlags("OverlayScrollFlag_NoScrollBar", &sflags, Onyx::OverlayScrollFlag_NoScrollBar);
-        ov->CheckBoxFlags("OverlayScrollFlag_NoVerticalScroll", &sflags, Onyx::OverlayScrollFlag_NoVerticalScroll);
-        ov->CheckBoxFlags("OverlayScrollFlag_HorizontalScroll", &sflags, Onyx::OverlayScrollFlag_HorizontalScroll);
+        static Onyx::GuiScrollFlags sflags = 0;
+        gui->CheckBoxFlags("GuiScrollFlag_Borders", &sflags, Onyx::GuiScrollFlag_Borders);
+        gui->CheckBoxFlags("GuiScrollFlag_Title", &sflags, Onyx::GuiScrollFlag_Title);
+        gui->CheckBoxFlags("GuiScrollFlag_NoBackground", &sflags, Onyx::GuiScrollFlag_NoBackground);
+        gui->CheckBoxFlags("GuiScrollFlag_NoScrollBar", &sflags, Onyx::GuiScrollFlag_NoScrollBar);
+        gui->CheckBoxFlags("GuiScrollFlag_NoVerticalScroll", &sflags, Onyx::GuiScrollFlag_NoVerticalScroll);
+        gui->CheckBoxFlags("GuiScrollFlag_HorizontalScroll", &sflags, Onyx::GuiScrollFlag_HorizontalScroll);
 
-        ov->CheckBox("Unlimited width", &xunlim);
+        gui->CheckBox("Unlimited width", &xunlim);
         if (xunlim)
-            ov->HorizontalSlider("Maximum height", &dimensions[1], 50.f, 800.f, "{:.0f}");
+            gui->HorizontalSlider("Maximum height", &dimensions[1], 50.f, 800.f, "{:.0f}");
         else
-            ov->HorizontalSlider("Maximum dimensions", &dimensions, 50.f, 800.f, "{:.0f}");
+            gui->HorizontalSlider("Maximum dimensions", &dimensions, 50.f, 800.f, "{:.0f}");
 
-        ov->BeginScroll("Title", {xunlim ? TKIT_F32_MAX : dimensions[0], dimensions[1]}, sflags);
+        gui->BeginScroll("Title", {xunlim ? TKIT_F32_MAX : dimensions[0], dimensions[1]}, sflags);
 
-        // ov->TextRaw("I am a long text that will require you to scroll horizontally to read fully, allowing me to "
+        // gui->TextRaw("I am a long text that will require you to scroll horizontally to read fully, allowing me to "
         //             "showcase the feature");
-        ov->Button("I am a useless button");
-        if (ov->PushTree("Some content", Onyx::OverlayTreeFlag_StartOpen))
+        gui->Button("I am a useless button");
+        if (gui->PushTree("Some content", Onyx::GuiTreeFlag_StartOpen))
         {
             for (u32 i = 0; i < 10; ++i)
-                ov->Text("Bla bla");
-            ov->PopTree();
+                gui->Text("Bla bla");
+            gui->PopTree();
         }
 
-        ov->BeginScroll("I am yet another scroll", {200.f, 200.f}, sflags);
-        if (ov->PushTree("Some more content"))
+        gui->BeginScroll("I am yet another scroll", {200.f, 200.f}, sflags);
+        if (gui->PushTree("Some more content"))
         {
             for (u32 i = 0; i < 10; ++i)
-                ov->Text("Bla bla");
-            ov->PopTree();
+                gui->Text("Bla bla");
+            gui->PopTree();
         }
-        ov->EndScroll();
+        gui->EndScroll();
 
-        ov->EndScroll();
-        ov->PopTree();
+        gui->EndScroll();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Sliders/Drags", drawLines))
+    if (gui->PushTree("Sliders/Drags", drawLines))
     {
-        static Onyx::OverlaySliderFlags sflags = 0;
-        ov->CheckBoxFlags("OverlaySliderFlag_ClampOnInput", &sflags, Onyx::OverlaySliderFlag_ClampOnInput);
-        ov->CheckBoxFlags("OverlaySliderFlag_Logarithmic", &sflags, Onyx::OverlaySliderFlag_Logarithmic);
-        ov->CheckBoxFlags("OverlaySliderFlag_NoRoundToFormat", &sflags, Onyx::OverlaySliderFlag_NoRoundToFormat);
-        ov->CheckBoxFlags("OverlaySliderFlag_NoInput", &sflags, Onyx::OverlaySliderFlag_NoInput);
-        ov->CheckBoxFlags("OverlaySliderFlag_NoValueLabelClamp", &sflags, Onyx::OverlaySliderFlag_NoValueLabelClamp);
+        static Onyx::GuiSliderFlags sflags = 0;
+        gui->CheckBoxFlags("GuiSliderFlag_ClampOnInput", &sflags, Onyx::GuiSliderFlag_ClampOnInput);
+        gui->CheckBoxFlags("GuiSliderFlag_Logarithmic", &sflags, Onyx::GuiSliderFlag_Logarithmic);
+        gui->CheckBoxFlags("GuiSliderFlag_NoRoundToFormat", &sflags, Onyx::GuiSliderFlag_NoRoundToFormat);
+        gui->CheckBoxFlags("GuiSliderFlag_NoInput", &sflags, Onyx::GuiSliderFlag_NoInput);
+        gui->CheckBoxFlags("GuiSliderFlag_NoValueLabelClamp", &sflags, Onyx::GuiSliderFlag_NoValueLabelClamp);
 
-        ov->HorizontalSeparator("Horizontal sliders");
+        gui->HorizontalSeparator("Horizontal sliders");
         static f32 fval[2] = {4, 7};
-        ov->Text("Underlying values: {:.2f}, {:.2f}", fval[0], fval[1]);
+        gui->Text("Underlying values: {:.2f}, {:.2f}", fval[0], fval[1]);
 
-        ov->HorizontalSlider("My slider float", fval, 0.f, 10.f, "Value: {:.1f}", 2, sflags);
-        ov->HorizontalSlider("My other slider float", fval, -10.f, 20.f, "{:.2f}", 1, sflags);
+        gui->HorizontalSlider("My slider float", fval, 0.f, 10.f, "Value: {:.1f}", 2, sflags);
+        gui->HorizontalSlider("My other slider float", fval, -10.f, 20.f, "{:.2f}", 1, sflags);
 
         static i32 ival = 7;
-        ov->Text("Underlying value: {}", ival);
-        ov->HorizontalSlider("My slider int", &ival, -3, 28, nullptr, 1, sflags);
-        ov->HorizontalSlider("My small slider int", &ival, 0, 2, nullptr, 1, sflags);
+        gui->Text("Underlying value: {}", ival);
+        gui->HorizontalSlider("My slider int", &ival, -3, 28, nullptr, 1, sflags);
+        gui->HorizontalSlider("My small slider int", &ival, 0, 2, nullptr, 1, sflags);
 
-        ov->HorizontalSeparator("Horizontal drags");
+        gui->HorizontalSeparator("Horizontal drags");
         static f32 speed = 0.1f;
-        ov->HorizontalSlider("Drag speed", &speed, 1e-2f, 10.f, "{:.2f}", 1, Onyx::OverlaySliderFlag_Logarithmic);
+        gui->HorizontalSlider("Drag speed", &speed, 1e-2f, 10.f, "{:.2f}", 1, Onyx::GuiSliderFlag_Logarithmic);
 
-        ov->HorizontalDrag("My drag float", fval, speed, 0.f, 10.f, "Value: {:.1f}", 2, sflags);
-        ov->HorizontalDrag("My other drag float", fval, speed, -10.f, 20.f, "{:.2f}", 1, sflags);
+        gui->HorizontalDrag("My drag float", fval, speed, 0.f, 10.f, "Value: {:.1f}", 2, sflags);
+        gui->HorizontalDrag("My other drag float", fval, speed, -10.f, 20.f, "{:.2f}", 1, sflags);
 
-        ov->HorizontalDrag("My drag int", &ival, speed, -3, 28, nullptr, 1, sflags);
-        ov->HorizontalDrag("My small drag int", &ival, speed, 0, 2, nullptr, 1, sflags);
+        gui->HorizontalDrag("My drag int", &ival, speed, -3, 28, nullptr, 1, sflags);
+        gui->HorizontalDrag("My small drag int", &ival, speed, 0, 2, nullptr, 1, sflags);
 
         static u32 uval2[3] = {7, 2, 5};
-        ov->HorizontalDrag("My drag uint", uval2, speed, 1, 87, nullptr, 3, sflags);
+        gui->HorizontalDrag("My drag uint", uval2, speed, 1, 87, nullptr, 3, sflags);
 
-        ov->PushId("Vertical");
+        gui->PushId("Vertical");
 
-        ov->HorizontalSeparator("Vertical sliders");
+        gui->HorizontalSeparator("Vertical sliders");
 
-        ov->PushPanel(LayoutDirection_LeftToRight);
+        gui->PushPanel(LayoutDirection_LeftToRight);
 
-        ov->VerticalSlider("My slider float", fval, 0.f, 10.f, "Value: {:.1f}", 2, sflags);
-        ov->VerticalSlider("My other slider float", fval, -10.f, 20.f, "{:.2f}", 1, sflags);
+        gui->VerticalSlider("My slider float", fval, 0.f, 10.f, "Value: {:.1f}", 2, sflags);
+        gui->VerticalSlider("My other slider float", fval, -10.f, 20.f, "{:.2f}", 1, sflags);
 
-        ov->VerticalSlider("My slider int", &ival, -3, 28, nullptr, 1, sflags);
-        ov->VerticalSlider("My small slider int", &ival, 0, 2, nullptr, 1, sflags);
+        gui->VerticalSlider("My slider int", &ival, -3, 28, nullptr, 1, sflags);
+        gui->VerticalSlider("My small slider int", &ival, 0, 2, nullptr, 1, sflags);
 
-        ov->PopPanel();
+        gui->PopPanel();
 
-        ov->HorizontalSeparator("Vertical drags");
+        gui->HorizontalSeparator("Vertical drags");
 
-        ov->PushPanel(LayoutDirection_LeftToRight);
+        gui->PushPanel(LayoutDirection_LeftToRight);
 
-        ov->VerticalDrag("My drag float", fval, speed, 0.f, 10.f, "Value: {:.1f}", 2, sflags);
-        ov->VerticalDrag("My other drag float", fval, speed, -10.f, 20.f, "{:.2f}", 1, sflags);
+        gui->VerticalDrag("My drag float", fval, speed, 0.f, 10.f, "Value: {:.1f}", 2, sflags);
+        gui->VerticalDrag("My other drag float", fval, speed, -10.f, 20.f, "{:.2f}", 1, sflags);
 
-        ov->VerticalDrag("My drag int", &ival, speed, -3, 28, nullptr, 1, sflags);
-        ov->VerticalDrag("My small drag int", &ival, speed, 0, 2, nullptr, 1, sflags);
+        gui->VerticalDrag("My drag int", &ival, speed, -3, 28, nullptr, 1, sflags);
+        gui->VerticalDrag("My small drag int", &ival, speed, 0, 2, nullptr, 1, sflags);
 
-        ov->VerticalDrag("My drag uint", uval2, speed, 1, 87, nullptr, 3, sflags);
+        gui->VerticalDrag("My drag uint", uval2, speed, 1, 87, nullptr, 3, sflags);
 
-        ov->PopPanel();
-        ov->PopId();
+        gui->PopPanel();
+        gui->PopId();
 
-        ov->PopTree();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Tabs", drawLines))
+    if (gui->PushTree("Tabs", drawLines))
     {
-        static Onyx::OverlayTabBarFlags tflags = 0;
+        static Onyx::GuiTabBarFlags tflags = 0;
         static bool tab1 = true;
         static bool tab3 = true;
-        ov->CheckBoxFlags("OverlayTabBarFlag_Reorderable", &tflags, Onyx::OverlayTabBarFlag_Reorderable);
-        ov->CheckBoxFlags("OverlayTabBarFlag_NoBottomLine", &tflags, Onyx::OverlayTabBarFlag_NoBottomLine);
-        ov->CheckBoxFlags("OverlayTabBarFlag_HideTabBar", &tflags, Onyx::OverlayTabBarFlag_HideTabBar);
-        ov->CheckBoxFlags("OverlayTabBarFlag_NoHorizontalScroll", &tflags, Onyx::OverlayTabBarFlag_NoHorizontalScroll);
-        ov->CheckBox("Enable tab 1", &tab1);
-        ov->CheckBox("Enable tab 3", &tab3);
+        gui->CheckBoxFlags("GuiTabBarFlag_Reorderable", &tflags, Onyx::GuiTabBarFlag_Reorderable);
+        gui->CheckBoxFlags("GuiTabBarFlag_NoBottomLine", &tflags, Onyx::GuiTabBarFlag_NoBottomLine);
+        gui->CheckBoxFlags("GuiTabBarFlag_HideTabBar", &tflags, Onyx::GuiTabBarFlag_HideTabBar);
+        gui->CheckBoxFlags("GuiTabBarFlag_NoHorizontalScroll", &tflags, Onyx::GuiTabBarFlag_NoHorizontalScroll);
+        gui->CheckBox("Enable tab 1", &tab1);
+        gui->CheckBox("Enable tab 3", &tab3);
 
-        ov->BeginTabBar("Example", tflags);
-        if (ov->BeginTab("Tab 1", &tab1, Onyx::OverlayTabFlag_StartOpen))
+        gui->BeginTabBar("Example", tflags);
+        if (gui->BeginTab("Tab 1", &tab1, Onyx::GuiTabFlag_StartOpen))
         {
-            ov->TextRaw("I am tab 1");
-            ov->EndTab();
+            gui->TextRaw("I am tab 1");
+            gui->EndTab();
         }
-        if (ov->BeginTab("Tab 2"))
+        if (gui->BeginTab("Tab 2"))
         {
-            ov->TextRaw("I am tab 2");
-            ov->BeginTabBar("Nested");
+            gui->TextRaw("I am tab 2");
+            gui->BeginTabBar("Nested");
 
-            if (ov->BeginTab("Hello", Onyx::OverlayTabFlag_StartOpen))
+            if (gui->BeginTab("Hello", Onyx::GuiTabFlag_StartOpen))
             {
-                ov->TextRaw("I am text inside a nested tab");
-                ov->EndTab();
+                gui->TextRaw("I am text inside a nested tab");
+                gui->EndTab();
             }
-            if (ov->BeginTab("Hi!"))
+            if (gui->BeginTab("Hi!"))
             {
-                ov->TextRaw("I am also text inside a nested tab");
-                ov->EndTab();
+                gui->TextRaw("I am also text inside a nested tab");
+                gui->EndTab();
             }
-            ov->EndTabBar();
+            gui->EndTabBar();
 
-            ov->EndTab();
+            gui->EndTab();
         }
-        if (ov->BeginTab("Tab 3", &tab3))
+        if (gui->BeginTab("Tab 3", &tab3))
         {
-            ov->TextRaw("I am tab 3");
-            ov->EndTab();
+            gui->TextRaw("I am tab 3");
+            gui->EndTab();
         }
-        ov->EndTabBar();
-        ov->PopTree();
+        gui->EndTabBar();
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Text", drawLines))
+    if (gui->PushTree("Text", drawLines))
     {
-        ov->TextRaw("This is some raw text");
-        ov->TextRaw(Onyx::TextMode_Wrapped,
+        gui->TextRaw("This is some raw text");
+        gui->TextRaw(Onyx::TextMode_Wrapped,
                     "This is some text that should wrap because it is too long to fit into the width of the window");
-        ov->TextIconRaw(0x2A, "A bullet!");
-        ov->TextIcon(0x3E, "Here is the delta time again: {:.2f} ms", ftime);
-        ov->PopTree();
+        gui->TextIconRaw(0x2A, "A bullet!");
+        gui->TextIcon(0x3E, "Here is the delta time again: {:.2f} ms", ftime);
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Tooltips", drawLines))
+    if (gui->PushTree("Tooltips", drawLines))
     {
-        static Onyx::OverlayTooltipFlags tflags = 0;
-        ov->CheckBoxFlags("OverlayTooltipFlag_NoPromotion", &tflags, Onyx::OverlayTooltipFlag_NoPromotion);
+        static Onyx::GuiTooltipFlags tflags = 0;
+        gui->CheckBoxFlags("GuiTooltipFlag_NoPromotion", &tflags, Onyx::GuiTooltipFlag_NoPromotion);
 
-        ov->Button("I am an instant tooltip", Onyx::OverlayButtonFlag_SpanFullWidth);
-        if (ov->IsItemHovered())
-            ov->SetTooltip(tflags, "I am instant!");
+        gui->Button("I am an instant tooltip", Onyx::GuiButtonFlag_SpanFullWidth);
+        if (gui->IsItemHovered())
+            gui->SetTooltip(tflags, "I am instant!");
 
-        ov->Button("I am a short-delayed tooltip", Onyx::OverlayButtonFlag_SpanFullWidth);
-        if (ov->IsItemHovered(Onyx::OverlayFocusFlag_ShortDelay))
-            ov->SetTooltip(tflags, "I am a bit delayed!");
+        gui->Button("I am a short-delayed tooltip", Onyx::GuiButtonFlag_SpanFullWidth);
+        if (gui->IsItemHovered(Onyx::GuiFocusFlag_ShortDelay))
+            gui->SetTooltip(tflags, "I am a bit delayed!");
 
-        ov->Button("I am a normal-delayed tooltip", Onyx::OverlayButtonFlag_SpanFullWidth);
-        if (ov->IsItemHovered(Onyx::OverlayFocusFlag_NormalDelay))
-            ov->SetTooltip(tflags, "I am delayed!");
+        gui->Button("I am a normal-delayed tooltip", Onyx::GuiButtonFlag_SpanFullWidth);
+        if (gui->IsItemHovered(Onyx::GuiFocusFlag_NormalDelay))
+            gui->SetTooltip(tflags, "I am delayed!");
 
-        ov->Button("I am a stationary tooltip", Onyx::OverlayButtonFlag_SpanFullWidth);
-        if (ov->IsItemHovered(Onyx::OverlayFocusFlag_Stationary | Onyx::OverlayFocusFlag_NormalDelay))
-            ov->SetTooltip(tflags, "I am stationary!");
-        ov->PopTree();
+        gui->Button("I am a stationary tooltip", Onyx::GuiButtonFlag_SpanFullWidth);
+        if (gui->IsItemHovered(Onyx::GuiFocusFlag_Stationary | Onyx::GuiFocusFlag_NormalDelay))
+            gui->SetTooltip(tflags, "I am stationary!");
+        gui->PopTree();
     }
 
-    if (ov->PushTree("Trees", drawLines))
+    if (gui->PushTree("Trees", drawLines))
     {
-        static Onyx::OverlayTreeFlags tflags = 0;
-        ov->CheckBoxFlags("OverlayTreeFlag_DrawLines", &tflags, drawLines);
-        ov->CheckBoxFlags("OverlayTreeFlag_ToggleOnArrow", &tflags, Onyx::OverlayTreeFlag_ToggleOnArrow);
-        ov->CheckBoxFlags("OverlayTreeFlag_OpenOnDoubleClick", &tflags, Onyx::OverlayTreeFlag_OpenOnDoubleClick);
-        ov->CheckBoxFlags("OverlayTreeFlag_SpanLabelWidth", &tflags, Onyx::OverlayTreeFlag_SpanLabelWidth);
-        ov->CheckBoxFlags("OverlayTreeFlag_Framed", &tflags, Onyx::OverlayTreeFlag_Framed);
-        ov->CheckBoxFlags("OverlayTreeFlag_NoIndent", &tflags, Onyx::OverlayTreeFlag_NoIndent);
+        static Onyx::GuiTreeFlags tflags = 0;
+        gui->CheckBoxFlags("GuiTreeFlag_DrawLines", &tflags, drawLines);
+        gui->CheckBoxFlags("GuiTreeFlag_ToggleOnArrow", &tflags, Onyx::GuiTreeFlag_ToggleOnArrow);
+        gui->CheckBoxFlags("GuiTreeFlag_OpenOnDoubleClick", &tflags, Onyx::GuiTreeFlag_OpenOnDoubleClick);
+        gui->CheckBoxFlags("GuiTreeFlag_SpanLabelWidth", &tflags, Onyx::GuiTreeFlag_SpanLabelWidth);
+        gui->CheckBoxFlags("GuiTreeFlag_Framed", &tflags, Onyx::GuiTreeFlag_Framed);
+        gui->CheckBoxFlags("GuiTreeFlag_NoIndent", &tflags, Onyx::GuiTreeFlag_NoIndent);
 
-        if (ov->PushTree("Click me", tflags))
+        if (gui->PushTree("Click me", tflags))
         {
-            if (ov->PushTree("Simple example", tflags))
+            if (gui->PushTree("Simple example", tflags))
             {
-                ov->Button("Hello");
-                ov->PopTree();
+                gui->Button("Hello");
+                gui->PopTree();
             }
-            if (ov->PushTree("I am open", tflags | Onyx::OverlayTreeFlag_StartOpen))
+            if (gui->PushTree("I am open", tflags | Onyx::GuiTreeFlag_StartOpen))
             {
-                ov->Text("You can see me");
-                ov->PopTree();
+                gui->Text("You can see me");
+                gui->PopTree();
             }
-            ov->PopTree();
+            gui->PopTree();
         }
-        ov->PopTree();
+        gui->PopTree();
     }
-    ov->EndDisabled();
+    gui->EndDisabled();
 }
 
-void Overlay::ShowDemo(bool *enabled)
+void Gui::ShowDemo(bool *enabled)
 {
-    TKIT_PROFILE_NSCOPE("Onyx::Overlay::Demo");
-    static Onyx::OverlayWindowFlags wflags = 0;
+    TKIT_PROFILE_NSCOPE("Onyx::Gui::Demo");
+    static Onyx::GuiWindowFlags wflags = 0;
 
-    Overlay *ov = this;
+    Gui *gui = this;
 
-    if (ov->Flags & OverlayFlag_FloatingMode)
+    if (gui->Flags & GuiFlag_FloatingMode)
         s_FullScreenDockSpace = false;
     if (s_FullScreenDockSpace)
-        ov->FullScreenDockSpace(Onyx::OverlayDockNodeFlag_CanBeEmpty,
-                                Onyx::OverlayWindowFlag_NoBackground | Onyx::OverlayWindowFlag_MousePassThrough |
-                                    Onyx::OverlayWindowFlag_DockSpaceUndockWhenNotSubmitted);
+        gui->FullScreenDockSpace(Onyx::GuiDockNodeFlag_CanBeEmpty,
+                                Onyx::GuiWindowFlag_NoBackground | Onyx::GuiWindowFlag_MousePassThrough |
+                                    Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
 
-    if (s_EnableMainMenu && ov->BeginMainMenuBar())
+    if (s_EnableMainMenu && gui->BeginMainMenuBar())
     {
-        drawDemoMenus(ov);
-        ov->EndMainMenuBar();
+        drawDemoMenus(gui);
+        gui->EndMainMenuBar();
     }
 
-    if (ov->BeginWindow("Overlay demo", enabled, wflags | Onyx::OverlayWindowFlag_MenuBar))
+    if (gui->BeginWindow("Gui demo", enabled, wflags | Onyx::GuiWindowFlag_MenuBar))
     {
-        drawDemoContents(ov, ov->Flags, wflags, 0);
-        ov->EndWindow();
+        drawDemoContents(gui, gui->Flags, wflags, 0);
+        gui->EndWindow();
     }
 
-    if (ov->BeginWindow("Window settings", &s_EnableSettings, wflags))
+    if (gui->BeginWindow("Window settings", &s_EnableSettings, wflags))
     {
-        if (ov->BeginMenuBar())
+        if (gui->BeginMenuBar())
         {
-            drawDemoMenus(ov);
-            ov->EndMenuBar();
+            drawDemoMenus(gui);
+            gui->EndMenuBar();
         }
-        editDemoWindowFlags(ov, &wflags);
-        ov->EndWindow();
+        editDemoWindowFlags(gui, &wflags);
+        gui->EndWindow();
     }
-    if (ov->BeginWindow("Style editor", &s_EnableStyleEditor, wflags))
+    if (gui->BeginWindow("Style editor", &s_EnableStyleEditor, wflags))
     {
-        ov->ShowStyleEditor();
-        ov->EndWindow();
+        gui->ShowStyleEditor();
+        gui->EndWindow();
     }
 #ifdef TKIT_ENABLE_ENSURE
-    if (ov->BeginWindow("Tier allocator statistics", &s_EnableTier, wflags))
+    if (gui->BeginWindow("Tier allocator statistics", &s_EnableTier, wflags))
     {
-        ov->ShowTierAllocatorStatistics();
-        ov->EndWindow();
+        gui->ShowTierAllocatorStatistics();
+        gui->EndWindow();
     }
 #endif
 
-    if (ov->BeginWindow("Overlay demo"))
+    if (gui->BeginWindow("Gui demo"))
     {
-        if (ov->PushTree("Miscellaneous", Onyx::OverlayTreeFlag_DrawLines))
+        if (gui->PushTree("Miscellaneous", Onyx::GuiTreeFlag_DrawLines))
         {
-            ov->TextRaw(Onyx::TextMode_Wrapped, "Nothing to see here! This is extra content to demonstrate "
+            gui->TextRaw(Onyx::TextMode_Wrapped, "Nothing to see here! This is extra content to demonstrate "
                                                 "appending multiple times to a window after it has "
                                                 "been closed");
-            if (ov->BeginMenu("A rogue menu item"))
+            if (gui->BeginMenu("A rogue menu item"))
             {
-                drawDemoMenus(ov);
-                ov->EndMenu();
+                drawDemoMenus(gui);
+                gui->EndMenu();
             }
-            ov->PopTree();
+            gui->PopTree();
         }
-        ov->EndWindow();
+        gui->EndWindow();
     }
 }
 
@@ -8445,7 +8445,7 @@ static TKit::StackString fmts(const usz bytes)
         return fmt("{:.2f} kib", f32(bytes) / f32(1_kib));
     return fmt("{:L} b", bytes);
 }
-void Overlay::ShowTierAllocatorStatistics()
+void Gui::ShowTierAllocatorStatistics()
 {
     TKit::TierAllocator *tier = TKit::GetTier();
     const auto &tiers = tier->GetTiers();
@@ -8488,9 +8488,9 @@ void Overlay::ShowTierAllocatorStatistics()
 }
 #endif
 
-void Overlay::ShowStyleEditor()
+void Gui::ShowStyleEditor()
 {
-    TKIT_PROFILE_NSCOPE("Onyx::Overlay::StyleEditor");
+    TKIT_PROFILE_NSCOPE("Onyx::Gui::StyleEditor");
     Layout *ly = m_Active->GetActiveLayout();
 
     constexpr u32 bufSize = 128;
@@ -8500,20 +8500,20 @@ void Overlay::ShowStyleEditor()
 
     BeginTabBar("Style");
 
-    if (BeginTab("Colors", OverlayTabFlag_StartOpen))
+    if (BeginTab("Colors", GuiTabFlag_StartOpen))
     {
         const auto colorEditor = [&](const TKit::StringView str, const u32 col) {
             if (colorFilter[0] != 0 && !str.Contains(colorFilter))
                 return;
 
             static TKit::Clock flashClock{};
-            static OverlayColors backup;
+            static GuiColors backup;
             static u32 flashing = TKIT_U32_MAX;
 
             ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_LeftToRight,
                                    .Alignment = TopLeft,
                                    .Sizing = {grow(), fit()},
-                                   .ChildGap = m_Style[OverlayStyle_ChildGap]});
+                                   .ChildGap = m_Style[GuiStyle_ChildGap]});
             PushId(str);
             if (Button("?"))
             {
@@ -8521,7 +8521,7 @@ void Overlay::ShowStyleEditor()
                 backup[col] = m_Style.Colors[col];
                 flashClock.Restart();
             }
-            if (BeginItemTooltip(OverlayFocusFlag_ShortDelay))
+            if (BeginItemTooltip(GuiFocusFlag_ShortDelay))
             {
                 TextRaw("Press this button to flash this color and easily identify where it is used");
                 EndTooltip();
@@ -8543,9 +8543,9 @@ void Overlay::ShowStyleEditor()
             }
 
             ColorEditor(fmt("[{}] {}", col, str), &m_Style.Colors[col]);
-            if (BeginPopupContextItem({IdFromStack(col), "Default"}, OverlayWindowFlag_AutoResize |
-                                                                         OverlayWindowFlag_BringToTop |
-                                                                         OverlayWindowFlag_NoHeaderBar))
+            if (BeginPopupContextItem({IdFromStack(col), "Default"}, GuiWindowFlag_AutoResize |
+                                                                         GuiWindowFlag_BringToTop |
+                                                                         GuiWindowFlag_NoHeaderBar))
             {
                 if (Button("Reset to default"))
                 {
@@ -8561,61 +8561,61 @@ void Overlay::ShowStyleEditor()
 
         InputText("Filter##Colors", colorFilter, bufSize);
 
-        colorEditor("None", OverlayColor_None);
-        colorEditor("Text", OverlayColor_Text);
-        colorEditor("Line", OverlayColor_Line);
-        colorEditor("DockPreview", OverlayColor_DockPreview);
-        colorEditor("DockSpaceBackground", OverlayColor_DockSpaceBackground);
-        colorEditor("DragOutline", OverlayColor_DragOutline);
-        colorEditor("InputCursor", OverlayColor_InputCursor);
-        colorEditor("InputHighlight", OverlayColor_InputHighlight);
-        colorEditor("InputBackgroundIdle", OverlayColor_InputBackgroundIdle);
-        colorEditor("InputBackgroundHovered", OverlayColor_InputBackgroundHovered);
-        colorEditor("InputBackgroundActive", OverlayColor_InputBackgroundActive);
-        colorEditor("WindowBorderIdle", OverlayColor_WindowBorderIdle);
-        colorEditor("WindowBorderHovered", OverlayColor_WindowBorderHovered);
-        colorEditor("WindowBorderPressed", OverlayColor_WindowBorderPressed);
-        colorEditor("Header", OverlayColor_Header);
-        colorEditor("ButtonIdle", OverlayColor_ButtonIdle);
-        colorEditor("ButtonHovered", OverlayColor_ButtonHovered);
-        colorEditor("ButtonPressed", OverlayColor_ButtonPressed);
-        colorEditor("CheckBoxIdle", OverlayColor_CheckBoxIdle);
-        colorEditor("CheckBoxHovered", OverlayColor_CheckBoxHovered);
-        colorEditor("CheckBoxPressed", OverlayColor_CheckBoxPressed);
-        colorEditor("CheckBoxInner", OverlayColor_CheckBoxInner);
-        colorEditor("SliderIdle", OverlayColor_SliderIdle);
-        colorEditor("SliderHovered", OverlayColor_SliderHovered);
-        colorEditor("SliderPressed", OverlayColor_SliderPressed);
-        colorEditor("SliderInner", OverlayColor_SliderInner);
-        colorEditor("DragIdle", OverlayColor_DragIdle);
-        colorEditor("DragHovered", OverlayColor_DragHovered);
-        colorEditor("DragPressed", OverlayColor_DragPressed);
-        colorEditor("TreeIdle", OverlayColor_TreeIdle);
-        colorEditor("TreeHovered", OverlayColor_TreeHovered);
-        colorEditor("TreePressed", OverlayColor_TreePressed);
-        colorEditor("DropDownIdle", OverlayColor_DropDownIdle);
-        colorEditor("DropDownHovered", OverlayColor_DropDownHovered);
-        colorEditor("DropDownPressed", OverlayColor_DropDownPressed);
-        colorEditor("DropDownButton", OverlayColor_DropDownButton);
-        colorEditor("SelectableIdle", OverlayColor_SelectableIdle);
-        colorEditor("SelectableHovered", OverlayColor_SelectableHovered);
-        colorEditor("SelectablePressed", OverlayColor_SelectablePressed);
-        colorEditor("MenuItemIdle", OverlayColor_MenuItemIdle);
-        colorEditor("MenuItemHovered", OverlayColor_MenuItemHovered);
-        colorEditor("MenuItemPressed", OverlayColor_MenuItemPressed);
-        colorEditor("MenuBoxBackground", OverlayColor_MenuBoxBackground);
-        colorEditor("ScrollBarIdle", OverlayColor_ScrollBarIdle);
-        colorEditor("ScrollBarHovered", OverlayColor_ScrollBarHovered);
-        colorEditor("ScrollBarPressed", OverlayColor_ScrollBarPressed);
-        colorEditor("ScrollAreaBorders", OverlayColor_ScrollAreaBorders);
-        colorEditor("ProgressBarBackground", OverlayColor_ProgressBarBackground);
-        colorEditor("ProgressBarInner", OverlayColor_ProgressBarInner);
-        colorEditor("PopupBackground", OverlayColor_PopupBackground);
-        colorEditor("WindowBackgroundExpanded", OverlayColor_WindowBackgroundExpanded);
-        colorEditor("WindowBackgroundCollapsed", OverlayColor_WindowBackgroundCollapsed);
-        colorEditor("HeaderBackgroundExpanded", OverlayColor_HeaderBackgroundExpanded);
-        colorEditor("HeaderBackgroundCollapsed", OverlayColor_HeaderBackgroundCollapsed);
-        colorEditor("MenuBarBackground", OverlayColor_MenuBarBackground);
+        colorEditor("None", GuiColor_None);
+        colorEditor("Text", GuiColor_Text);
+        colorEditor("Line", GuiColor_Line);
+        colorEditor("DockPreview", GuiColor_DockPreview);
+        colorEditor("DockSpaceBackground", GuiColor_DockSpaceBackground);
+        colorEditor("DragOutline", GuiColor_DragOutline);
+        colorEditor("InputCursor", GuiColor_InputCursor);
+        colorEditor("InputHighlight", GuiColor_InputHighlight);
+        colorEditor("InputBackgroundIdle", GuiColor_InputBackgroundIdle);
+        colorEditor("InputBackgroundHovered", GuiColor_InputBackgroundHovered);
+        colorEditor("InputBackgroundActive", GuiColor_InputBackgroundActive);
+        colorEditor("WindowBorderIdle", GuiColor_WindowBorderIdle);
+        colorEditor("WindowBorderHovered", GuiColor_WindowBorderHovered);
+        colorEditor("WindowBorderPressed", GuiColor_WindowBorderPressed);
+        colorEditor("Header", GuiColor_Header);
+        colorEditor("ButtonIdle", GuiColor_ButtonIdle);
+        colorEditor("ButtonHovered", GuiColor_ButtonHovered);
+        colorEditor("ButtonPressed", GuiColor_ButtonPressed);
+        colorEditor("CheckBoxIdle", GuiColor_CheckBoxIdle);
+        colorEditor("CheckBoxHovered", GuiColor_CheckBoxHovered);
+        colorEditor("CheckBoxPressed", GuiColor_CheckBoxPressed);
+        colorEditor("CheckBoxInner", GuiColor_CheckBoxInner);
+        colorEditor("SliderIdle", GuiColor_SliderIdle);
+        colorEditor("SliderHovered", GuiColor_SliderHovered);
+        colorEditor("SliderPressed", GuiColor_SliderPressed);
+        colorEditor("SliderInner", GuiColor_SliderInner);
+        colorEditor("DragIdle", GuiColor_DragIdle);
+        colorEditor("DragHovered", GuiColor_DragHovered);
+        colorEditor("DragPressed", GuiColor_DragPressed);
+        colorEditor("TreeIdle", GuiColor_TreeIdle);
+        colorEditor("TreeHovered", GuiColor_TreeHovered);
+        colorEditor("TreePressed", GuiColor_TreePressed);
+        colorEditor("DropDownIdle", GuiColor_DropDownIdle);
+        colorEditor("DropDownHovered", GuiColor_DropDownHovered);
+        colorEditor("DropDownPressed", GuiColor_DropDownPressed);
+        colorEditor("DropDownButton", GuiColor_DropDownButton);
+        colorEditor("SelectableIdle", GuiColor_SelectableIdle);
+        colorEditor("SelectableHovered", GuiColor_SelectableHovered);
+        colorEditor("SelectablePressed", GuiColor_SelectablePressed);
+        colorEditor("MenuItemIdle", GuiColor_MenuItemIdle);
+        colorEditor("MenuItemHovered", GuiColor_MenuItemHovered);
+        colorEditor("MenuItemPressed", GuiColor_MenuItemPressed);
+        colorEditor("MenuBoxBackground", GuiColor_MenuBoxBackground);
+        colorEditor("ScrollBarIdle", GuiColor_ScrollBarIdle);
+        colorEditor("ScrollBarHovered", GuiColor_ScrollBarHovered);
+        colorEditor("ScrollBarPressed", GuiColor_ScrollBarPressed);
+        colorEditor("ScrollAreaBorders", GuiColor_ScrollAreaBorders);
+        colorEditor("ProgressBarBackground", GuiColor_ProgressBarBackground);
+        colorEditor("ProgressBarInner", GuiColor_ProgressBarInner);
+        colorEditor("PopupBackground", GuiColor_PopupBackground);
+        colorEditor("WindowBackgroundExpanded", GuiColor_WindowBackgroundExpanded);
+        colorEditor("WindowBackgroundCollapsed", GuiColor_WindowBackgroundCollapsed);
+        colorEditor("HeaderBackgroundExpanded", GuiColor_HeaderBackgroundExpanded);
+        colorEditor("HeaderBackgroundCollapsed", GuiColor_HeaderBackgroundCollapsed);
+        colorEditor("MenuBarBackground", GuiColor_MenuBarBackground);
         EndTab();
     }
 
@@ -8628,9 +8628,9 @@ void Overlay::ShowStyleEditor()
 
             PushId(str);
             HorizontalSlider(fmt("[{}] {}", var, str), &m_Style.Variables[var], mn, mx);
-            if (BeginPopupContextItem({IdFromStack(var), "Default"}, OverlayWindowFlag_AutoResize |
-                                                                         OverlayWindowFlag_BringToTop |
-                                                                         OverlayWindowFlag_NoHeaderBar))
+            if (BeginPopupContextItem({IdFromStack(var), "Default"}, GuiWindowFlag_AutoResize |
+                                                                         GuiWindowFlag_BringToTop |
+                                                                         GuiWindowFlag_NoHeaderBar))
             {
                 if (Button("Reset to default"))
                 {
@@ -8645,72 +8645,72 @@ void Overlay::ShowStyleEditor()
 
         InputText("Filter##Variables", varFilter, bufSize);
 
-        varSlider("FontSize", OverlayStyle_FontSize, 1.f, 100.f);
-        varSlider("UnicodeSize", OverlayStyle_UnicodeSize, 1.f, 100.f);
-        varSlider("IndentWidth", OverlayStyle_IndentWidth, 1.f, 100.f);
-        varSlider("ChildGap", OverlayStyle_ChildGap, 0.f, 50.f);
-        varSlider("CursorBlinkFrequency", OverlayStyle_CursorBlinkFrequency, 0.f, 50.f);
-        varSlider("HeaderRadius", OverlayStyle_HeaderRadius, 0.f, 50.f);
-        varSlider("MenuBarRadius", OverlayStyle_MenuBarRadius, 0.f, 50.f);
-        varSlider("DropDownRadius", OverlayStyle_DropDownRadius, 0.f, 50.f);
-        varSlider("DropDownPopupRadius", OverlayStyle_DropDownPopupRadius, 0.f, 50.f);
-        varSlider("DragThreshold", OverlayStyle_DragThreshold, 0.f, 50.f);
-        varSlider("DragOutlineWidth", OverlayStyle_DragOutlineWidth, 0.f, 1.f);
-        varSlider("ScrollAreaBorderRadius", OverlayStyle_ScrollAreaBorderRadius, 0.f, 50.f);
-        varSlider("TreeRadius", OverlayStyle_TreeRadius, 0.f, 50.f);
-        varSlider("InputBoxRadius", OverlayStyle_InputBoxRadius, 0.f, 50.f);
-        varSlider("ButtonRadius", OverlayStyle_ButtonRadius, 0.f, 50.f);
-        varSlider("CheckBoxRadius", OverlayStyle_CheckBoxRadius, 0.f, 50.f);
-        varSlider("SelectableRadius", OverlayStyle_SelectableRadius, 0.f, 50.f);
-        varSlider("SelectableCheckBoxRadius", OverlayStyle_SelectableCheckBoxRadius, 0.f, 50.f);
-        varSlider("TooltipRadius", OverlayStyle_TooltipRadius, 0.f, 50.f);
-        varSlider("ImageRadius", OverlayStyle_ImageRadius, 0.f, 50.f);
-        varSlider("TabRadius", OverlayStyle_TabRadius, 0.f, 50.f);
-        varSlider("TabPadding", OverlayStyle_TabPadding, 0.f, 50.f);
-        varSlider("TabGap", OverlayStyle_TabGap, 0.f, 50.f);
-        varSlider("TabBarWidth", OverlayStyle_TabBarWidth, 0.f, 50.f);
-        varSlider("LineRadius", OverlayStyle_LineRadius, 0.f, 50.f);
-        varSlider("LineWidth", OverlayStyle_LineWidth, 0.f, 50.f);
-        varSlider("SeparatorTextOffset", OverlayStyle_SeparatorTextOffset, 0.f, 50.f);
-        varSlider("SliderRadius", OverlayStyle_SliderRadius, 0.f, 50.f);
-        varSlider("SliderInnerRadius", OverlayStyle_SliderInnerRadius, 0.f, 50.f);
-        varSlider("VerticalSliderWidth", OverlayStyle_VerticalSliderWidth, 0.f, 50.f);
-        varSlider("VerticalSliderHeight", OverlayStyle_VerticalSliderHeight, 0.f, 300.f);
-        varSlider("Alpha", OverlayStyle_Alpha, 0.f, 1.f);
-        varSlider("DisabledAlpha", OverlayStyle_DisabledAlpha, 0.f, 1.f);
-        varSlider("ListBoxMaxHeight", OverlayStyle_ListBoxMaxHeight, 20.f, 500.f);
-        varSlider("TooltipOffset", OverlayStyle_TooltipOffset, 0.f, 100.f);
-        varSlider("TooltipPadding", OverlayStyle_TooltipPadding, 0.f, 50.f);
-        varSlider("MainMenuBarPadding", OverlayStyle_MainMenuBarPadding, 0.f, 50.f);
-        varSlider("MinimumMenuWidth", OverlayStyle_MinimumMenuWidth, 50.f, 500.f);
-        varSlider("WindowPadding", OverlayStyle_WindowPadding, 0.f, 50.f);
-        varSlider("WindowBorderWidth", OverlayStyle_WindowBorderWidth, 0.f, 20.f);
-        varSlider("HeaderPadding", OverlayStyle_HeaderPadding, 0.f, 50.f);
-        varSlider("IconWidth", OverlayStyle_IconWidth, 0.f, 100.f);
-        varSlider("BorderHoverPadding", OverlayStyle_BorderHoverPadding, 0.f, 50.f);
-        varSlider("ContentAreaPadding", OverlayStyle_ContentAreaPadding, 0.f, 50.f);
-        varSlider("ScrollBarWidth", OverlayStyle_ScrollBarWidth, 1.f, 50.f);
-        varSlider("ScrollBarGap", OverlayStyle_ScrollBarGap, 0.f, 50.f);
-        varSlider("ScrollSensitivity", OverlayStyle_ScrollSensitivity, 1.f, 200.f);
-        varSlider("WidgetSize", OverlayStyle_WidgetSize, 1.f, 100.f);
-        varSlider("WidgetPadding", OverlayStyle_WidgetPadding, 0.f, 50.f);
-        varSlider("WidgetMinimumWidth", OverlayStyle_WidgetMinimumWidth, 50.f, 1000.f);
-        varSlider("SmallButtonPadding", OverlayStyle_SmallButtonPadding, 0.f, 50.f);
-        varSlider("MenuPadding", OverlayStyle_MenuPadding, 0.f, 50.f);
-        varSlider("TreeLineWidth", OverlayStyle_TreeLineWidth, 0.f, 20.f);
-        varSlider("ClickMilliseconds", OverlayStyle_ClickMilliseconds, 50.f, 1000.f);
-        varSlider("CursorWidth", OverlayStyle_CursorWidth, 0.5f, 10.f);
-        varSlider("HoverDelayShort", OverlayStyle_HoverDelayShort, 0.f, 2.f);
-        varSlider("HoverDelayNormal", OverlayStyle_HoverDelayNormal, 0.f, 2.f);
-        varSlider("HoverStationaryThreshold", OverlayStyle_HoverStationaryThreshold, 0.f, 50.f);
-        varSlider("DropDownHeightSmall", OverlayStyle_DropDownHeightSmall, 20.f, 500.f);
-        varSlider("DropDownHeightRegular", OverlayStyle_DropDownHeightRegular, 50.f, 1000.f);
-        varSlider("HintOpacity", OverlayStyle_HintOpacity, 0.f, 1.f);
-        varSlider("CursorOpacity", OverlayStyle_CursorOpacity, 0.f, 1.f);
-        varSlider("ColorPreviewSize", OverlayStyle_ColorPreviewSize, 10.f, 300.f);
-        varSlider("ColorTooltipSize", OverlayStyle_ColorTooltipSize, 10.f, 300.f);
-        varSlider("ColorDragTooltipSize", OverlayStyle_ColorDragTooltipSize, 10.f, 300.f);
-        varSlider("ColorPickerSize", OverlayStyle_ColorPickerSize, 50.f, 500.f);
+        varSlider("FontSize", GuiStyle_FontSize, 1.f, 100.f);
+        varSlider("UnicodeSize", GuiStyle_UnicodeSize, 1.f, 100.f);
+        varSlider("IndentWidth", GuiStyle_IndentWidth, 1.f, 100.f);
+        varSlider("ChildGap", GuiStyle_ChildGap, 0.f, 50.f);
+        varSlider("CursorBlinkFrequency", GuiStyle_CursorBlinkFrequency, 0.f, 50.f);
+        varSlider("HeaderRadius", GuiStyle_HeaderRadius, 0.f, 50.f);
+        varSlider("MenuBarRadius", GuiStyle_MenuBarRadius, 0.f, 50.f);
+        varSlider("DropDownRadius", GuiStyle_DropDownRadius, 0.f, 50.f);
+        varSlider("DropDownPopupRadius", GuiStyle_DropDownPopupRadius, 0.f, 50.f);
+        varSlider("DragThreshold", GuiStyle_DragThreshold, 0.f, 50.f);
+        varSlider("DragOutlineWidth", GuiStyle_DragOutlineWidth, 0.f, 1.f);
+        varSlider("ScrollAreaBorderRadius", GuiStyle_ScrollAreaBorderRadius, 0.f, 50.f);
+        varSlider("TreeRadius", GuiStyle_TreeRadius, 0.f, 50.f);
+        varSlider("InputBoxRadius", GuiStyle_InputBoxRadius, 0.f, 50.f);
+        varSlider("ButtonRadius", GuiStyle_ButtonRadius, 0.f, 50.f);
+        varSlider("CheckBoxRadius", GuiStyle_CheckBoxRadius, 0.f, 50.f);
+        varSlider("SelectableRadius", GuiStyle_SelectableRadius, 0.f, 50.f);
+        varSlider("SelectableCheckBoxRadius", GuiStyle_SelectableCheckBoxRadius, 0.f, 50.f);
+        varSlider("TooltipRadius", GuiStyle_TooltipRadius, 0.f, 50.f);
+        varSlider("ImageRadius", GuiStyle_ImageRadius, 0.f, 50.f);
+        varSlider("TabRadius", GuiStyle_TabRadius, 0.f, 50.f);
+        varSlider("TabPadding", GuiStyle_TabPadding, 0.f, 50.f);
+        varSlider("TabGap", GuiStyle_TabGap, 0.f, 50.f);
+        varSlider("TabBarWidth", GuiStyle_TabBarWidth, 0.f, 50.f);
+        varSlider("LineRadius", GuiStyle_LineRadius, 0.f, 50.f);
+        varSlider("LineWidth", GuiStyle_LineWidth, 0.f, 50.f);
+        varSlider("SeparatorTextOffset", GuiStyle_SeparatorTextOffset, 0.f, 50.f);
+        varSlider("SliderRadius", GuiStyle_SliderRadius, 0.f, 50.f);
+        varSlider("SliderInnerRadius", GuiStyle_SliderInnerRadius, 0.f, 50.f);
+        varSlider("VerticalSliderWidth", GuiStyle_VerticalSliderWidth, 0.f, 50.f);
+        varSlider("VerticalSliderHeight", GuiStyle_VerticalSliderHeight, 0.f, 300.f);
+        varSlider("Alpha", GuiStyle_Alpha, 0.f, 1.f);
+        varSlider("DisabledAlpha", GuiStyle_DisabledAlpha, 0.f, 1.f);
+        varSlider("ListBoxMaxHeight", GuiStyle_ListBoxMaxHeight, 20.f, 500.f);
+        varSlider("TooltipOffset", GuiStyle_TooltipOffset, 0.f, 100.f);
+        varSlider("TooltipPadding", GuiStyle_TooltipPadding, 0.f, 50.f);
+        varSlider("MainMenuBarPadding", GuiStyle_MainMenuBarPadding, 0.f, 50.f);
+        varSlider("MinimumMenuWidth", GuiStyle_MinimumMenuWidth, 50.f, 500.f);
+        varSlider("WindowPadding", GuiStyle_WindowPadding, 0.f, 50.f);
+        varSlider("WindowBorderWidth", GuiStyle_WindowBorderWidth, 0.f, 20.f);
+        varSlider("HeaderPadding", GuiStyle_HeaderPadding, 0.f, 50.f);
+        varSlider("IconWidth", GuiStyle_IconWidth, 0.f, 100.f);
+        varSlider("BorderHoverPadding", GuiStyle_BorderHoverPadding, 0.f, 50.f);
+        varSlider("ContentAreaPadding", GuiStyle_ContentAreaPadding, 0.f, 50.f);
+        varSlider("ScrollBarWidth", GuiStyle_ScrollBarWidth, 1.f, 50.f);
+        varSlider("ScrollBarGap", GuiStyle_ScrollBarGap, 0.f, 50.f);
+        varSlider("ScrollSensitivity", GuiStyle_ScrollSensitivity, 1.f, 200.f);
+        varSlider("WidgetSize", GuiStyle_WidgetSize, 1.f, 100.f);
+        varSlider("WidgetPadding", GuiStyle_WidgetPadding, 0.f, 50.f);
+        varSlider("WidgetMinimumWidth", GuiStyle_WidgetMinimumWidth, 50.f, 1000.f);
+        varSlider("SmallButtonPadding", GuiStyle_SmallButtonPadding, 0.f, 50.f);
+        varSlider("MenuPadding", GuiStyle_MenuPadding, 0.f, 50.f);
+        varSlider("TreeLineWidth", GuiStyle_TreeLineWidth, 0.f, 20.f);
+        varSlider("ClickMilliseconds", GuiStyle_ClickMilliseconds, 50.f, 1000.f);
+        varSlider("CursorWidth", GuiStyle_CursorWidth, 0.5f, 10.f);
+        varSlider("HoverDelayShort", GuiStyle_HoverDelayShort, 0.f, 2.f);
+        varSlider("HoverDelayNormal", GuiStyle_HoverDelayNormal, 0.f, 2.f);
+        varSlider("HoverStationaryThreshold", GuiStyle_HoverStationaryThreshold, 0.f, 50.f);
+        varSlider("DropDownHeightSmall", GuiStyle_DropDownHeightSmall, 20.f, 500.f);
+        varSlider("DropDownHeightRegular", GuiStyle_DropDownHeightRegular, 50.f, 1000.f);
+        varSlider("HintOpacity", GuiStyle_HintOpacity, 0.f, 1.f);
+        varSlider("CursorOpacity", GuiStyle_CursorOpacity, 0.f, 1.f);
+        varSlider("ColorPreviewSize", GuiStyle_ColorPreviewSize, 10.f, 300.f);
+        varSlider("ColorTooltipSize", GuiStyle_ColorTooltipSize, 10.f, 300.f);
+        varSlider("ColorDragTooltipSize", GuiStyle_ColorDragTooltipSize, 10.f, 300.f);
+        varSlider("ColorPickerSize", GuiStyle_ColorPickerSize, 50.f, 500.f);
         EndTab();
     }
 

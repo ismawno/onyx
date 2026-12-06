@@ -45,7 +45,7 @@ struct EditorProject
     {
         return GetDataPath() / "settings.yaml";
     }
-    TKit::TierPath GetOverlayLayoutPath() const
+    TKit::TierPath GetGuiLayoutPath() const
     {
         return GetDataPath() / "ui-layout.yaml";
     }

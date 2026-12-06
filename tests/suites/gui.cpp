@@ -1,4 +1,4 @@
-// The overlay, used the way a person uses it. Every test declares a small gui and the overlay test engine (engine.hpp)
+// The gui, used the way a person uses it. Every test declares a small gui and the gui test engine (engine.hpp)
 // plays the user: it finds widgets by path ("Test/Press me"), moves the mouse onto them, clicks, drags, scrolls and
 // types, through a window with virtual input. Then the test checks what the gui reported back (a button press, a new
 // value) and how windows reacted.
@@ -9,28 +9,28 @@
 using namespace OnyxTest;
 
 // most tests use a single window of a known size, at the default position. only the size is set: setting position and
-// size together loses the position (overlay.next_window_position_and_size_apply_together covers that bug)
-static bool beginTestWindow(Onyx::Overlay *ov, const char *title = "Test", const f32v2 &size = {320.f, 260.f},
-                            Onyx::OverlayWindowFlags flags = 0)
+// size together loses the position (gui.next_window_position_and_size_apply_together covers that bug)
+static bool beginTestWindow(Onyx::Gui *gui, const char *title = "Test", const f32v2 &size = {320.f, 260.f},
+                            Onyx::GuiWindowFlags flags = 0)
 {
-    ov->SetNextWindowSize(size, Onyx::OverlayCondition_OnBirth);
-    return ov->BeginWindow(title, flags);
+    gui->SetNextWindowSize(size, Onyx::GuiCondition_OnBirth);
+    return gui->BeginWindow(title, flags);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
 //  Resources
 // ---------------------------------------------------------------------------------------------------------------------
 
-ONYX_TEST(overlay, overlays_register_their_dynamic_meshes,
-          .Description = "Every overlay registers ONYX_OVERLAY_REGISTERED_DYNAMIC_MESHES 2D dynamic meshes, and gives "
+ONYX_TEST(gui, guis_register_their_dynamic_meshes,
+          .Description = "Every gui registers ONYX_GUI_REGISTERED_DYNAMIC_MESHES 2D dynamic meshes, and gives "
                          "them back when destroyed")
 {
     Onyx::Window *win = OpenTestWindow();
     const u32 before = Onyx::DynamicMesh_GetCount<D2>();
-    const Onyx::Overlay *ov = win->CreateOverlay();
-    CHECK((Onyx::DynamicMesh_GetCount<D2>()) == before + u32(ONYX_OVERLAY_REGISTERED_DYNAMIC_MESHES));
+    const Onyx::Gui *gui = win->CreateGui();
+    CHECK((Onyx::DynamicMesh_GetCount<D2>()) == before + u32(ONYX_GUI_REGISTERED_DYNAMIC_MESHES));
     CHECK((Onyx::DynamicMesh_GetCount<D2>()) <= u32(ONYX_MAX_MESH_IDS_PER_POOL));
-    win->DestroyOverlay(ov);
+    win->DestroyGui(gui);
     CHECK((Onyx::DynamicMesh_GetCount<D2>()) == before);
     Onyx::CloseWindow(win);
 }
@@ -42,21 +42,21 @@ ONYX_TEST(overlay, overlays_register_their_dynamic_meshes,
 // Fails until fixed: every frame, processWindows calls ClampToNative on each window (without promotions), and it writes
 // the clamped position back into ScreenPos. A native window that is small for a while (a tiling compositor's first
 // tile, the 2x2 placeholder before the first render, a user shrinking it) pushes windows in for good: they stay against
-// the edge when it grows again. On Hyprland this is what sends the overlay demo's window into a corner. Clamping the
+// the edge when it grows again. On Hyprland this is what sends the gui demo's window into a corner. Clamping the
 // position a window is drawn at, while keeping the one it was given (or dragged to), fixes it
-ONYX_TEST(overlay, windows_keep_their_place_through_a_native_resize,
+ONYX_TEST(gui, windows_keep_their_place_through_a_native_resize,
           .Description = "A window near the bottom right corner of its native window goes back to the same place after "
                          "the native window shrinks and grows again, as a tiling compositor does to new windows")
 {
     UiEngine ui{{640, 480}};
-    ui.Func = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Gui *gui) {
         // position only: setting position and size together loses the position
-        // (overlay.next_window_position_and_size_apply_together)
-        ov->SetNextWindowPosition({400.f, 300.f}, Onyx::OverlayCondition_OnBirth);
-        if (ov->BeginWindow("Corner"))
+        // (gui.next_window_position_and_size_apply_together)
+        gui->SetNextWindowPosition({400.f, 300.f}, Onyx::GuiCondition_OnBirth);
+        if (gui->BeginWindow("Corner"))
         {
-            ov->Text("Bottom right");
-            ov->EndWindow();
+            gui->Text("Bottom right");
+            gui->EndWindow();
         }
     };
     ui.Yield(2);
@@ -72,20 +72,20 @@ ONYX_TEST(overlay, windows_keep_their_place_through_a_native_resize,
               after);
 }
 
-ONYX_TEST(overlay, windows_appear_where_placed,
+ONYX_TEST(gui, windows_appear_where_placed,
           .Description = "A window placed with SetNextWindowPosition shows there, and captures the mouse only while "
                          "the mouse is over it")
 {
     UiEngine ui{};
     bool capturing = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        ov->SetNextWindowPosition({50.f, 60.f}, Onyx::OverlayCondition_OnBirth);
-        if (ov->BeginWindow("Placed"))
+    ui.Func = [&](Onyx::Gui *gui) {
+        gui->SetNextWindowPosition({50.f, 60.f}, Onyx::GuiCondition_OnBirth);
+        if (gui->BeginWindow("Placed"))
         {
-            ov->Text("Hello");
-            ov->EndWindow();
+            gui->Text("Hello");
+            gui->EndWindow();
         }
-        capturing = ov->WantCaptureMouse();
+        capturing = gui->WantCaptureMouse();
     };
     ui.Yield(2);
     const WindowInfo win = ui.GetWindowInfo("Placed");
@@ -98,14 +98,14 @@ ONYX_TEST(overlay, windows_appear_where_placed,
     CHECK(!capturing);
 }
 
-ONYX_TEST(overlay, window_sizes_apply,
+ONYX_TEST(gui, window_sizes_apply,
           .Description = "SetNextWindowSize gives a window its size when it is born, and leaves it alone afterwards")
 {
     UiEngine ui{};
-    ui.Func = [&](Onyx::Overlay *ov) {
-        ov->SetNextWindowSize({300.f, 200.f}, Onyx::OverlayCondition_OnBirth);
-        if (ov->BeginWindow("Sized"))
-            ov->EndWindow();
+    ui.Func = [&](Onyx::Gui *gui) {
+        gui->SetNextWindowSize({300.f, 200.f}, Onyx::GuiCondition_OnBirth);
+        if (gui->BeginWindow("Sized"))
+            gui->EndWindow();
     };
     ui.Yield(2);
     const WindowInfo win = ui.GetWindowInfo("Sized");
@@ -116,15 +116,15 @@ ONYX_TEST(overlay, window_sizes_apply,
 // Fails until fixed: the next window data has one condition for both, and BeginWindow consumes it when it applies the
 // size, before it looks at the position: the position is dropped for any condition but Always. Checking the condition
 // once for both fixes it
-ONYX_TEST(overlay, next_window_position_and_size_apply_together,
+ONYX_TEST(gui, next_window_position_and_size_apply_together,
           .Description = "SetNextWindowPosition and SetNextWindowSize with the same condition both apply")
 {
     UiEngine ui{};
-    ui.Func = [&](Onyx::Overlay *ov) {
-        ov->SetNextWindowPosition({50.f, 60.f}, Onyx::OverlayCondition_OnBirth);
-        ov->SetNextWindowSize({300.f, 200.f}, Onyx::OverlayCondition_OnBirth);
-        if (ov->BeginWindow("Placed and sized"))
-            ov->EndWindow();
+    ui.Func = [&](Onyx::Gui *gui) {
+        gui->SetNextWindowPosition({50.f, 60.f}, Onyx::GuiCondition_OnBirth);
+        gui->SetNextWindowSize({300.f, 200.f}, Onyx::GuiCondition_OnBirth);
+        if (gui->BeginWindow("Placed and sized"))
+            gui->EndWindow();
     };
     ui.Yield(2);
     const WindowInfo win = ui.GetWindowInfo("Placed and sized");
@@ -133,39 +133,39 @@ ONYX_TEST(overlay, next_window_position_and_size_apply_together,
     CHECK_THAT(win.Min, IsNear(f32v2(50.f, 60.f), 1.f));
 }
 
-// Fails until fixed: render views only get a viewport on their first render. Until then the overlay's native world is a
+// Fails until fixed: render views only get a viewport on their first render. Until then the gui's native world is a
 // 2x2 placeholder and ClampToNative pushes windows off to the top left (120, 120 becomes about -43, -47). Sizing views
 // on creation, or not clamping against an unsized view, fixes it
-ONYX_TEST(overlay, windows_declared_before_the_first_render_keep_their_place,
+ONYX_TEST(gui, windows_declared_before_the_first_render_keep_their_place,
           .Description = "A window declared on the very first frame, before anything was rendered, is placed where "
                          "asked")
 {
     // no engine and no render before the gui on purpose: the engine's own first render is what avoids the bug
     // everywhere else
     Onyx::Window *win = OpenTestWindow({.Size = {640, 480}, .Flags = Onyx::WindowFlag_VirtualInput});
-    Onyx::Overlay *ov = win->CreateOverlay();
+    Onyx::Gui *gui = win->CreateGui();
     f32v2 position{0.f};
     for (u32 i = 0; i < 3; ++i)
     {
         Onyx::Running();
-        ov->SetNextWindowPosition({200.f, 150.f}, Onyx::OverlayCondition_OnBirth);
-        if (ov->BeginWindow("Early"))
+        gui->SetNextWindowPosition({200.f, 150.f}, Onyx::GuiCondition_OnBirth);
+        if (gui->BeginWindow("Early"))
         {
-            position = ov->GetActiveWindow()->ScreenPos;
-            ov->EndWindow();
+            position = gui->GetActiveWindow()->ScreenPos;
+            gui->EndWindow();
         }
-        ov->Draw();
+        gui->Draw();
         Onyx::Transfer();
         Onyx::Render();
     }
     CHECK_THAT(position, IsNear(f32v2(200.f, 150.f), 1.f));
 }
 
-ONYX_TEST(overlay, its_view_covers_the_window,
-          .Description = "The overlay draws through a view of its own that spans the whole window and follows resizes")
+ONYX_TEST(gui, its_view_covers_the_window,
+          .Description = "The gui draws through a view of its own that spans the whole window and follows resizes")
 {
     UiEngine ui{{500, 400}};
-    const Onyx::RenderView<D2> *view = ui.GetOverlay()->GetMainNativeWindow()->View;
+    const Onyx::RenderView<D2> *view = ui.GetGui()->GetMainNativeWindow()->View;
     ui.Yield(2);
     CHECK_THAT(view->GetViewport().Position, IsNear(f32v2(0.f), 0.5f));
     CHECK_THAT(view->GetViewport().Size, IsNear(f32v2(500.f, 400.f), 0.5f));
@@ -173,15 +173,15 @@ ONYX_TEST(overlay, its_view_covers_the_window,
     CHECK_THAT(view->GetViewport().Size, IsNear(f32v2(600.f, 300.f), 0.5f));
 }
 
-ONYX_TEST(overlay, windows_move_by_their_header,
+ONYX_TEST(gui, windows_move_by_their_header,
           .Description = "Dragging a window by its header moves it by the same amount")
 {
     UiEngine ui{};
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov, "Movable", {240.f, 180.f}))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui, "Movable", {240.f, 180.f}))
             return;
-        ov->Text("Drag me by the header");
-        ov->EndWindow();
+        gui->Text("Drag me by the header");
+        gui->EndWindow();
     };
     const WindowInfo before = ui.GetWindowInfo("Movable");
     REQUIRE(before.Found);
@@ -190,14 +190,14 @@ ONYX_TEST(overlay, windows_move_by_their_header,
     CHECK_THAT(ui.GetWindowInfo("Movable").Min, IsNear(target, 3.f));
 }
 
-ONYX_TEST(overlay, windows_resize_by_their_corner,
+ONYX_TEST(gui, windows_resize_by_their_corner,
           .Description = "Dragging a window's bottom right corner grows it by the same amount")
 {
     UiEngine ui{};
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov, "Resizable", {240.f, 180.f}))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui, "Resizable", {240.f, 180.f}))
             return;
-        ov->EndWindow();
+        gui->EndWindow();
     };
     const WindowInfo before = ui.GetWindowInfo("Resizable");
     REQUIRE(before.Found);
@@ -206,24 +206,24 @@ ONYX_TEST(overlay, windows_resize_by_their_corner,
     CHECK_THAT(ui.GetWindowInfo("Resizable").Size(), IsNear(target, 3.f));
 }
 
-ONYX_TEST(overlay, front_windows_take_the_clicks,
+ONYX_TEST(gui, front_windows_take_the_clicks,
           .Description = "Where two windows overlap, the one on top gets the click")
 {
     UiEngine ui{};
     u32 back = 0;
     u32 front = 0;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (beginTestWindow(ov, "Back", {300.f, 200.f}))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (beginTestWindow(gui, "Back", {300.f, 200.f}))
         {
-            if (ov->Button("Back button", Onyx::OverlayButtonFlag_SpanFullWidth))
+            if (gui->Button("Back button", Onyx::GuiButtonFlag_SpanFullWidth))
                 ++back;
-            ov->EndWindow();
+            gui->EndWindow();
         }
-        if (beginTestWindow(ov, "Front", {300.f, 200.f}))
+        if (beginTestWindow(gui, "Front", {300.f, 200.f}))
         {
-            if (ov->Button("Front button", Onyx::OverlayButtonFlag_SpanFullWidth))
+            if (gui->Button("Front button", Onyx::GuiButtonFlag_SpanFullWidth))
                 ++front;
-            ov->EndWindow();
+            gui->EndWindow();
         }
     };
     // the later window is on top, and both buttons sit at the same place
@@ -232,19 +232,19 @@ ONYX_TEST(overlay, front_windows_take_the_clicks,
     CHECK(back == 0u);
 }
 
-ONYX_TEST(overlay, scrolling_moves_the_contents,
+ONYX_TEST(gui, scrolling_moves_the_contents,
           .Description = "The mouse wheel scrolls a window that holds more than it can show")
 {
     UiEngine ui{};
     Array<String> labels{};
     for (u32 i = 0; i < 30; ++i)
         labels.Append(String::Format("Item {}", i));
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov, "Scroll", {240.f, 160.f}))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui, "Scroll", {240.f, 160.f}))
             return;
         for (const String &label : labels)
-            ov->Button(label.CString());
-        ov->EndWindow();
+            gui->Button(label.CString());
+        gui->EndWindow();
     };
     ui.SetRef("Scroll");
     const ItemInfo before = ui.GetItem("Item 0");
@@ -265,35 +265,35 @@ ONYX_TEST(overlay, scrolling_moves_the_contents,
 //  "Window/##DockTab" is its tab, "Window/##DockDivider" the divider of the split it sits in
 // ---------------------------------------------------------------------------------------------------------------------
 
-ONYX_TEST(overlay, dock_trees_lay_windows_out,
+ONYX_TEST(gui, dock_trees_lay_windows_out,
           .Description = "A submitted dock tree splits a dockspace between its windows: they share it without "
                          "overlapping and report being docked")
 {
-    UiEngine ui{{640, 480}, Onyx::OverlayFlag_Docking};
+    UiEngine ui{{640, 480}, Onyx::GuiFlag_Docking};
     bool submitted = false;
     bool leftDocked = false;
     bool rightDocked = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        const Onyx::LayoutId host = ov->FullScreenDockSpace();
+    ui.Func = [&](Onyx::Gui *gui) {
+        const Onyx::LayoutId host = gui->FullScreenDockSpace();
         if (!submitted)
         {
-            ov->SubmitDockTree(host, Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.5f, Onyx::DockTabBar("Left"),
+            gui->SubmitDockTree(host, Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.5f, Onyx::DockTabBar("Left"),
                                                      Onyx::DockTabBar("Right")));
             submitted = true;
         }
         // docked windows are laid out by their dock node and do not update their own position: measure them through
         // a widget that spans their width
-        if (ov->BeginWindow("Left"))
+        if (gui->BeginWindow("Left"))
         {
-            ov->Button("Left fill", Onyx::OverlayButtonFlag_SpanFullWidth);
-            leftDocked = ov->IsCurrentWindowDocked();
-            ov->EndWindow();
+            gui->Button("Left fill", Onyx::GuiButtonFlag_SpanFullWidth);
+            leftDocked = gui->IsCurrentWindowDocked();
+            gui->EndWindow();
         }
-        if (ov->BeginWindow("Right"))
+        if (gui->BeginWindow("Right"))
         {
-            ov->Button("Right fill", Onyx::OverlayButtonFlag_SpanFullWidth);
-            rightDocked = ov->IsCurrentWindowDocked();
-            ov->EndWindow();
+            gui->Button("Right fill", Onyx::GuiButtonFlag_SpanFullWidth);
+            rightDocked = gui->IsCurrentWindowDocked();
+            gui->EndWindow();
         }
     };
     ui.Yield(5);
@@ -317,28 +317,28 @@ struct DockPair
 {
     u32 InA = 0;
     u32 InB = 0;
-    Onyx::OverlayWindowFlags FlagsB = 0;
+    Onyx::GuiWindowFlags FlagsB = 0;
 };
 static void dockPairGui(UiEngine &ui, DockPair &state)
 {
-    ui.Func = [&state](Onyx::Overlay *ov) {
-        ov->SetNextWindowPosition({40.f, 60.f}, Onyx::OverlayCondition_OnBirth);
-        if (ov->BeginWindow("A"))
+    ui.Func = [&state](Onyx::Gui *gui) {
+        gui->SetNextWindowPosition({40.f, 60.f}, Onyx::GuiCondition_OnBirth);
+        if (gui->BeginWindow("A"))
         {
-            if (ov->Button("In A", Onyx::OverlayButtonFlag_SpanFullWidth))
+            if (gui->Button("In A", Onyx::GuiButtonFlag_SpanFullWidth))
                 ++state.InA;
-            ov->EndWindow();
+            gui->EndWindow();
         }
-        ov->SetNextWindowPosition({360.f, 240.f}, Onyx::OverlayCondition_OnBirth);
-        if (ov->BeginWindow("B", state.FlagsB))
+        gui->SetNextWindowPosition({360.f, 240.f}, Onyx::GuiCondition_OnBirth);
+        if (gui->BeginWindow("B", state.FlagsB))
         {
-            if (ov->Button("In B", Onyx::OverlayButtonFlag_SpanFullWidth))
+            if (gui->Button("In B", Onyx::GuiButtonFlag_SpanFullWidth))
                 ++state.InB;
-            ov->EndWindow();
+            gui->EndWindow();
         }
     };
 }
-// where a window that is not docked yet takes another one (Overlay::dockInsertAndDrawPreview): dropped on its middle
+// where a window that is not docked yet takes another one (Gui::dockInsertAndDrawPreview): dropped on its middle
 // (or on its header) the other becomes a tab next to it, and dropped on the mark near the middle of an edge it takes
 // that half. the marks sit about 20 pixels inside the edge
 static f32v2 middleOf(const WindowInfo &win)
@@ -355,11 +355,11 @@ static bool isInside(const ItemInfo &item, const WindowInfo &win, const f32 slac
            item.Max[0] <= win.Max[0] + slack && item.Max[1] <= win.Max[1] + slack;
 }
 
-ONYX_TEST(overlay, windows_dropped_on_the_middle_of_another_dock_as_tabs,
+ONYX_TEST(gui, windows_dropped_on_the_middle_of_another_dock_as_tabs,
           .Description = "A window dragged by its header and dropped on the middle of another docks with it: they "
                          "share its place as tabs, one shows at a time and a click on a tab brings its window up")
 {
-    UiEngine ui{{800, 600}, Onyx::OverlayFlag_Docking};
+    UiEngine ui{{800, 600}, Onyx::GuiFlag_Docking};
     DockPair state{};
     dockPairGui(ui, state);
     const WindowInfo a = ui.GetWindowInfo("A");
@@ -390,11 +390,11 @@ ONYX_TEST(overlay, windows_dropped_on_the_middle_of_another_dock_as_tabs,
     CHECK(state.InB == 1u);
 }
 
-ONYX_TEST(overlay, windows_dropped_on_an_edge_of_another_split_its_space,
+ONYX_TEST(gui, windows_dropped_on_an_edge_of_another_split_its_space,
           .Description = "A window dropped on the right edge of another docks beside it: both show at once, side by "
                          "side in the space the other had, and both still take clicks")
 {
-    UiEngine ui{{800, 600}, Onyx::OverlayFlag_Docking};
+    UiEngine ui{{800, 600}, Onyx::GuiFlag_Docking};
     DockPair state{};
     dockPairGui(ui, state);
     const WindowInfo a = ui.GetWindowInfo("A");
@@ -425,10 +425,10 @@ ONYX_TEST(overlay, windows_dropped_on_an_edge_of_another_split_its_space,
     CHECK(state.InB == 1u);
 }
 
-ONYX_TEST(overlay, dock_dividers_resize_both_sides,
+ONYX_TEST(gui, dock_dividers_resize_both_sides,
           .Description = "Dragging the divider between two docked windows takes from one what it gives to the other")
 {
-    UiEngine ui{{800, 600}, Onyx::OverlayFlag_Docking};
+    UiEngine ui{{800, 600}, Onyx::GuiFlag_Docking};
     DockPair state{};
     dockPairGui(ui, state);
     const WindowInfo a = ui.GetWindowInfo("A");
@@ -449,11 +449,11 @@ ONYX_TEST(overlay, dock_dividers_resize_both_sides,
     CHECK_THAT(afterB.Max[0], IsNear(beforeB.Max[0], 1.f));
 }
 
-ONYX_TEST(overlay, tabs_dragged_off_their_bar_undock,
+ONYX_TEST(gui, tabs_dragged_off_their_bar_undock,
           .Description = "Dragging the tab of a docked window off its tab bar undocks it: it floats again under the "
                          "mouse, and the window it left is back to a window of its own, where it was")
 {
-    UiEngine ui{{800, 600}, Onyx::OverlayFlag_Docking};
+    UiEngine ui{{800, 600}, Onyx::GuiFlag_Docking};
     DockPair state{};
     dockPairGui(ui, state);
     const WindowInfo a = ui.GetWindowInfo("A");
@@ -483,13 +483,13 @@ ONYX_TEST(overlay, tabs_dragged_off_their_bar_undock,
     CHECK(state.InB == 1u);
 }
 
-ONYX_TEST(overlay, windows_only_dock_when_allowed,
-          .Description = "A window dropped on another just moves there when the overlay has docking off, or when the "
-                         "window has OverlayWindowFlag_NoDocking")
+ONYX_TEST(gui, windows_only_dock_when_allowed,
+          .Description = "A window dropped on another just moves there when the gui has docking off, or when the "
+                         "window has GuiWindowFlag_NoDocking")
 {
-    const auto dropBOnA = [](const Onyx::OverlayFlags overlayFlags, const Onyx::OverlayWindowFlags windowFlags,
+    const auto dropBOnA = [](const Onyx::GuiFlags guiFlags, const Onyx::GuiWindowFlags windowFlags,
                              const char *what) {
-        UiEngine ui{{800, 600}, overlayFlags};
+        UiEngine ui{{800, 600}, guiFlags};
         DockPair state{.FlagsB = windowFlags};
         dockPairGui(ui, state);
         const WindowInfo a = ui.GetWindowInfo("A");
@@ -502,38 +502,38 @@ ONYX_TEST(overlay, windows_only_dock_when_allowed,
         CHECK_MSG(Math::Norm(afterB.Min - b.Min) > 50.f, "{}: B did not move, it is still at {}", what, afterB.Min);
     };
     dropBOnA(0, 0, "Docking off");
-    dropBOnA(Onyx::OverlayFlag_Docking, Onyx::OverlayWindowFlag_NoDocking, "NoDocking");
+    dropBOnA(Onyx::GuiFlag_Docking, Onyx::GuiWindowFlag_NoDocking, "NoDocking");
 }
 
-ONYX_TEST(overlay, undocked_windows_leave_their_space_to_the_rest,
+ONYX_TEST(gui, undocked_windows_leave_their_space_to_the_rest,
           .Description = "UndockWindow takes a window out of its dock tree: it floats again, and the window it was "
                          "split with takes the space it left")
 {
-    UiEngine ui{{640, 480}, Onyx::OverlayFlag_Docking};
+    UiEngine ui{{640, 480}, Onyx::GuiFlag_Docking};
     bool submitted = false;
     bool undock = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        const Onyx::LayoutId host = ov->FullScreenDockSpace();
+    ui.Func = [&](Onyx::Gui *gui) {
+        const Onyx::LayoutId host = gui->FullScreenDockSpace();
         if (!submitted)
         {
-            ov->SubmitDockTree(host, Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.5f, Onyx::DockTabBar("Left"),
+            gui->SubmitDockTree(host, Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.5f, Onyx::DockTabBar("Left"),
                                                      Onyx::DockTabBar("Right")));
             submitted = true;
         }
         if (undock)
         {
-            ov->UndockWindow("Left");
+            gui->UndockWindow("Left");
             undock = false;
         }
-        if (ov->BeginWindow("Left"))
+        if (gui->BeginWindow("Left"))
         {
-            ov->Button("Left fill", Onyx::OverlayButtonFlag_SpanFullWidth);
-            ov->EndWindow();
+            gui->Button("Left fill", Onyx::GuiButtonFlag_SpanFullWidth);
+            gui->EndWindow();
         }
-        if (ov->BeginWindow("Right"))
+        if (gui->BeginWindow("Right"))
         {
-            ov->Button("Right fill", Onyx::OverlayButtonFlag_SpanFullWidth);
-            ov->EndWindow();
+            gui->Button("Right fill", Onyx::GuiButtonFlag_SpanFullWidth);
+            gui->EndWindow();
         }
     };
     ui.Yield(5);
@@ -555,29 +555,29 @@ ONYX_TEST(overlay, undocked_windows_leave_their_space_to_the_rest,
               before.Size()[0]);
 }
 
-// Fails until fixed: PushStyleColor saves m_Style[color], which carries the current alpha (OverlayStyle_Alpha), and
+// Fails until fixed: PushStyleColor saves m_Style[color], which carries the current alpha (GuiStyle_Alpha), and
 // PopStyleColor writes that back as the color itself. Inside BeginDisabled the alpha is 0.6, so every push and pop
 // there takes 40% off the color for good: a gui that does it every frame fades the color out in a few frames, and with
-// OverlayColor_Text every widget title disappears (the control center's tests window did, while a run was going).
+// GuiColor_Text every widget title disappears (the control center's tests window did, while a run was going).
 // Saving m_Style.Colors[color] fixes it
-ONYX_TEST(overlay, style_colors_survive_a_push_inside_a_disabled_region,
+ONYX_TEST(gui, style_colors_survive_a_push_inside_a_disabled_region,
           .Description = "Pushing and popping a style color between BeginDisabled and EndDisabled leaves the color as "
                          "it was")
 {
     UiEngine ui{};
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->BeginDisabled();
-        ov->PushStyleColor(Onyx::OverlayColor_Text, Onyx::Color_Red);
-        ov->Text("Red, and dimmed as disabled");
-        ov->PopStyleColor();
-        ov->EndDisabled();
-        ov->EndWindow();
+        gui->BeginDisabled();
+        gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Red);
+        gui->Text("Red, and dimmed as disabled");
+        gui->PopStyleColor();
+        gui->EndDisabled();
+        gui->EndWindow();
     };
-    const f32 before = ui.GetOverlay()->GetColor(Onyx::OverlayColor_Text).rgba[3];
+    const f32 before = ui.GetGui()->GetColor(Onyx::GuiColor_Text).rgba[3];
     ui.Yield(10);
-    const f32 after = ui.GetOverlay()->GetColor(Onyx::OverlayColor_Text).rgba[3];
+    const f32 after = ui.GetGui()->GetColor(Onyx::GuiColor_Text).rgba[3];
     CHECK_MSG(Math::Approximately(after, before, 1e-3f), "The text color's alpha went from {} to {} in 10 frames",
               before, after);
 }
@@ -586,20 +586,20 @@ ONYX_TEST(overlay, style_colors_survive_a_push_inside_a_disabled_region,
 //  Buttons and toggles
 // ---------------------------------------------------------------------------------------------------------------------
 
-ONYX_TEST(overlay, buttons_fire_once_per_click,
+ONYX_TEST(gui, buttons_fire_once_per_click,
           .Description = "A click on a button reports one press. Hovering does not, and neither does a press that "
                          "starts elsewhere")
 {
     UiEngine ui{};
     u32 presses = 0;
     bool hovered = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        if (ov->Button("Press me"))
+        if (gui->Button("Press me"))
             ++presses;
-        hovered = ov->IsItemHovered();
-        ov->EndWindow();
+        hovered = gui->IsItemHovered();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemHover("Press me");
@@ -620,7 +620,7 @@ ONYX_TEST(overlay, buttons_fire_once_per_click,
 // Fails until fixed: both events are consumed by the same Draw, so the widget never sees the press before the release
 // and the click is lost. It shows on slow frames: under a software rasterizer (about 9 fps) the control center drops
 // quick clicks
-ONYX_TEST(overlay, clicks_shorter_than_a_frame_count,
+ONYX_TEST(gui, clicks_shorter_than_a_frame_count,
           .Description = "A press and its release that arrive within the same frame (a quick tap, a slow frame) still "
                          "click the button under the mouse",
           .KnownIssue = "Requires a bit of a messy fix (queuing clicks) for an issue that is non-lethal and happens "
@@ -628,12 +628,12 @@ ONYX_TEST(overlay, clicks_shorter_than_a_frame_count,
 {
     UiEngine ui{};
     u32 presses = 0;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        if (ov->Button("Tap me"))
+        if (gui->Button("Tap me"))
             ++presses;
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.ItemHover("Test/Tap me");
     ui.GetWindow()->InjectMouseButton(Onyx::Mouse_ButtonLeft, true);
@@ -642,18 +642,18 @@ ONYX_TEST(overlay, clicks_shorter_than_a_frame_count,
     CHECK(presses == 1u);
 }
 
-ONYX_TEST(overlay, clicks_land_while_the_native_window_resizes,
+ONYX_TEST(gui, clicks_land_while_the_native_window_resizes,
           .Description = "A button is clicked right after the native window changed size, as a tiling compositor does "
                          "to a window it just mapped: the engine waits for the layout to settle")
 {
     UiEngine ui{};
     u32 presses = 0;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        if (ov->Button("Press me"))
+        if (gui->Button("Press me"))
             ++presses;
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.GetWindow()->SetSize({900, 700});
     ui.ItemClick("Test/Press me");
@@ -663,15 +663,15 @@ ONYX_TEST(overlay, clicks_land_while_the_native_window_resizes,
     CHECK(presses == 2u);
 }
 
-ONYX_TEST(overlay, checkboxes_toggle, .Description = "Each click on a checkbox flips its value")
+ONYX_TEST(gui, checkboxes_toggle, .Description = "Each click on a checkbox flips its value")
 {
     UiEngine ui{};
     bool value = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->CheckBox("Enabled", &value);
-        ov->EndWindow();
+        gui->CheckBox("Enabled", &value);
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemClick("Enabled");
@@ -680,16 +680,16 @@ ONYX_TEST(overlay, checkboxes_toggle, .Description = "Each click on a checkbox f
     CHECK(!value);
 }
 
-ONYX_TEST(overlay, radio_buttons_select_one, .Description = "Clicking a radio button selects its value")
+ONYX_TEST(gui, radio_buttons_select_one, .Description = "Clicking a radio button selects its value")
 {
     UiEngine ui{};
     u32 choice = 0;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->RadioButton("First", &choice, 0u);
-        ov->RadioButton("Second", &choice, 1u);
-        ov->EndWindow();
+        gui->RadioButton("First", &choice, 0u);
+        gui->RadioButton("Second", &choice, 1u);
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemClick("Second");
@@ -698,15 +698,15 @@ ONYX_TEST(overlay, radio_buttons_select_one, .Description = "Clicking a radio bu
     CHECK(choice == 0u);
 }
 
-ONYX_TEST(overlay, selectables_toggle, .Description = "A selectable bound to a bool flips it on click")
+ONYX_TEST(gui, selectables_toggle, .Description = "A selectable bound to a bool flips it on click")
 {
     UiEngine ui{};
     bool selected = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->Selectable("Pick me", &selected);
-        ov->EndWindow();
+        gui->Selectable("Pick me", &selected);
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemClick("Pick me");
@@ -715,24 +715,24 @@ ONYX_TEST(overlay, selectables_toggle, .Description = "A selectable bound to a b
     CHECK(!selected);
 }
 
-ONYX_TEST(overlay, disabled_widgets_ignore_input,
+ONYX_TEST(gui, disabled_widgets_ignore_input,
           .Description = "Between BeginDisabled and EndDisabled clicks do nothing; after EndDisabled they work")
 {
     UiEngine ui{};
     u32 disabledPresses = 0;
     u32 enabledPresses = 0;
     bool box = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->BeginDisabled();
-        if (ov->Button("Disabled"))
+        gui->BeginDisabled();
+        if (gui->Button("Disabled"))
             ++disabledPresses;
-        ov->CheckBox("Disabled box", &box);
-        ov->EndDisabled();
-        if (ov->Button("Enabled"))
+        gui->CheckBox("Disabled box", &box);
+        gui->EndDisabled();
+        if (gui->Button("Enabled"))
             ++enabledPresses;
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemClick("Disabled");
@@ -743,20 +743,20 @@ ONYX_TEST(overlay, disabled_widgets_ignore_input,
     CHECK(enabledPresses == 1u);
 }
 
-ONYX_TEST(overlay, equal_labels_have_distinct_ids,
+ONYX_TEST(gui, equal_labels_have_distinct_ids,
           .Description = "Two buttons with the same visible label but different ids (##) react separately")
 {
     UiEngine ui{};
     u32 a = 0;
     u32 b = 0;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        if (ov->Button("Same##a"))
+        if (gui->Button("Same##a"))
             ++a;
-        if (ov->Button("Same##b"))
+        if (gui->Button("Same##b"))
             ++b;
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     const ItemInfo first = ui.GetItem("Same##a");
@@ -768,7 +768,7 @@ ONYX_TEST(overlay, equal_labels_have_distinct_ids,
     CHECK(b == 1u);
 }
 
-ONYX_TEST(overlay, scopes_tell_equal_labels_apart,
+ONYX_TEST(gui, scopes_tell_equal_labels_apart,
           .Description = "Buttons with the same label under different id scopes (PushId, a tree node) are reached by "
                          "their paths and react separately")
 {
@@ -776,22 +776,22 @@ ONYX_TEST(overlay, scopes_tell_equal_labels_apart,
     u32 plain = 0;
     u32 grouped = 0;
     u32 nested = 0;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        if (ov->Button("Go"))
+        if (gui->Button("Go"))
             ++plain;
-        ov->PushId("Group");
-        if (ov->Button("Go"))
+        gui->PushId("Group");
+        if (gui->Button("Go"))
             ++grouped;
-        ov->PopId();
-        if (ov->PushTree("Node", Onyx::OverlayTreeFlag_StartOpen))
+        gui->PopId();
+        if (gui->PushTree("Node", Onyx::GuiTreeFlag_StartOpen))
         {
-            if (ov->Button("Go"))
+            if (gui->Button("Go"))
                 ++nested;
-            ov->PopTree();
+            gui->PopTree();
         }
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemClick("Group/Go");
@@ -803,18 +803,18 @@ ONYX_TEST(overlay, scopes_tell_equal_labels_apart,
     CHECK(plain == 1u);
 }
 
-ONYX_TEST(overlay, activation_keys_press_buttons,
+ONYX_TEST(gui, activation_keys_press_buttons,
           .Description = "A button given an activation key fires when that key is pressed")
 {
     UiEngine ui{};
     u32 presses = 0;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->SetNextActivationKey(Onyx::Key_B);
-        if (ov->Button("Press B"))
+        gui->SetNextActivationKey(Onyx::Key_B);
+        if (gui->Button("Press B"))
             ++presses;
-        ov->EndWindow();
+        gui->EndWindow();
     };
     // the key works while the window can take input: hover it
     ui.ItemHover("Test/Press B");
@@ -829,11 +829,11 @@ ONYX_TEST(overlay, activation_keys_press_buttons,
 // a slider with its value, in a window of known size
 static void sliderGui(UiEngine &ui, f32 &value)
 {
-    ui.Func = [&value](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&value](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->HorizontalSlider("Slider", &value, 0.f, 1.f);
-        ov->EndWindow();
+        gui->HorizontalSlider("Slider", &value, 0.f, 1.f);
+        gui->EndWindow();
     };
     ui.SetRef("Test");
 }
@@ -843,7 +843,7 @@ static void sliderGui(UiEngine &ui, f32 &value)
 // lives one more frame while hovered and turns back into a slider. A click that lasts more than a frame keeps it, as
 // the press makes the box active again. Setting StateFlag_ActiveIdMustPersist where the conversion is triggered fixes
 // it
-ONYX_TEST(overlay, ctrl_click_turns_a_slider_into_a_text_box,
+ONYX_TEST(gui, ctrl_click_turns_a_slider_into_a_text_box,
           .Description =
               "A quick ctrl+click on a slider opens a text box with the value's text, which stays open to be "
               "edited: End, a 5 and Enter turn 0.250 into 0.2505")
@@ -868,7 +868,7 @@ ONYX_TEST(overlay, ctrl_click_turns_a_slider_into_a_text_box,
 // later frames, with the real width, nothing scrolls it back: the box shows empty (the text is there, out of view) and
 // clicks land a text width away from the character under the mouse. Leaving the scroll alone while the box has no
 // layout (horScroll && ibox) fixes it
-ONYX_TEST(overlay, slider_text_boxes_show_their_text,
+ONYX_TEST(gui, slider_text_boxes_show_their_text,
           .Description =
               "The text box a ctrl+click opens on a slider scrolls to its text: a click at its left edge puts "
               "the cursor before the first character, so a 9 typed there turns 0.250 into 90.25")
@@ -876,7 +876,7 @@ ONYX_TEST(overlay, slider_text_boxes_show_their_text,
     UiEngine ui{};
     f32 value = 0.25f;
     sliderGui(ui, value);
-    // held, so the box stays open whatever overlay.ctrl_click_turns_a_slider_into_a_text_box finds
+    // held, so the box stays open whatever gui.ctrl_click_turns_a_slider_into_a_text_box finds
     ui.ItemCtrlClick("Slider", 6);
     REQUIRE(value == 0.25f);
     const ItemInfo box = ui.GetItem("Slider");
@@ -891,16 +891,16 @@ ONYX_TEST(overlay, slider_text_boxes_show_their_text,
               value);
 }
 
-ONYX_TEST(overlay, sliders_follow_the_mouse,
+ONYX_TEST(gui, sliders_follow_the_mouse,
           .Description = "Dragging a slider moves its value toward the mouse and clamps it to the range")
 {
     UiEngine ui{};
     f32 value = 5.f;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->HorizontalSlider("Slider", &value, 0.f, 10.f);
-        ov->EndWindow();
+        gui->HorizontalSlider("Slider", &value, 0.f, 10.f);
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     const ItemInfo slider = ui.GetItem("Slider");
@@ -915,17 +915,17 @@ ONYX_TEST(overlay, sliders_follow_the_mouse,
     CHECK_THAT(value, IsNear(0.f, 1e-4f));
 }
 
-ONYX_TEST(overlay, drags_change_values_by_mouse_motion,
+ONYX_TEST(gui, drags_change_values_by_mouse_motion,
           .Description = "A drag widget changes its value as the mouse moves while held, in the direction of the "
                          "motion")
 {
     UiEngine ui{};
     f32 value = 0.f;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->HorizontalDrag("Drag", &value, 0.1f, -100.f, 100.f);
-        ov->EndWindow();
+        gui->HorizontalDrag("Drag", &value, 0.1f, -100.f, 100.f);
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemDrag("Drag", f32v2{60.f, 0.f});
@@ -935,16 +935,16 @@ ONYX_TEST(overlay, drags_change_values_by_mouse_motion,
     CHECK_MSG(value < after, "Dragging left went from {} to {}", after, value);
 }
 
-ONYX_TEST(overlay, text_inputs_take_typing,
+ONYX_TEST(gui, text_inputs_take_typing,
           .Description = "A text input takes focus on click, accepts typed characters and deletes with backspace")
 {
     UiEngine ui{};
     char buffer[64] = "";
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->InputText("Name", buffer, sizeof(buffer));
-        ov->EndWindow();
+        gui->InputText("Name", buffer, sizeof(buffer));
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemClick("Name");
@@ -954,16 +954,16 @@ ONYX_TEST(overlay, text_inputs_take_typing,
     CHECK(Text(buffer) == "hell");
 }
 
-ONYX_TEST(overlay, text_inputs_ignore_typing_without_focus,
+ONYX_TEST(gui, text_inputs_ignore_typing_without_focus,
           .Description = "Typing goes nowhere until a text input is clicked, and stops once the click lands elsewhere")
 {
     UiEngine ui{};
     char buffer[64] = "";
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->InputText("Name", buffer, sizeof(buffer));
-        ov->EndWindow();
+        gui->InputText("Name", buffer, sizeof(buffer));
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemHover("Name");
@@ -977,18 +977,18 @@ ONYX_TEST(overlay, text_inputs_ignore_typing_without_focus,
     CHECK(Text(buffer) == "ok");
 }
 
-ONYX_TEST(overlay, read_only_inputs_keep_their_text,
+ONYX_TEST(gui, read_only_inputs_keep_their_text,
           .Description = "A read only text input can be clicked but typing does not change it")
 {
     UiEngine ui{};
     char buffer[32] = "fixed";
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->BeginReadOnly();
-        ov->InputText("Read only", buffer, sizeof(buffer));
-        ov->EndReadOnly();
-        ov->EndWindow();
+        gui->BeginReadOnly();
+        gui->InputText("Read only", buffer, sizeof(buffer));
+        gui->EndReadOnly();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemClick("Read only");
@@ -997,16 +997,16 @@ ONYX_TEST(overlay, read_only_inputs_keep_their_text,
     CHECK(Text(buffer) == "fixed");
 }
 
-ONYX_TEST(overlay, numeric_inputs_parse_what_is_typed,
+ONYX_TEST(gui, numeric_inputs_parse_what_is_typed,
           .Description = "A numeric input replaces its value with the number typed into it")
 {
     UiEngine ui{};
     i32 value = 7;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->InputNumeric("Count", &value);
-        ov->EndWindow();
+        gui->InputNumeric("Count", &value);
+        gui->EndWindow();
     };
     ui.ItemInput("Test/Count", "42");
     CHECK(value == 42);
@@ -1016,27 +1016,27 @@ ONYX_TEST(overlay, numeric_inputs_parse_what_is_typed,
 //  Dropdowns, menus, popups, tooltips, tabs and trees
 // ---------------------------------------------------------------------------------------------------------------------
 
-ONYX_TEST(overlay, dropdowns_open_and_select,
+ONYX_TEST(gui, dropdowns_open_and_select,
           .Description = "A dropdown opens on click, shows its options and closes once one is picked")
 {
     UiEngine ui{};
     u32 picked = 0;
     const char *options[] = {"Apple", "Banana", "Cherry"};
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        if (ov->BeginDropDown("Fruit", options[picked]))
+        if (gui->BeginDropDown("Fruit", options[picked]))
         {
             for (u32 i = 0; i < 3; ++i)
-                if (ov->Selectable(options[i], picked == i))
+                if (gui->Selectable(options[i], picked == i))
                 {
                     picked = i;
                     // closing is up to the caller, as the one line DropDown does
-                    ov->CloseCurrentPopup();
+                    gui->CloseCurrentPopup();
                 }
-            ov->EndDropDown();
+            gui->EndDropDown();
         }
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     CHECK(!ui.ItemExists("Fruit/Banana"));
@@ -1048,29 +1048,29 @@ ONYX_TEST(overlay, dropdowns_open_and_select,
 }
 
 // a window with a menu bar holding a "File" menu with an "Open" item
-static void menuGui(Onyx::Overlay *ov, u32 &opened)
+static void menuGui(Onyx::Gui *gui, u32 &opened)
 {
-    if (!beginTestWindow(ov, "Test", {320.f, 260.f}, Onyx::OverlayWindowFlag_MenuBar))
+    if (!beginTestWindow(gui, "Test", {320.f, 260.f}, Onyx::GuiWindowFlag_MenuBar))
         return;
-    if (ov->BeginMenuBar())
+    if (gui->BeginMenuBar())
     {
-        if (ov->BeginMenu("File"))
+        if (gui->BeginMenu("File"))
         {
-            if (ov->MenuItem("Open"))
+            if (gui->MenuItem("Open"))
                 ++opened;
-            ov->EndMenu();
+            gui->EndMenu();
         }
-        ov->EndMenuBar();
+        gui->EndMenuBar();
     }
-    ov->EndWindow();
+    gui->EndWindow();
 }
 
-ONYX_TEST(overlay, menus_open_and_activate_items,
+ONYX_TEST(gui, menus_open_and_activate_items,
           .Description = "A menu bar menu opens on click, its items report clicks, and it closes once one is clicked")
 {
     UiEngine ui{};
     u32 opened = 0;
-    ui.Func = [&](Onyx::Overlay *ov) { menuGui(ov, opened); };
+    ui.Func = [&](Onyx::Gui *gui) { menuGui(gui, opened); };
     ui.SetRef("Test");
     // the engine takes the careful way into the menu: straight down from the header, a few pixels a frame. a quicker
     // move closes the menu (the next test)
@@ -1084,14 +1084,14 @@ ONYX_TEST(overlay, menus_open_and_activate_items,
 // it (IsHovered applies half of BeginMenu's 12 px padding), which covers just the bottom 6 px of the header: a cursor
 // that skips that strip in one frame (over about 6 px a frame, a normal flick at 60 fps) closes the menu. That collapse
 // skips closePopup, so the bar also stays open and hovering the header reopens the menu without a click. Both reproduce
-// with a real mouse in the overlay demo
-ONYX_TEST(overlay, menus_survive_a_quick_move_onto_their_items,
+// with a real mouse in the gui demo
+ONYX_TEST(gui, menus_survive_a_quick_move_onto_their_items,
           .Description = "An open menu bar menu stays open when the cursor goes from its header to one of its items "
                          "in a single frame")
 {
     UiEngine ui{};
     u32 opened = 0;
-    ui.Func = [&](Onyx::Overlay *ov) { menuGui(ov, opened); };
+    ui.Func = [&](Onyx::Gui *gui) { menuGui(gui, opened); };
     ui.SetRef("Test");
     ui.ItemClick("##MenuBar/File");
     REQUIRE_MSG(ui.ItemExists("##MenuBar/File/Open"), "The menu did not open");
@@ -1106,23 +1106,23 @@ ONYX_TEST(overlay, menus_survive_a_quick_move_onto_their_items,
     CHECK(opened == 1u);
 }
 
-ONYX_TEST(overlay, popups_open_and_close,
+ONYX_TEST(gui, popups_open_and_close,
           .Description = "OpenPopup shows a popup, CloseCurrentPopup hides it, and a click outside dismisses it")
 {
     UiEngine ui{};
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        if (ov->Button("Open"))
-            ov->OpenPopup("Popup");
-        if (ov->BeginPopup("Popup"))
+        if (gui->Button("Open"))
+            gui->OpenPopup("Popup");
+        if (gui->BeginPopup("Popup"))
         {
-            ov->Text("I am a popup");
-            if (ov->Button("Close"))
-                ov->CloseCurrentPopup();
-            ov->EndPopup();
+            gui->Text("I am a popup");
+            if (gui->Button("Close"))
+                gui->CloseCurrentPopup();
+            gui->EndPopup();
         }
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     CHECK(!ui.ItemExists("Popup/Close"));
@@ -1139,22 +1139,22 @@ ONYX_TEST(overlay, popups_open_and_close,
     CHECK_MSG(!ui.ItemExists("Popup/Close"), "A click outside left it open");
 }
 
-ONYX_TEST(overlay, context_menus_open_on_right_click,
+ONYX_TEST(gui, context_menus_open_on_right_click,
           .Description = "A context popup opens when its item is right clicked, not on a left click")
 {
     UiEngine ui{};
     u32 actions = 0;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->Button("Target");
-        if (ov->BeginPopupContextItem("Context"))
+        gui->Button("Target");
+        if (gui->BeginPopupContextItem("Context"))
         {
-            if (ov->Button("Action"))
+            if (gui->Button("Action"))
                 ++actions;
-            ov->EndPopup();
+            gui->EndPopup();
         }
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemClick("Target");
@@ -1165,17 +1165,17 @@ ONYX_TEST(overlay, context_menus_open_on_right_click,
     CHECK(actions == 1u);
 }
 
-ONYX_TEST(overlay, tooltips_show_while_hovering,
+ONYX_TEST(gui, tooltips_show_while_hovering,
           .Description = "An item tooltip shows while its item is hovered and hides when the mouse leaves")
 {
     UiEngine ui{};
     bool shown = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->Button("Hover me");
-        shown = ov->SetItemTooltipRaw("A tooltip");
-        ov->EndWindow();
+        gui->Button("Hover me");
+        shown = gui->SetItemTooltipRaw("A tooltip");
+        gui->EndWindow();
     };
     ui.Yield(2);
     CHECK(!shown);
@@ -1187,30 +1187,30 @@ ONYX_TEST(overlay, tooltips_show_while_hovering,
     CHECK(!shown);
 }
 
-ONYX_TEST(overlay, tabs_switch_on_click,
+ONYX_TEST(gui, tabs_switch_on_click,
           .Description = "Only the open tab's contents are declared (the StartOpen one at first), and clicking another "
                          "tab's header opens it")
 {
     UiEngine ui{};
     bool firstShown = false;
     bool secondShown = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Gui *gui) {
         firstShown = secondShown = false;
-        if (!beginTestWindow(ov))
+        if (!beginTestWindow(gui))
             return;
-        ov->BeginTabBar("Tabs");
-        if (ov->BeginTab("One", Onyx::OverlayTabFlag_StartOpen))
+        gui->BeginTabBar("Tabs");
+        if (gui->BeginTab("One", Onyx::GuiTabFlag_StartOpen))
         {
             firstShown = true;
-            ov->EndTab();
+            gui->EndTab();
         }
-        if (ov->BeginTab("Two"))
+        if (gui->BeginTab("Two"))
         {
             secondShown = true;
-            ov->EndTab();
+            gui->EndTab();
         }
-        ov->EndTabBar();
-        ov->EndWindow();
+        gui->EndTabBar();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.Yield(2);
@@ -1224,21 +1224,21 @@ ONYX_TEST(overlay, tabs_switch_on_click,
     CHECK(firstShown);
 }
 
-ONYX_TEST(overlay, trees_expand_and_collapse,
+ONYX_TEST(gui, trees_expand_and_collapse,
           .Description = "A tree node toggles open and closed on click, and its children exist only while open")
 {
     UiEngine ui{};
     bool open = false;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        open = ov->PushTree("Node");
+        open = gui->PushTree("Node");
         if (open)
         {
-            ov->Button("Child");
-            ov->PopTree();
+            gui->Button("Child");
+            gui->PopTree();
         }
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.Yield(2);
@@ -1251,30 +1251,30 @@ ONYX_TEST(overlay, trees_expand_and_collapse,
     CHECK(!open);
 }
 
-ONYX_TEST(overlay, drag_and_drop_delivers_payloads,
+ONYX_TEST(gui, drag_and_drop_delivers_payloads,
           .Description = "A payload dragged from a source and released over a target is accepted by the target")
 {
     UiEngine ui{};
     i32 sent = 1234;
     i32 received = 0;
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui))
             return;
-        ov->Button("Source");
-        if (ov->BeginDragDropSource())
+        gui->Button("Source");
+        if (gui->BeginDragDropSource())
         {
-            ov->SetDragDropPayload("INT", &sent);
-            ov->Text("Dragging {}", sent);
-            ov->EndDragDropSource();
+            gui->SetDragDropPayload("INT", &sent);
+            gui->Text("Dragging {}", sent);
+            gui->EndDragDropSource();
         }
-        ov->Button("Target");
-        if (ov->BeginDragDropTarget())
+        gui->Button("Target");
+        if (gui->BeginDragDropTarget())
         {
-            if (const auto payload = ov->AcceptDragDropPayload("INT"))
+            if (const auto payload = gui->AcceptDragDropPayload("INT"))
                 received = *static_cast<const i32 *>(payload.Data);
-            ov->EndDragDropTarget();
+            gui->EndDragDropTarget();
         }
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.SetRef("Test");
     ui.ItemDragAndDrop("Source", "Target");
@@ -1285,7 +1285,7 @@ ONYX_TEST(overlay, drag_and_drop_delivers_payloads,
 //  Scenarios: a person going through a whole gui
 // ---------------------------------------------------------------------------------------------------------------------
 
-ONYX_TEST(overlay, a_settings_form_is_filled_in_and_applied,
+ONYX_TEST(gui, a_settings_form_is_filled_in_and_applied,
           .Description = "A form with a text input, a numeric input, a checkbox and a dropdown is filled in, and Apply "
                          "hands over everything that was entered")
 {
@@ -1301,28 +1301,28 @@ ONYX_TEST(overlay, a_settings_form_is_filled_in_and_applied,
     Settings applied{};
     u32 applies = 0;
     UiEngine ui{};
-    ui.Func = [&](Onyx::Overlay *ov) {
-        if (!beginTestWindow(ov, "Settings", {360.f, 300.f}))
+    ui.Func = [&](Onyx::Gui *gui) {
+        if (!beginTestWindow(gui, "Settings", {360.f, 300.f}))
             return;
-        ov->InputText("Name", editing.Name, sizeof(editing.Name));
-        ov->InputNumeric("Age", &editing.Age);
-        ov->CheckBox("Subscribe", &editing.Subscribe);
-        if (ov->BeginDropDown("Plan", plans[editing.Plan]))
+        gui->InputText("Name", editing.Name, sizeof(editing.Name));
+        gui->InputNumeric("Age", &editing.Age);
+        gui->CheckBox("Subscribe", &editing.Subscribe);
+        if (gui->BeginDropDown("Plan", plans[editing.Plan]))
         {
             for (u32 i = 0; i < 3; ++i)
-                if (ov->Selectable(plans[i], editing.Plan == i))
+                if (gui->Selectable(plans[i], editing.Plan == i))
                 {
                     editing.Plan = i;
-                    ov->CloseCurrentPopup();
+                    gui->CloseCurrentPopup();
                 }
-            ov->EndDropDown();
+            gui->EndDropDown();
         }
-        if (ov->Button("Apply"))
+        if (gui->Button("Apply"))
         {
             applied = editing;
             ++applies;
         }
-        ov->EndWindow();
+        gui->EndWindow();
     };
     ui.SetRef("Settings");
     ui.ItemInput("Name", "Ada");
@@ -1339,36 +1339,36 @@ ONYX_TEST(overlay, a_settings_form_is_filled_in_and_applied,
     CHECK_MSG(applied.Plan == 1u, "The plan is '{}'", plans[applied.Plan]);
 }
 // a menu bar with two menus, "File" (with "Open") and "Edit" (with "Undo")
-static void twoMenusGui(Onyx::Overlay *ov, u32 &opened, u32 &undone)
+static void twoMenusGui(Onyx::Gui *gui, u32 &opened, u32 &undone)
 {
-    if (!beginTestWindow(ov, "Test", {320.f, 260.f}, Onyx::OverlayWindowFlag_MenuBar))
+    if (!beginTestWindow(gui, "Test", {320.f, 260.f}, Onyx::GuiWindowFlag_MenuBar))
         return;
-    if (ov->BeginMenuBar())
+    if (gui->BeginMenuBar())
     {
-        if (ov->BeginMenu("File"))
+        if (gui->BeginMenu("File"))
         {
-            if (ov->MenuItem("Open"))
+            if (gui->MenuItem("Open"))
                 ++opened;
-            ov->EndMenu();
+            gui->EndMenu();
         }
-        if (ov->BeginMenu("Edit"))
+        if (gui->BeginMenu("Edit"))
         {
-            if (ov->MenuItem("Undo"))
+            if (gui->MenuItem("Undo"))
                 ++undone;
-            ov->EndMenu();
+            gui->EndMenu();
         }
-        ov->EndMenuBar();
+        gui->EndMenuBar();
     }
-    ov->EndWindow();
+    gui->EndWindow();
 }
 
-ONYX_TEST(overlay, hovering_another_header_switches_menus,
+ONYX_TEST(gui, hovering_another_header_switches_menus,
           .Description = "With a menu open, hovering another header of the bar opens that one's menu instead")
 {
     UiEngine ui{};
     u32 opened = 0;
     u32 undone = 0;
-    ui.Func = [&](Onyx::Overlay *ov) { twoMenusGui(ov, opened, undone); };
+    ui.Func = [&](Onyx::Gui *gui) { twoMenusGui(gui, opened, undone); };
     ui.SetRef("Test");
     ui.ItemClick("##MenuBar/File");
     REQUIRE_MSG(ui.ItemExists("##MenuBar/File/Open"), "The File menu did not open");
@@ -1381,14 +1381,14 @@ ONYX_TEST(overlay, hovering_another_header_switches_menus,
     CHECK(opened == 0u);
 }
 
-ONYX_TEST(overlay, menu_bars_close_with_their_menus,
+ONYX_TEST(gui, menu_bars_close_with_their_menus,
           .Description = "Once a menu item is clicked and the menu closes, hovering a header again does not reopen it "
                          "without a click")
 {
     UiEngine ui{};
     u32 opened = 0;
     u32 undone = 0;
-    ui.Func = [&](Onyx::Overlay *ov) { twoMenusGui(ov, opened, undone); };
+    ui.Func = [&](Onyx::Gui *gui) { twoMenusGui(gui, opened, undone); };
     ui.SetRef("Test");
     ui.MenuClick("File/Open");
     REQUIRE(opened == 1u);

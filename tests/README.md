@@ -2,7 +2,7 @@
 
 `onyx-tests` checks that Onyx behaves as intended at runtime: windows, views and cameras, render contexts, what ends up
 on screen (pixels are read back from render textures), resources and loaders (and the errors they report), input, the
-overlay (driven like a user would drive it) and its saved layouts, and audio. Toolkit has tests of its own: nothing here
+gui (driven like a user would drive it) and its saved layouts, and audio. Toolkit has tests of its own: nothing here
 tests tensors, containers or allocators.
 
 ## Building and running
@@ -13,7 +13,7 @@ The tests build with the rest of Onyx: the presets turn `ONYX_BUILD_TESTS` on.
 cmake --preset debug && cmake --build --preset debug
 ./build/debug/tests/onyx-tests                 # everything, one worker process at a time
 ./build/debug/tests/onyx-tests --jobs 4        # four at a time
-./build/debug/tests/onyx-tests window 'overlay.*' '-*msaa*'   # suites, patterns, exclusions
+./build/debug/tests/onyx-tests window 'gui.*' '-*msaa*'   # suites, patterns, exclusions
 ./build/debug/tests/onyx-tests --list          # what there is
 ./build/debug/tests/onyx-tests --isolate       # every test in a process of its own, with an Onyx of its own
 ./build/debug/tests/onyx-tests --worker render.quad_covers_its_area   # one test, in this process (for a debugger)
@@ -125,18 +125,18 @@ a suite in a single process, though, and these tests initialize Onyx, open windo
 (`framework/supervisor.cpp`) keeps them in worker processes it can lose, and adds the watchdog, the reports and the
 event stream the control center reads.
 
-### The overlay test engine
+### The gui test engine
 
-The overlay tests are written against an engine in the spirit of Dear ImGui's test engine (`framework/engine.hpp`). A
+The gui tests are written against an engine in the spirit of Dear ImGui's test engine (`framework/engine.hpp`). A
 test gives it a gui and then plays the user, naming items by path:
 
 ```cpp
-UiEngine ui{};                                 // a window with virtual input and an overlay on it
+UiEngine ui{};                                 // a window with virtual input and an gui on it
 bool value = false;
-ui.Func = [&](Onyx::Overlay *ov) {              // declared again every frame, as any immediate mode gui
-    if (ov->BeginWindow("Settings")) {
-        ov->CheckBox("Enabled", &value);
-        ov->EndWindow();
+ui.Func = [&](Onyx::Gui *gui) {              // declared again every frame, as any immediate mode gui
+    if (gui->BeginWindow("Settings")) {
+        gui->CheckBox("Enabled", &value);
+        gui->EndWindow();
     }
 };
 ui.SetRef("Settings");
@@ -144,7 +144,7 @@ ui.ItemClick("Enabled");                       // moves there, presses, releases
 CHECK(value);
 ```
 
-- Paths are the ids the overlay builds: `"Window/Item"`, through `PushId` scopes, tree nodes, child windows and popups
+- Paths are the ids the gui builds: `"Window/Item"`, through `PushId` scopes, tree nodes, child windows and popups
   (`"Test/Popup/Close"`), dropdowns (`"Fruit/Banana"`) and tab bars (`"Tabs/Two"` is a tab's header). `"##MenuBar"`
   stands for a window's menu bar. Docking adds two things no label names: `"Window/##DockTab"` is the tab of a docked
   window and `"Window/##DockDivider"` the divider of the split it sits in. Labels keep their rules: `"Same##a"`, `"###id"`. A path that starts with `//` ignores
@@ -154,14 +154,14 @@ CHECK(value);
   `WindowDrop` (drags a window by its header and drops it at a point: on another window, that docks it), `KeyPress`,
   `KeyChars`, and the raw `MouseMove`, `MouseDown`/`MouseUp`, `MouseWheel`. `GetItem` and `GetWindowInfo`
   say where things are, `ItemExists` whether something is on screen. `Yield(n)` and `YieldUntil(condition)` run frames.
-- Items are looked up in what the overlay drew on the last frame, and an action waits for its item to hold still before
+- Items are looked up in what the gui drew on the last frame, and an action waits for its item to hold still before
   it acts, so a window manager resizing the window right after mapping it does not make a click miss.
 - Every action is logged and attached to the next check: a failure lists what the engine did right before it.
 - `--speed normal` or `--speed cinematic` (or the control center's speed buttons) moves the mouse at a person's pace,
-  paces frames to about 60 a second and draws the cursor, so an overlay test can be watched.
+  paces frames to about 60 a second and draws the cursor, so an gui test can be watched.
 
-The engine finds windows through `Overlay::findWindow`, reached without changing Onyx (`engine.cpp` says how). A public
-`Overlay::FindWindow` would replace that.
+The engine finds windows through `Gui::findWindow`, reached without changing Onyx (`engine.cpp` says how). A public
+`Gui::FindWindow` would replace that.
 
 ## Bugs these tests found
 

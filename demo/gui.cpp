@@ -1,7 +1,7 @@
 #include "onyx/resources.hpp"
 #include "onyx/core.hpp"
 #include "onyx/onyx.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "onyx/sanitizer_options.hpp"
 
 using Onyx::D2;
@@ -10,23 +10,23 @@ using namespace TKit::Alias;
 
 static bool runDemo(const bool floating)
 {
-    Onyx::Overlay *ui;
+    Onyx::Gui *ui;
     if (floating)
-        ui = Onyx::CreateFloatingOverlay();
+        ui = Onyx::CreateFloatingGui();
     else
     {
         Onyx::Window *win = Onyx::OpenWindow();
-        ui = win->CreateOverlay();
+        ui = win->CreateGui();
     }
 
-    // ui->Flags |= Onyx::OverlayFlag_AutoSerialize | Onyx::OverlayFlag_Docking |
-    //              Onyx::OverlayFlag_WindowPromotionInitialFrameCooldown;
+    // ui->Flags |= Onyx::GuiFlag_AutoSerialize | Onyx::GuiFlag_Docking |
+    //              Onyx::GuiFlag_WindowPromotionInitialFrameCooldown;
     // ui->Deserialize(".");
 
     // a simple example using the docking api. docking must be enabled when creating the ui!!
-    // const Onyx::OverlayDockNode *root =
+    // const Onyx::GuiDockNode *root =
     //     Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.5f,
-    //                     Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.5f, Onyx::DockTabBar("Overlay demo"),
+    //                     Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.5f, Onyx::DockTabBar("Gui demo"),
     //                                     Onyx::DockTabBar("Window settings")),
     //                     Onyx::DockTabBar({"Style editor", "Renderer statistics"}));
     //
@@ -37,16 +37,16 @@ static bool runDemo(const bool floating)
     while (Onyx::Running())
     {
         ui->ShowDemo();
-        if (ui->BeginWindow("Overlay demo"))
+        if (ui->BeginWindow("Gui demo"))
         {
             ui->PushPanel(Onyx::LayoutDirection_LeftToRight);
             if (ui->Button("Quit"))
-                Onyx::Quit(Onyx::QuitFlag_DestroyWindows | Onyx::QuitFlag_DestroyFloatingOverlays);
+                Onyx::Quit(Onyx::QuitFlag_DestroyWindows | Onyx::QuitFlag_DestroyFloatingGuis);
             if (binfo.Platform != Graph::Platform_Wayland &&
                 ui->Button(floating ? "Restart using a main window" : "Restart using floating mode"))
             {
                 restart = true;
-                Onyx::Quit(Onyx::QuitFlag_DestroyWindows | Onyx::QuitFlag_DestroyFloatingOverlays);
+                Onyx::Quit(Onyx::QuitFlag_DestroyWindows | Onyx::QuitFlag_DestroyFloatingGuis);
             }
             ui->PopPanel();
             ui->EndWindow();

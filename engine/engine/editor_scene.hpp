@@ -3,7 +3,7 @@
 #include "alias.hpp"
 #include "components.hpp"
 #include "onyx/render_texture.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "tkit/container/ecs.hpp"
 
 #define EDITOR_DIMENSION_GETTER(varname)                                                                               \
@@ -51,7 +51,7 @@ struct EditorViewport
     Viewport Id;
     Scene ParentScene;
     TKit::TierString Name{};
-    const Onyx::OverlayWindow *Window = nullptr;
+    const Onyx::GuiWindow *Window = nullptr;
     Onyx::RenderTexture *Target = nullptr;
 
     TKit::TierHive<EditorView<D2>> Views2{};

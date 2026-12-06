@@ -1,11 +1,11 @@
 #pragma once
 
-// Helpers the suites share: running frames, opening test windows, reading pixels back and driving an overlay with
+// Helpers the suites share: running frames, opening test windows, reading pixels back and driving an gui with
 // injected input, the way a person would.
 
 #include "test.hpp"
 #include "onyx/onyx.hpp"
-#include "onyx/overlay.hpp"
+#include "onyx/gui.hpp"
 #include "onyx/resources.hpp"
 #include <catch2/matchers/catch_matchers.hpp>
 
