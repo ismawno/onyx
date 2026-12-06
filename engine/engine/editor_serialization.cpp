@@ -107,7 +107,9 @@ template <Dimension D> static void serializeViews(const EditorViewport &viewport
         node["Name"] << rv.Name;
         node["Viewport"] << rv.ParentViewport;
         node["Viewport data"] << rv.Handle->GetViewport();
+        node["Viewport sizing"] << rv.Handle->GetViewportSizing();
         node["Scissor data"] << rv.Handle->GetScissor();
+        node["Scissor sizing"] << rv.Handle->GetScissorSizing();
         node["Editor camera"] << rv.EditorCameraIndex;
         node["Clear color"] << rv.Handle->ClearColor;
         node["Flags"] << rv.Handle->GetFlags();
@@ -274,7 +276,9 @@ ONYX_NO_DISCARD static Result<> deserializeViews(const EditorScene &scene, Edito
             EDITOR_TRY_READ_DECLARE(u32, camIdx, node, "Editor camera");
             EDITOR_TRY_READ_DECLARE(Onyx::RenderViewFlags, flags, node, "Flags");
             EDITOR_TRY_READ_DECLARE(Onyx::Viewport, vp, node, "Viewport data");
+            EDITOR_TRY_READ_DECLARE(Onyx::SizingPolicy, vpPol, node, "Viewport sizing");
             EDITOR_TRY_READ_DECLARE(Onyx::Scissor, sc, node, "Scissor data");
+            EDITOR_TRY_READ_DECLARE(Onyx::SizingPolicy, scPol, node, "Scissor sizing");
             EDITOR_TRY_READ_DECLARE(TKit::TierString, rname, node, "Name");
             ONYX_RETURN_ERROR_IF(camIdx >= scene.GetCameras<D>().GetSize(), Error_DeserializationFailed,
                                  "[ONYX][EDITOR] Failed to load scene: View '{}' at '{}' uses {}D camera "
@@ -286,8 +290,10 @@ ONYX_NO_DISCARD static Result<> deserializeViews(const EditorScene &scene, Edito
             EditorView<D> &rview = rviews[rv];
 
             rview.Handle = viewport.Target->CreateRenderView<D>(scene.GetCameras<D>()[camIdx].Handle, {.Flags = flags});
-            rview.Handle->SetFixedViewport(vp);
-            rview.Handle->SetFixedScissor(sc);
+            rview.Handle->SetViewport(vp, Onyx::SizingPolicy_Fixed);
+            rview.Handle->SetScissor(sc, Onyx::SizingPolicy_Fixed);
+            rview.Handle->SetViewportSizing(vpPol);
+            rview.Handle->SetScissorSizing(scPol);
             rview.Name = rname;
             rview.EditorCameraIndex = camIdx;
 
@@ -337,6 +343,7 @@ Result<EditorScene> EditorScene::Deserialize(const TKit::TierPath &path)
 
     EditorScene scene{};
     TKit::Registry &r = scene.Registry;
+    r.RegisterComponents(AllComponents{});
 
     TKIT_ERROR_DEFER_SCOPE();
     TKIT_ERROR_DEFER(scene.Destroy());

@@ -3579,7 +3579,7 @@ static void compositeView(const Graph::CommandBuffer cmd, const RenderView<D> *r
 
     const f32v2 &scale = rv->GetContentScale(); // parentExtent / parentSize
     Graph::Command_SetViewport(cmd, vp.Position * scale, vp.Size * scale, vp.Depth);
-    Graph::Command_SetScissor(cmd, i32v2{Math::Round((vp.Position + sc.Position) * scale)},
+    Graph::Command_SetScissor(cmd, i32v2{Math::Round(Math::Max(f32v2{0.f}, (vp.Position + sc.Position) * scale))},
                               u32v2{Math::Round(sc.Size * scale)});
 
     Graph::Command_PushConstants(cmd, playout, Graph::ShaderStageFlag_Fragment, &idx);

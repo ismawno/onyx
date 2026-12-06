@@ -223,8 +223,8 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
         };
 
         if (gui->BeginPopup("Warning", Onyx::GuiWindowFlag_AutoResize | Onyx::GuiWindowFlag_PopupModal |
-                                          Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse |
-                                          Onyx::GuiWindowFlag_NoHeaderBar))
+                                           Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse |
+                                           Onyx::GuiWindowFlag_NoHeaderBar))
         {
             gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
             gui->TextRaw("Warning - The specified path already exists");
@@ -267,7 +267,7 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
         const bool recentSelected =
             info.RecentIndex != TKIT_U32_MAX && TKit::PathExists(info.RecentProjects[info.RecentIndex]);
         if (gui->Button({gui, recentSelected ? "Open project" : "Browse projects"},
-                       Onyx::GuiButtonFlag_SpanFullWidth) ||
+                        Onyx::GuiButtonFlag_SpanFullWidth) ||
             info.RequestOpenRecent)
         {
             TKit::TierPath ppath;
@@ -298,14 +298,13 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
 
         if (!info.RecentProjects.IsEmpty())
         {
-            if (gui->BeginPopup("Erase project", Onyx::GuiWindowFlag_AutoResize |
-                                                    Onyx::GuiWindowFlag_PopupModal |
-                                                    Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse |
-                                                    Onyx::GuiWindowFlag_NoHeaderBar))
+            if (gui->BeginPopup("Erase project", Onyx::GuiWindowFlag_AutoResize | Onyx::GuiWindowFlag_PopupModal |
+                                                     Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse |
+                                                     Onyx::GuiWindowFlag_NoHeaderBar))
             {
                 gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
                 gui->TextRaw("Warning - The project folder and all underlying content will be removed. This action is "
-                            "irreversible");
+                             "irreversible");
                 gui->PopStyleColor();
                 gui->Text("Target: {}", info.ProjectToRemove);
 
@@ -327,8 +326,8 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
                 gui->EndPopup();
             }
             gui->BeginScroll("Recent projects", gui->GetStyle(Onyx::GuiStyle_ListBoxMaxHeight),
-                            Onyx::GuiScrollFlag_Tight | Onyx::GuiScrollFlag_Borders |
-                                Onyx::GuiScrollFlag_Title | Onyx::GuiScrollFlag_FlexWidth);
+                             Onyx::GuiScrollFlag_Tight | Onyx::GuiScrollFlag_Borders | Onyx::GuiScrollFlag_Title |
+                                 Onyx::GuiScrollFlag_FlexWidth);
 
             for (u32 i = 0; i < info.RecentProjects.GetSize(); ++i)
             {
@@ -422,9 +421,6 @@ static ProjectLauncherResult runProjectLauncher()
 }
 
 // TODO(Isma): Steps that need doing:
-// 0.0: rename gui
-// 0.1: fix view move based on mouse pos
-// 0.2: fix context dropdown
 // 0.3: finish undo/redo. implement it along the way
 // 0.4: project settings?
 // 1: light entities/shadows etc
@@ -494,9 +490,9 @@ static void drawEditorWindow()
     if (opened)
     {
         gui->SetNextWindowPosition(gui->GetActiveNativeWindow()->GetLocalScreenCenter(), Onyx::GuiCondition_Appearing,
-                                  -0.5f);
+                                   -0.5f);
         if (gui->BeginPopup("Launcher", Onyx::GuiWindowFlag_AutoResize | Onyx::GuiWindowFlag_PopupModal |
-                                           Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse))
+                                            Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse))
         {
             ProjectLauncherResult res;
             if (!drawProjectLauncher(gui, launcherInfo, res))
@@ -582,7 +578,7 @@ static void drawViewportWindow()
             const Onyx::LayoutElementQueryInfo *vpElm = gui->QueryElement(imgId);
 
             gui->BeginPanel(panelId, Onyx::LayoutPanelParameters{.Alignment = Onyx::Alignment_Center,
-                                                                .Sizing = Onyx::LayoutSizing::Grow()});
+                                                                 .Sizing = Onyx::LayoutSizing::Grow()});
             if (vpElm)
                 viewport.Position = vpElm->Position;
 
@@ -615,8 +611,7 @@ static void drawViewportWindow()
             {
                 if (gui->BeginMenu("Resolution"))
                 {
-                    gui->BeginScroll("Scroll", 200.f,
-                                    Onyx::GuiScrollFlag_NoBackground | Onyx::GuiScrollFlag_FlexWidth);
+                    gui->BeginScroll("Scroll", 200.f, Onyx::GuiScrollFlag_NoBackground | Onyx::GuiScrollFlag_FlexWidth);
                     const auto addResolution = [&](const char *name, const u32 w, const u32 h) {
                         const u32v2 r = u32v2{w, h};
                         if (gui->MenuItem(name, viewport.Resolution == r))
@@ -720,9 +715,9 @@ static void chooseComponent(const Entity e, const char *name, TKit::Registry &re
 
     Onyx::Gui *gui = s_Editor->Gui;
     gui->BeginPanel(Onyx::LayoutPanelParameters{.Direction = Onyx::LayoutDirection_LeftToRight,
-                                               .Alignment = gui->TopLeft,
-                                               .Sizing = {Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Fit()},
-                                               .ChildGap = gui->GetStyle()[Onyx::GuiStyle_ChildGap]});
+                                                .Alignment = gui->TopLeft,
+                                                .Sizing = {Onyx::LayoutSizing::Grow(), Onyx::LayoutSizing::Fit()},
+                                                .ChildGap = gui->GetStyle()[Onyx::GuiStyle_ChildGap]});
 
     gui->TextRaw(name);
 
@@ -764,8 +759,7 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
     {
         Onyx::Transform<D> &t = transform->Transform;
         const auto resetPopup = [&](const char *title, auto &field, auto &&value) {
-            if (gui->BeginPopupContextItem(title,
-                                          Onyx::GuiWindowFlag_NoHeaderBar | Onyx::GuiWindowFlag_AutoResize))
+            if (gui->BeginPopupContextItem(title, Onyx::GuiWindowFlag_NoHeaderBar | Onyx::GuiWindowFlag_AutoResize))
             {
                 if (gui->Button("Reset"))
                 {
@@ -923,7 +917,7 @@ static void drawEntityWindow()
         gui->EndDisabled();
         if (hasAll)
             gui->SetItemTooltipRaw("All possible components have already been added to this entity",
-                                  Onyx::GuiFocusFlag_NormalDelay);
+                                   Onyx::GuiFocusFlag_NormalDelay);
 
         displayComponents(e, r);
         displayComponents<D2>(e, r);
@@ -952,7 +946,6 @@ static void drawConsoleWindow()
 
         gui->HorizontalLine();
         s_Editor->Console.Each([&](const LogEntry &entry) {
-            // fmt::println("[{:%Y-%m-%d %H:%M:%S}] [{}{}{}] {}", tm, color, level, TKIT_LOG_COLOR_RESET, message);
             gui->PushStyleVar(Onyx::GuiStyle_ChildGap, 0.f);
             gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
 
@@ -1106,7 +1099,9 @@ template <Dimension D> static void displayView(EditorView<D> &view)
         --cams[prev].RefCount;
         ++cams[selected].RefCount;
         rv->SetCamera(cams[selected].Handle);
-        const auto swapCameras = [=](const u32 toSet, const u32 toRemove) {
+
+        const auto undoRedo = [=](const u32 toSet) {
+            const u32 toRemove = prev == toSet ? selected : prev;
             EditorView<D> *rView = undoRedo_CheckViewExists();
             EditorCamera<D> *ccam = undoRedo_CheckCameraExists(toSet);
             EditorCamera<D> *pcam = undoRedo_CheckCameraExists(toRemove);
@@ -1117,9 +1112,7 @@ template <Dimension D> static void displayView(EditorView<D> &view)
                 rView->Handle->SetCamera(ccam->Handle);
             }
         };
-        const auto undo = [=] { swapCameras(prev, selected); };
-        const auto redo = [=] { swapCameras(selected, prev); };
-        s_Editor->UndoRedo.Do(LambdaCommand{undo, redo});
+        s_Editor->UndoRedo.Do(LambdaValueCommand{undoRedo, prev, selected});
     }
 
     gui->ColorEditor("Background color", &rv->ClearColor);
@@ -1132,74 +1125,112 @@ template <Dimension D> static void displayView(EditorView<D> &view)
     Onyx::RenderViewFlags flags = rv->GetFlags();
     gui->HorizontalSeparator("Viewport");
 
-    using View = Onyx::RenderView<D>;
-
-    const auto getVp = &View::GetViewport;
-    void (View::*setVp)(const Onyx::Viewport &) = &View::SetFixedViewport;
-
-    const auto getSc = &View::GetScissor;
-    void (View::*setSc)(const Onyx::Scissor &) = &View::SetFixedScissor;
-
     const f32 speed = 1.f;
 
-    Onyx::Viewport viewport = (rv->*getVp)();
-    Onyx::Scissor scissor = (rv->*getSc)();
+    Onyx::Viewport viewport = rv->GetViewport();
+    Onyx::Scissor scissor = rv->GetScissor();
 
     const auto undoRedo_Viewport = [=] {
         undoRedo_LambdaContinuousWidget([=] {
             EditorView<D> *rView = undoRedo_CheckViewExists();
             if (rView)
-                (rView->Handle->*setVp)(viewport);
+                rView->Handle->SetViewport(viewport, Onyx::SizingPolicy_Fixed);
         });
     };
     const auto undoRedo_Scissor = [=] {
         undoRedo_LambdaContinuousWidget([=] {
             EditorView<D> *rView = undoRedo_CheckViewExists();
             if (rView)
-                (rView->Handle->*setSc)(scissor);
+                rView->Handle->SetScissor(scissor, Onyx::SizingPolicy_Fixed);
         });
     };
 
-    bool changed = gui->HorizontalDrag("Position##Viewport", &viewport.Position, speed);
-    undoRedo_Viewport();
+    Onyx::SizingPolicy policy = rv->GetViewportSizing();
+    const auto undoRedo_PolicyDropDown = [&](const char *name, const auto setSizing) {
+        if (gui->DropDown(name, &policy, "Proportional#Fixed"))
+        {
+            setSizing(rv, policy);
+            const auto undoRedo = [=](const Onyx::SizingPolicy policy) {
+                EditorView<D> *rView = undoRedo_CheckViewExists();
+                if (rView)
+                    setSizing(rView->Handle, policy);
+            };
+            s_Editor->UndoRedo.Do(LambdaValueCommand{
+                undoRedo,
+                policy == Onyx::SizingPolicy_Fixed ? Onyx::SizingPolicy_Proportional : Onyx::SizingPolicy_Fixed,
+                policy});
+        }
+    };
 
-    changed |= gui->HorizontalDrag("Size##Viewport", &viewport.Size, speed);
-    undoRedo_Viewport();
+    undoRedo_PolicyDropDown("Sizing policy##Viewport", [](Onyx::RenderView<D> *rv, const Onyx::SizingPolicy policy) {
+        rv->SetViewportSizing(policy);
+    });
 
-    if (changed)
-        (rv->*setVp)(viewport);
+    if (policy == Onyx::SizingPolicy_Fixed)
+    {
+        bool changed = gui->HorizontalDrag("Position##Viewport", &viewport.Position, speed);
+        undoRedo_Viewport();
+
+        changed |= gui->HorizontalDrag("Size##Viewport", &viewport.Size, speed, 0.f, TKIT_F32_MAX);
+        undoRedo_Viewport();
+
+        const f32v2 res = scene.Viewports[vp].Resolution;
+        if ((viewport.Position != f32v2{0.f} || viewport.Size != res) && gui->Button("Fill to parent"))
+        {
+            const auto undoRedo = [=](const Onyx::Viewport &vp) {
+                EditorView<D> *rView = undoRedo_CheckViewExists();
+                if (rView)
+                    rView->Handle->SetViewport(vp);
+            };
+            const Onyx::Viewport current = {0.f, res, viewport.Depth};
+            s_Editor->UndoRedo.Do(LambdaValueCommand{undoRedo, viewport, current});
+
+            viewport = current;
+            changed = true;
+        }
+
+        if (changed)
+            rv->SetViewport(viewport, Onyx::SizingPolicy_Fixed);
+    }
 
     gui->HorizontalSeparator("Scissor");
 
-    changed = gui->HorizontalDrag("Position##Scissor", &scissor.Position, speed);
-    undoRedo_Scissor();
+    policy = rv->GetScissorSizing();
 
-    changed |= gui->HorizontalDrag("Size##Scissor", &scissor.Size, speed);
-    undoRedo_Scissor();
+    undoRedo_PolicyDropDown("Sizing policy##Scissor", [](Onyx::RenderView<D> *rv, const Onyx::SizingPolicy policy) {
+        rv->SetScissorSizing(policy);
+    });
 
-    if (changed)
-        (rv->*setSc)(scissor);
+    if (policy == Onyx::SizingPolicy_Fixed)
+    {
+        bool changed = gui->HorizontalDrag("Position##Scissor", &scissor.Position, speed, 0.f, TKIT_F32_MAX);
+        undoRedo_Scissor();
 
-    const auto undoRedo_Flags = [&](const char *name, const Onyx::RenderViewFlags bits) {
+        changed |= gui->HorizontalDrag("Size##Scissor", &scissor.Size, speed, 0.f, TKIT_F32_MAX);
+        undoRedo_Scissor();
+
+        if (changed)
+            rv->SetScissor(scissor, Onyx::SizingPolicy_Fixed);
+    }
+
+    const auto undoRedo_CheckBoxFlags = [&](const char *name, const Onyx::RenderViewFlags bits) {
         if (gui->CheckBoxFlags(name, &flags, bits))
         {
-            const auto swapFlags = [=](const bool undo) {
+            const auto undoRedo = [=](const RenderView flags) {
                 EditorView<D> *rView = undoRedo_CheckViewExists();
                 if (rView)
-                    rView->Handle->SetFlags(undo == bool(flags & bits) ? (flags & ~bits) : (flags | bits));
+                    rView->Handle->SetFlags(flags);
             };
-            const auto undo = [=] { swapFlags(true); };
-            const auto redo = [=] { swapFlags(false); };
-            s_Editor->UndoRedo.Do(LambdaCommand{undo, redo});
+            s_Editor->UndoRedo.Do(LambdaValueCommand{undoRedo, flags & ~bits, flags | bits});
             return true;
         }
         return false;
     };
 
-    changed = undoRedo_Flags("Shadows", Onyx::RenderViewFlag_Shadows);
-    changed |= undoRedo_Flags("Outlines", Onyx::RenderViewFlag_Outlines);
+    bool changed = undoRedo_CheckBoxFlags("Shadows", Onyx::RenderViewFlag_Shadows);
+    changed |= undoRedo_CheckBoxFlags("Outlines", Onyx::RenderViewFlag_Outlines);
 
-    changed |= undoRedo_Flags("Hidden", Onyx::RenderViewFlag_Hidden);
+    changed |= undoRedo_CheckBoxFlags("Hidden", Onyx::RenderViewFlag_Hidden);
 
     if (changed)
         rv->SetFlags(flags);
@@ -1441,19 +1472,20 @@ static Onyx::RenderView<D> *getHoveredView(const EditorViewport &viewport, f32v2
     const Onyx::RenderTexture *rt = viewport.Target;
 
     const auto views = rt->GetSortedViews<D>();
+    // ToLocalScreen leaves size scales invariant
     const f32v2 vpScreenPos =
-        s_Editor->Gui->GetMainNativeWindow()->ToLocalScreen(viewport.Position + f32v2{0.f, viewport.Size[1]});
+        viewport.Window->GetNative()->ToLocalScreen(viewport.Position + f32v2{0.f, viewport.Size[1]});
 
-    const f32v2 mpos = win->GetMousePosition() - vpScreenPos;
+    // and so we can divide here by viewport.Size, giving us the normalized mouse position wrt the viewport image
+    // which we convert to absolute here
+    const f32v2 mpos = (win->GetMousePosition() - vpScreenPos) * f32v2{viewport.Resolution} / viewport.Size;
     for (Onyx::RenderView<D> *rv : views)
-    {
         if (rv->IsWithinViewport(mpos))
         {
             if (outMpos)
                 *outMpos = mpos;
             return rv;
         }
-    }
     return nullptr;
 }
 
@@ -1541,9 +1573,9 @@ void Run()
     while (Onyx::Running())
     {
         gui->FullScreenDockSpace(ids.MainDockSpace,
-                                Onyx::GuiDockNodeFlag_CanBeEmpty | Onyx::GuiDockNodeFlag_StartWithTabBarHidden,
-                                Onyx::GuiWindowFlag_NoBackground | Onyx::GuiWindowFlag_MousePassThrough |
-                                    Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
+                                 Onyx::GuiDockNodeFlag_CanBeEmpty | Onyx::GuiDockNodeFlag_StartWithTabBarHidden,
+                                 Onyx::GuiWindowFlag_NoBackground | Onyx::GuiWindowFlag_MousePassThrough |
+                                     Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
 
         drawEditorWindow();
         drawHierarchyWindow();

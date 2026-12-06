@@ -1290,10 +1290,10 @@ static void setup(App &app)
     // window views use proportional viewports, so they follow the window when it is resized or its scale changes.
     // texture views keep the default: the whole texture
     for (u32 i = 0; i < Pane_Count; ++i)
-        app.Panes[i].Frame[Mode_Direct]->SetProportionalViewport(
-            {.Position = PaneInfos[i].Quadrant, .Size = f32v2{QuadrantSize}});
-    app.View3[Mode_Direct]->SetProportionalViewport(
-        {.Position = PaneInfos[Pane_Gallery3].Quadrant, .Size = f32v2{QuadrantSize}});
+        app.Panes[i].Frame[Mode_Direct]->SetViewport({.Position = PaneInfos[i].Quadrant, .Size = f32v2{QuadrantSize}},
+                                                     Onyx::SizingPolicy_Proportional);
+    app.View3[Mode_Direct]->SetViewport({.Position = PaneInfos[Pane_Gallery3].Quadrant, .Size = f32v2{QuadrantSize}},
+                                        Onyx::SizingPolicy_Proportional);
 
     // -- view lab ---------------------------------------------------------------------------------------------------
     // one more window view, created after the scene views so it starts above them. it stays hidden until its panel
@@ -1533,11 +1533,11 @@ static void updateLab(App &app)
     rv->AntiAliasingMode = lab.FXAAMode;
 
     if (lab.FixedViewport)
-        rv->SetFixedViewport({.Position = lab.Position, .Size = lab.Size});
+        rv->SetViewport({.Position = lab.Position, .Size = lab.Size}, Onyx::SizingPolicy_Fixed);
     else
-        rv->SetProportionalViewport({.Position = lab.Position, .Size = lab.Size});
-    rv->SetProportionalScissor({.Position = lab.ScissorPosition, .Size = lab.ScissorSize});
-    rv->SetProportionalImageSize(f32v2{lab.ImageScale});
+        rv->SetViewport({.Position = lab.Position, .Size = lab.Size}, Onyx::SizingPolicy_Proportional);
+    rv->SetScissor({.Position = lab.ScissorPosition, .Size = lab.ScissorSize}, Onyx::SizingPolicy_Proportional);
+    rv->SetImageSize(f32v2{lab.ImageScale}, Onyx::SizingPolicy_Proportional);
     rv->ClearColor = lab.TransparentBackground ? Onyx::Color{0.f, 0.f, 0.f, 0.f} : Theme::ClearLab;
 
     app.LabCam.Mode = lab.Orthographic ? Onyx::CameraMode_Orthographic : Onyx::CameraMode_Viewport;
@@ -2907,8 +2907,7 @@ static Onyx::GuiWindowFlags placeWindow(const App &app, const f32v2 &position, c
 {
     if (app.Mode == Mode_Docked)
         return 0;
-    const Onyx::GuiCondition cond =
-        app.PlacePanels > 0 ? Onyx::GuiCondition_Always : Onyx::GuiCondition_OnBirth;
+    const Onyx::GuiCondition cond = app.PlacePanels > 0 ? Onyx::GuiCondition_Always : Onyx::GuiCondition_OnBirth;
     app.Ui->SetNextWindowPosition(position, cond);
     app.Ui->SetNextWindowSize(size, cond);
     return Onyx::GuiWindowFlag_NoDocking;
@@ -3553,9 +3552,8 @@ static void drawSuite(App &app, const u32 begin, const u32 end, const bool runni
     ui->PushId(Onyx::LayoutId{suite});
     bool open = isSuiteOpen(tr, suite);
     ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
-    if (ui->Button(
-            Onyx::GuiLabel{Onyx::LayoutId{"fold"}, Onyx::GuiTitle{TKit::StringView{}, foldArrow(ui, open)}},
-            Onyx::GuiButtonFlag_Small))
+    if (ui->Button(Onyx::GuiLabel{Onyx::LayoutId{"fold"}, Onyx::GuiTitle{TKit::StringView{}, foldArrow(ui, open)}},
+                   Onyx::GuiButtonFlag_Small))
     {
         open = !open;
         setSuiteOpen(tr, suite, open);
@@ -4080,9 +4078,8 @@ static void drawGalleryPanels(App &app)
 {
     Onyx::Gui *ui = app.Ui;
     const Onyx::RenderView<D2> *gui = ui->GetMainNativeWindow()->View;
-    const Onyx::GuiWindowFlags flags = Onyx::GuiWindowFlag_NoScrollBar |
-                                           Onyx::GuiWindowFlag_NoVerticalScroll |
-                                           Onyx::GuiWindowFlag_NoCloseButton;
+    const Onyx::GuiWindowFlags flags =
+        Onyx::GuiWindowFlag_NoScrollBar | Onyx::GuiWindowFlag_NoVerticalScroll | Onyx::GuiWindowFlag_NoCloseButton;
     for (u32 i = 0; i < Pane_Count; ++i)
     {
         Pane &pane = app.Panes[i];
@@ -4114,8 +4111,7 @@ static void drawCategoryPanels(App &app)
         if (!cat.Open)
             continue;
         const f32 offset = 26.f * f32(i);
-        const Onyx::GuiWindowFlags flags =
-            placeWindow(app, f32v2{430.f + offset, 40.f + offset}, f32v2{480.f, 640.f});
+        const Onyx::GuiWindowFlags flags = placeWindow(app, f32v2{430.f + offset, 40.f + offset}, f32v2{480.f, 640.f});
         if (!ui->BeginWindow(cat.Title, &cat.Open, flags))
             continue;
         ui->PushPanel(Onyx::LayoutDirection_LeftToRight, Onyx::Gui::CenterLeft);
@@ -4164,7 +4160,7 @@ constexpr const char *FXAAModes = "Fast#Console#Quality low#Quality medium#Quali
 constexpr const char *FXAAModeNames[] = {"Fast", "Console", "Quality low", "Quality medium", "Quality high"};
 constexpr const char *InspectNames[Inspect_Count] = {
     "Pixel view", "2D gallery",          "3D gallery",         "3D gallery labels", "Textures",
-    "Gui",    "Scaled texture view", "Fixed texture view", "Lab view",
+    "Gui",        "Scaled texture view", "Fixed texture view", "Lab view",
 };
 constexpr const char *SizingNames[] = {"proportional", "fixed"};
 
@@ -4274,8 +4270,7 @@ static void panelViews(App &app)
     inspectView(app, Inspect_Gallery3, app.View3[app.Mode], paneTarget, gallery3.MouseInside, gallery3.Mouse);
     inspectView(app, Inspect_Labels3, gallery3.Frame[app.Mode], paneTarget, gallery3.MouseInside, gallery3.Mouse);
     inspectView(app, Inspect_Textures, textures.Frame[app.Mode], paneTarget, textures.MouseInside, textures.Mouse);
-    inspectView(app, Inspect_Gui, app.Ui->GetMainNativeWindow()->View, "the window", app.Window->IsHovered(),
-                mouse);
+    inspectView(app, Inspect_Gui, app.Ui->GetMainNativeWindow()->View, "the window", app.Window->IsHovered(), mouse);
     inspectView(app, Inspect_RtScaled, app.RtScaledView, "the scaled render texture", false, mouse);
     inspectView(app, Inspect_RtFixed, app.RtFixedView, "the fixed render texture", false, mouse);
     inspectView(app, Inspect_Lab, app.LabView, "the window", app.LabMouseInside, mouse);
@@ -4832,8 +4827,7 @@ static void panelResources(App &app)
         fixedMaximum(ui, "ONYX_MAX_MESH_IDS_PER_POOL ", ONYX_MAX_MESH_IDS_PER_POOL);
         fixedMaximum(ui, "ONYX_POSSIBLE_FONT_POOL_VERTICES ", ONYX_POSSIBLE_FONT_POOL_VERTICES);
         fixedMaximum(ui, "ONYX_POSSIBLE_FONT_POOL_INDICES ", ONYX_POSSIBLE_FONT_POOL_INDICES);
-        fixedMaximum(ui, "ONYX_GUI_REGISTERED_DYNAMIC_MESHES (per gui) ",
-                     ONYX_GUI_REGISTERED_DYNAMIC_MESHES);
+        fixedMaximum(ui, "ONYX_GUI_REGISTERED_DYNAMIC_MESHES (per gui) ", ONYX_GUI_REGISTERED_DYNAMIC_MESHES);
         fixedMaximum(ui, "ONYX_POSSIBLE_SAMPLER_IDS ", ONYX_POSSIBLE_SAMPLER_IDS);
         fixedMaximum(ui, "ONYX_POSSIBLE_TEXTURE_OFFSET_IDS ", ONYX_POSSIBLE_TEXTURE_OFFSET_IDS);
         fixedMaximum(ui, "ONYX_POSSIBLE_TEXTURE_IDS ", ONYX_POSSIBLE_TEXTURE_IDS);
@@ -5044,8 +5038,8 @@ static void reloadDefaultShaders(App &app, const Onyx::ShaderCompileOptions &opt
         return;
     }
     rl.Error.Clear();
-    rl.Last = formatLine("{} geometry variants and {} post process passes", geometryVariants(opts),
-                         standalonePasses(opts));
+    rl.Last =
+        formatLine("{} geometry variants and {} post process passes", geometryVariants(opts), standalonePasses(opts));
     rl.ReloadedAt = app.Time;
     ++rl.Reloads;
 }
@@ -5173,8 +5167,8 @@ static void loadHook(App &app, HookSlot &slot)
     // an empty path turns the cache off. Onyx creates the directory on the first write
     const Onyx::HookSpecs specs{.Varyings = TKit::Span<const Onyx::HookVarying>(varyings),
                                 .SearchPath = TKit::StringView{folder.GetString()},
-                                .CacheDirectory = app.Shaders.CacheHooks ? TKit::TierPath{HookCachePath}
-                                                                         : TKit::TierPath{}};
+                                .CacheDirectory =
+                                    app.Shaders.CacheHooks ? TKit::TierPath{HookCachePath} : TKit::TierPath{}};
 
     const auto load = [&]<Onyx::Dimension D>() -> Onyx::Result<> {
         if (slot.Handle != Onyx::NullHandle)
@@ -5573,8 +5567,7 @@ static void submitDockTree(App &app, const Onyx::LayoutId dock)
         Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.5f, Onyx::DockTabBar(galleries[Pane_Gallery3]),
                         Onyx::DockTabBar(galleries[Pane_Textures]));
     const Onyx::GuiDockNode *scene = Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.5f, top, bottom);
-    const Onyx::GuiDockNode *rest =
-        Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.7f, scene, Onyx::DockTabBar(panels));
+    const Onyx::GuiDockNode *rest = Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.7f, scene, Onyx::DockTabBar(panels));
     ui->SubmitDockTree(dock, Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.24f, left, rest));
 }
 
@@ -5597,8 +5590,7 @@ static void drawGui(App &app)
         const Onyx::LayoutId parent{parentName.View()};
         const Onyx::LayoutId host{hostName.View()};
         const Onyx::LayoutId panels{panelsName.View()};
-        ui->FullScreenDockSpace(parent,
-                                Onyx::GuiDockNodeFlag_CanBeEmpty | Onyx::GuiDockNodeFlag_StartWithTabBarHidden,
+        ui->FullScreenDockSpace(parent, Onyx::GuiDockNodeFlag_CanBeEmpty | Onyx::GuiDockNodeFlag_StartWithTabBarHidden,
                                 Onyx::GuiWindowFlag_NoBackground | Onyx::GuiWindowFlag_MousePassThrough |
                                     Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
         if (app.DockTreePending)
@@ -5610,8 +5602,7 @@ static void drawGui(App &app)
             app.DockTreePending = false;
         }
         ui->PushStyleVar(Onyx::GuiStyle_ContentAreaPadding, 0.f);
-        const bool open =
-            ui->BeginWindow(Onyx::GuiLabel{host, "All panels"}, Onyx::GuiWindowFlag_NoCloseButton);
+        const bool open = ui->BeginWindow(Onyx::GuiLabel{host, "All panels"}, Onyx::GuiWindowFlag_NoCloseButton);
         ui->PopStyleVar();
         if (open)
         {
@@ -5790,10 +5781,9 @@ static void setupCategories(App &app)
         .Name = "Tooltips stay inside the window",
         .Do = "Hover a test or a check near the right and the bottom edges of the window: its tooltip stays fully "
               "inside.",
-        .More =
-            "Without window promotion, always the case on Wayland, tooltips are drawn in the main view. The gui "
-            "shifts them left and up when they would cross the right or the bottom edge. They are kept narrow, "
-            "so they fit as long as the window is wider than a tooltip.",
+        .More = "Without window promotion, always the case on Wayland, tooltips are drawn in the main view. The gui "
+                "shifts them left and up when they would cross the right or the bottom edge. They are kept narrow, "
+                "so they fit as long as the window is wider than a tooltip.",
         .Priority = 95,
         .Pane = Pane_None,
         .Needs = Requires_Nothing});

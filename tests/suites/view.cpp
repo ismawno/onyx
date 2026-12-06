@@ -19,7 +19,7 @@ ONYX_TEST(view, proportional_viewport_follows_resizes,
     Onyx::Window *win = OpenTestWindow({.Size = {400, 300}});
     Onyx::Camera<D2> cam{};
     Onyx::RenderView<D2> *rv = win->CreateRenderView<D2>(&cam);
-    rv->SetProportionalViewport({.Position = {0.5f, 0.f}, .Size = {0.5f, 1.f}}); // right half
+    rv->SetViewport({.Position = {0.5f, 0.f}, .Size = {0.5f, 1.f}}, Onyx::SizingPolicy_Proportional); // right half
     Frame(2);
     CHECK_THAT(rv->GetViewport().Position, IsNear(f32v2(200.f, 0.f), 0.5f));
     CHECK_THAT(rv->GetViewport().Size, IsNear(f32v2(200.f, 300.f), 0.5f));
@@ -36,7 +36,7 @@ ONYX_TEST(view, fixed_viewport_ignores_resizes,
     Onyx::Window *win = OpenTestWindow({.Size = {400, 300}});
     Onyx::Camera<D2> cam{};
     Onyx::RenderView<D2> *rv = win->CreateRenderView<D2>(&cam);
-    rv->SetFixedViewport({.Position = {10.f, 20.f}, .Size = {100.f, 80.f}});
+    rv->SetViewport({.Position = {10.f, 20.f}, .Size = {100.f, 80.f}}, Onyx::SizingPolicy_Fixed);
     REQUIRE(waitForSize(win, {500, 350}));
     Frame(2);
     CHECK_THAT(rv->GetViewport().Position, IsNear(f32v2(10.f, 20.f), 1e-3f));
@@ -50,7 +50,7 @@ ONYX_TEST(view, image_size_follows_the_viewport,
     Onyx::Window *win = OpenTestWindow({.Size = {400, 300}});
     Onyx::Camera<D2> cam{};
     Onyx::RenderView<D2> *rv = win->CreateRenderView<D2>(&cam);
-    rv->SetProportionalViewport({.Position = {0.f, 0.f}, .Size = {0.5f, 0.5f}});
+    rv->SetViewport({.Position = {0.f, 0.f}, .Size = {0.5f, 0.5f}}, Onyx::SizingPolicy_Proportional);
     Frame(2);
     CHECK_THAT(rv->GetImageSize(), IsNear(rv->GetViewport().Size, 1e-3f));
     CHECK(rv->GetImageExtent() == Onyx::ToPixels(rv->GetImageSize(), win->GetContentScale()));
@@ -59,7 +59,7 @@ ONYX_TEST(view, image_size_follows_the_viewport,
     Frame(2);
     CHECK_THAT(rv->GetImageSize(), IsNear(f32v2(150.f, 150.f), 1.f));
 
-    rv->SetFixedImageSize({64, 32});
+    rv->SetImageSize({64, 32}, Onyx::SizingPolicy_Fixed);
     REQUIRE(waitForSize(win, {420, 320}));
     Frame(2);
     CHECK(rv->GetImageSize() == f32v2(64.f, 32.f));
@@ -246,7 +246,7 @@ ONYX_TEST(view, is_within_viewport, .Description = "IsWithinViewport accepts poi
     Onyx::Window *win = OpenTestWindow({.Size = {400, 300}});
     Onyx::Camera<D2> cam{};
     Onyx::RenderView<D2> *rv = win->CreateRenderView<D2>(&cam);
-    rv->SetFixedViewport({.Position = {100.f, 50.f}, .Size = {200.f, 100.f}});
+    rv->SetViewport({.Position = {100.f, 50.f}, .Size = {200.f, 100.f}}, Onyx::SizingPolicy_Fixed);
     CHECK(rv->IsWithinViewport({150.f, 100.f}));
     CHECK(!rv->IsWithinViewport({50.f, 100.f}));
     CHECK(!rv->IsWithinViewport({150.f, 200.f}));
@@ -259,8 +259,8 @@ ONYX_TEST(view, mouse_render_view_is_the_one_under_the_cursor,
     Onyx::Camera<D2> cam{};
     Onyx::RenderView<D2> *left = win->CreateRenderView<D2>(&cam);
     Onyx::RenderView<D2> *right = win->CreateRenderView<D2>(&cam);
-    left->SetProportionalViewport({.Position = {0.f, 0.f}, .Size = {0.5f, 1.f}});
-    right->SetProportionalViewport({.Position = {0.5f, 0.f}, .Size = {0.5f, 1.f}});
+    left->SetViewport({.Position = {0.f, 0.f}, .Size = {0.5f, 1.f}}, Onyx::SizingPolicy_Proportional);
+    right->SetViewport({.Position = {0.5f, 0.f}, .Size = {0.5f, 1.f}}, Onyx::SizingPolicy_Proportional);
     Frame(2);
 
     win->InjectMouseMove({100.f, 100.f});
@@ -269,7 +269,7 @@ ONYX_TEST(view, mouse_render_view_is_the_one_under_the_cursor,
     CHECK(win->GetMouseRenderView<D2>() == right);
 
     // overlapping: the top layer wins
-    left->SetProportionalViewport({.Position = {0.f, 0.f}, .Size = {1.f, 1.f}});
+    left->SetViewport({.Position = {0.f, 0.f}, .Size = {1.f, 1.f}}, Onyx::SizingPolicy_Proportional);
     win->BringToTop(left);
     Frame(1);
     CHECK(win->GetMouseRenderView<D2>() == left);
@@ -303,12 +303,12 @@ ONYX_TEST(view, scissors_follow_their_viewport,
     Onyx::Window *win = OpenTestWindow({.Size = {400, 200}});
     Onyx::Camera<D2> cam{};
     Onyx::RenderView<D2> *rv = win->CreateRenderView<D2>(&cam);
-    rv->SetProportionalScissor({.Position = {0.25f, 0.f}, .Size = {0.5f, 1.f}});
+    rv->SetScissor({.Position = {0.25f, 0.f}, .Size = {0.5f, 1.f}}, Onyx::SizingPolicy_Proportional);
     Frame(2);
     CHECK_THAT(rv->GetScissor().Position, IsNear(f32v2(100.f, 0.f), 0.5f));
     CHECK_THAT(rv->GetScissor().Size, IsNear(f32v2(200.f, 200.f), 0.5f));
 
-    rv->SetFixedScissor({.Position = {10.f, 20.f}, .Size = {30.f, 40.f}});
+    rv->SetScissor({.Position = {10.f, 20.f}, .Size = {30.f, 40.f}}, Onyx::SizingPolicy_Fixed);
     win->SetSize({500, 300});
     REQUIRE(WaitFor([&] { return Math::Approximately(win->GetSize(), f32v2(500.f, 300.f), 1.f); }));
     Frame(2);

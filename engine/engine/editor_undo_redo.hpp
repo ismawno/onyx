@@ -30,14 +30,14 @@ struct Command
 
 struct LambdaCommand final : Command
 {
-    TKit::TierFunction<void()> UndoFn;
-    TKit::TierFunction<void()> RedoFn;
-
     LambdaCommand() = default;
     template <typename F1, typename F2>
     LambdaCommand(F1 &&f1, F2 &&f2) : UndoFn(std::forward<F1>(f1)), RedoFn(std::forward<F2>(f2))
     {
     }
+
+    TKit::TierFunction<void()> UndoFn;
+    TKit::TierFunction<void()> RedoFn;
 
     void Undo() override
     {
@@ -46,6 +46,29 @@ struct LambdaCommand final : Command
     void Redo() override
     {
         RedoFn();
+    }
+};
+
+template <typename T> struct LambdaValueCommand final : Command
+{
+    LambdaValueCommand() = default;
+    template <typename F>
+    LambdaValueCommand(F &&func, const T &prev, const T &curr) : Fn(std::forward<F>(func)), Prev(prev), Current(curr)
+    {
+    }
+
+    TKit::TierFunction<void(const T &)> Fn;
+
+    T Prev;
+    T Current;
+
+    void Undo() override
+    {
+        Fn(Prev);
+    }
+    void Redo() override
+    {
+        Fn(Current);
     }
 };
 

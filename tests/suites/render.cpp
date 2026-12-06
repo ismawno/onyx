@@ -131,7 +131,7 @@ ONYX_TEST(render, viewport_limits_drawing,
 {
     Scene<D2> scene{{80, 40}};
     scene.Target->ClearColor = Onyx::Color_Green;
-    scene.View->SetProportionalViewport({.Position = {0.f, 0.f}, .Size = {0.5f, 1.f}});
+    scene.View->SetViewport({.Position = {0.f, 0.f}, .Size = {0.5f, 1.f}}, Onyx::SizingPolicy_Proportional);
     scene.Context->FillColor(Onyx::Color_Red);
     scene.Context->Scale(100.f); // covers the whole view
     scene.Context->Quad();

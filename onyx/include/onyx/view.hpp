@@ -264,72 +264,80 @@ template <Dimension D> class RenderView
         return m_ImageSizing;
     }
 
-    void SetFixedViewport()
+    void SetViewportSizing(const SizingPolicy policy)
     {
-        m_ViewportSizing = SizingPolicy_Fixed;
+        m_ViewportSizing = policy;
+        if (policy == SizingPolicy_Proportional)
+        {
+            const f32v2 psize = f32v2{m_ParentSize};
+            m_ViewportPosRatio = m_Viewport.Position / psize;
+            m_ViewportSizeRatio = m_Viewport.Size / psize;
+        }
     }
-    void SetFixedScissor()
+    void SetScissorSizing(const SizingPolicy policy)
     {
-        m_ScissorSizing = SizingPolicy_Fixed;
+        m_ScissorSizing = policy;
+        if (policy == SizingPolicy_Proportional)
+        {
+            m_ScissorPosRatio = m_Scissor.Position / m_Viewport.Size;
+            m_ScissorSizeRatio = m_Scissor.Size / m_Viewport.Size;
+        }
     }
-    void SetFixedImage()
+    void SetImageSizing(const SizingPolicy policy)
     {
-        m_ImageSizing = SizingPolicy_Fixed;
-    }
-
-    void SetProportionalViewport()
-    {
-        m_ViewportSizing = SizingPolicy_Proportional;
-        const f32v2 psize = f32v2{m_ParentSize};
-        m_ViewportPosRatio = m_Viewport.Position / psize;
-        m_ViewportSizeRatio = m_Viewport.Size / psize;
-    }
-    void SetProportionalScissor()
-    {
-        m_ScissorSizing = SizingPolicy_Proportional;
-        m_ScissorPosRatio = m_Scissor.Position / m_Viewport.Size;
-        m_ScissorSizeRatio = m_Scissor.Size / m_Viewport.Size;
-    }
-    void SetProportionalImageSize()
-    {
-        m_ImageSizing = SizingPolicy_Proportional;
-        m_ImageSizeRatio = f32v2{m_ImageSize} / m_Viewport.Size;
+        m_ImageSizing = policy;
+        if (policy == SizingPolicy_Proportional)
+            m_ImageSizeRatio = f32v2{m_ImageSize} / m_Viewport.Size;
     }
 
-    void SetFixedViewport(const Viewport &vp)
+    void SetViewport(const Viewport &vp, const SizingPolicy policy)
     {
-        setViewport(vp);
-        m_ViewportSizing = SizingPolicy_Fixed;
+        m_ViewportSizing = policy;
+        if (policy == SizingPolicy_Fixed)
+            setViewport(vp);
+        else
+        {
+            m_ViewportPosRatio = vp.Position;
+            m_ViewportSizeRatio = vp.Size;
+            setViewportBasedOnParent();
+        }
     }
-    void SetProportionalViewport(const Viewport &vp)
+    void SetViewport(const Viewport &vp)
     {
-        m_ViewportPosRatio = vp.Position;
-        m_ViewportSizeRatio = vp.Size;
-        m_ViewportSizing = SizingPolicy_Proportional;
-        setViewportBasedOnParent();
+        SetViewport(vp, m_ViewportSizing);
     }
-    void SetFixedScissor(const Scissor &sc)
+
+    void SetScissor(const Scissor &sc, const SizingPolicy policy)
     {
-        m_Scissor = sc;
-        m_ScissorSizing = SizingPolicy_Fixed;
+        m_ScissorSizing = policy;
+        if (policy == SizingPolicy_Fixed)
+            m_Scissor = sc;
+        else
+        {
+            m_ScissorPosRatio = sc.Position;
+            m_ScissorSizeRatio = sc.Size;
+            m_Scissor = {sc.Position * m_Viewport.Size, sc.Size * m_Viewport.Size};
+        }
     }
-    void SetProportionalScissor(const Scissor &sc)
+    void SetScissor(const Scissor &sc)
     {
-        m_ScissorPosRatio = sc.Position;
-        m_ScissorSizeRatio = sc.Size;
-        m_Scissor = {sc.Position * m_Viewport.Size, sc.Size * m_Viewport.Size};
-        m_ScissorSizing = SizingPolicy_Proportional;
+        SetScissor(sc, m_ScissorSizing);
     }
-    void SetFixedImageSize(const f32v2 &size)
+
+    void SetImageSize(const f32v2 &size, const SizingPolicy policy)
     {
-        setImageSize(size);
-        m_ImageSizing = SizingPolicy_Fixed;
+        m_ImageSizing = policy;
+        if (policy == SizingPolicy_Fixed)
+            setImageSize(size);
+        else
+        {
+            m_ImageSizeRatio = size;
+            setImageSize(m_Viewport.Size * size);
+        }
     }
-    void SetProportionalImageSize(const f32v2 &size)
+    void SetImageSize(const f32v2 &size)
     {
-        m_ImageSizeRatio = size;
-        setImageSize(m_Viewport.Size * size);
-        m_ImageSizing = SizingPolicy_Proportional;
+        SetImageSize(size, m_ImageSizing);
     }
 
     RenderViewFlags GetFlags() const

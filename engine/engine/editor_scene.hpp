@@ -124,7 +124,7 @@ struct EditorScene
     {
         const TKit::TierHive<EditorContext<D>> &ctxs = GetContexts<D>();
         u32 idx = 0;
-        const bool found = ctxs.IterateByInsertionOrder([&](const EditorContext<D> &rc) {
+        const bool found = !ctxs.IterateByInsertionOrder([&](const EditorContext<D> &rc) {
             if (rc.Handle == ctx)
                 return false;
             ++idx;

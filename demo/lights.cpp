@@ -46,7 +46,7 @@ int main()
     Onyx::RenderContext<D2> *ctx2 = Onyx::CreateRenderContext<D2>();
 
     cam2.OrthoParameters.Size = 10.f;
-    view2->SetProportionalViewport({.Position = 0.f, .Size = {0.5f, 1.f}});
+    view2->SetViewport({.Position = 0.f, .Size = {0.5f, 1.f}}, Onyx::SizingPolicy_Proportional);
     ctx2->AddTarget(view2);
 
     Onyx::Camera<D3> cam3{};
@@ -54,7 +54,7 @@ int main()
     Onyx::RenderContext<D3> *ctx3 = Onyx::CreateRenderContext<D3>();
 
     cam3.View.Translation[2] = 5.f;
-    view3->SetProportionalViewport({.Position = {0.5f, 0.f}, .Size = {0.5f, 1.f}});
+    view3->SetViewport({.Position = {0.5f, 0.f}, .Size = {0.5f, 1.f}}, Onyx::SizingPolicy_Proportional);
     ctx3->AddTarget(view3);
 
     f32 time = 0.f;
