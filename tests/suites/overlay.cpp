@@ -49,7 +49,7 @@ ONYX_TEST(overlay, windows_keep_their_place_through_a_native_resize,
                          "the native window shrinks and grows again, as a tiling compositor does to new windows")
 {
     UiEngine ui{{640, 480}};
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         // position only: setting position and size together loses the position
         // (overlay.next_window_position_and_size_apply_together)
         ov->SetNextWindowPosition({400.f, 300.f}, Onyx::OverlayCondition_OnBirth);
@@ -78,7 +78,7 @@ ONYX_TEST(overlay, windows_appear_where_placed,
 {
     UiEngine ui{};
     bool capturing = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         ov->SetNextWindowPosition({50.f, 60.f}, Onyx::OverlayCondition_OnBirth);
         if (ov->BeginWindow("Placed"))
         {
@@ -102,7 +102,7 @@ ONYX_TEST(overlay, window_sizes_apply,
           .Description = "SetNextWindowSize gives a window its size when it is born, and leaves it alone afterwards")
 {
     UiEngine ui{};
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         ov->SetNextWindowSize({300.f, 200.f}, Onyx::OverlayCondition_OnBirth);
         if (ov->BeginWindow("Sized"))
             ov->EndWindow();
@@ -120,7 +120,7 @@ ONYX_TEST(overlay, next_window_position_and_size_apply_together,
           .Description = "SetNextWindowPosition and SetNextWindowSize with the same condition both apply")
 {
     UiEngine ui{};
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         ov->SetNextWindowPosition({50.f, 60.f}, Onyx::OverlayCondition_OnBirth);
         ov->SetNextWindowSize({300.f, 200.f}, Onyx::OverlayCondition_OnBirth);
         if (ov->BeginWindow("Placed and sized"))
@@ -177,7 +177,7 @@ ONYX_TEST(overlay, windows_move_by_their_header,
           .Description = "Dragging a window by its header moves it by the same amount")
 {
     UiEngine ui{};
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov, "Movable", {240.f, 180.f}))
             return;
         ov->Text("Drag me by the header");
@@ -194,7 +194,7 @@ ONYX_TEST(overlay, windows_resize_by_their_corner,
           .Description = "Dragging a window's bottom right corner grows it by the same amount")
 {
     UiEngine ui{};
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov, "Resizable", {240.f, 180.f}))
             return;
         ov->EndWindow();
@@ -212,7 +212,7 @@ ONYX_TEST(overlay, front_windows_take_the_clicks,
     UiEngine ui{};
     u32 back = 0;
     u32 front = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (beginTestWindow(ov, "Back", {300.f, 200.f}))
         {
             if (ov->Button("Back button", Onyx::OverlayButtonFlag_SpanFullWidth))
@@ -239,7 +239,7 @@ ONYX_TEST(overlay, scrolling_moves_the_contents,
     Array<String> labels{};
     for (u32 i = 0; i < 30; ++i)
         labels.Append(String::Format("Item {}", i));
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov, "Scroll", {240.f, 160.f}))
             return;
         for (const String &label : labels)
@@ -273,7 +273,7 @@ ONYX_TEST(overlay, dock_trees_lay_windows_out,
     bool submitted = false;
     bool leftDocked = false;
     bool rightDocked = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         const Onyx::LayoutId host = ov->FullScreenDockSpace();
         if (!submitted)
         {
@@ -321,7 +321,7 @@ struct DockPair
 };
 static void dockPairGui(UiEngine &ui, DockPair &state)
 {
-    ui.Gui = [&state](Onyx::Overlay *ov) {
+    ui.Func = [&state](Onyx::Overlay *ov) {
         ov->SetNextWindowPosition({40.f, 60.f}, Onyx::OverlayCondition_OnBirth);
         if (ov->BeginWindow("A"))
         {
@@ -512,7 +512,7 @@ ONYX_TEST(overlay, undocked_windows_leave_their_space_to_the_rest,
     UiEngine ui{{640, 480}, Onyx::OverlayFlag_Docking};
     bool submitted = false;
     bool undock = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         const Onyx::LayoutId host = ov->FullScreenDockSpace();
         if (!submitted)
         {
@@ -565,7 +565,7 @@ ONYX_TEST(overlay, style_colors_survive_a_push_inside_a_disabled_region,
                          "it was")
 {
     UiEngine ui{};
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->BeginDisabled();
@@ -593,7 +593,7 @@ ONYX_TEST(overlay, buttons_fire_once_per_click,
     UiEngine ui{};
     u32 presses = 0;
     bool hovered = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         if (ov->Button("Press me"))
@@ -628,7 +628,7 @@ ONYX_TEST(overlay, clicks_shorter_than_a_frame_count,
 {
     UiEngine ui{};
     u32 presses = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         if (ov->Button("Tap me"))
@@ -648,7 +648,7 @@ ONYX_TEST(overlay, clicks_land_while_the_native_window_resizes,
 {
     UiEngine ui{};
     u32 presses = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         if (ov->Button("Press me"))
@@ -667,7 +667,7 @@ ONYX_TEST(overlay, checkboxes_toggle, .Description = "Each click on a checkbox f
 {
     UiEngine ui{};
     bool value = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->CheckBox("Enabled", &value);
@@ -684,7 +684,7 @@ ONYX_TEST(overlay, radio_buttons_select_one, .Description = "Clicking a radio bu
 {
     UiEngine ui{};
     u32 choice = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->RadioButton("First", &choice, 0u);
@@ -702,7 +702,7 @@ ONYX_TEST(overlay, selectables_toggle, .Description = "A selectable bound to a b
 {
     UiEngine ui{};
     bool selected = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->Selectable("Pick me", &selected);
@@ -722,7 +722,7 @@ ONYX_TEST(overlay, disabled_widgets_ignore_input,
     u32 disabledPresses = 0;
     u32 enabledPresses = 0;
     bool box = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->BeginDisabled();
@@ -749,7 +749,7 @@ ONYX_TEST(overlay, equal_labels_have_distinct_ids,
     UiEngine ui{};
     u32 a = 0;
     u32 b = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         if (ov->Button("Same##a"))
@@ -776,7 +776,7 @@ ONYX_TEST(overlay, scopes_tell_equal_labels_apart,
     u32 plain = 0;
     u32 grouped = 0;
     u32 nested = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         if (ov->Button("Go"))
@@ -808,7 +808,7 @@ ONYX_TEST(overlay, activation_keys_press_buttons,
 {
     UiEngine ui{};
     u32 presses = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->SetNextActivationKey(Onyx::Key_B);
@@ -829,7 +829,7 @@ ONYX_TEST(overlay, activation_keys_press_buttons,
 // a slider with its value, in a window of known size
 static void sliderGui(UiEngine &ui, f32 &value)
 {
-    ui.Gui = [&value](Onyx::Overlay *ov) {
+    ui.Func = [&value](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->HorizontalSlider("Slider", &value, 0.f, 1.f);
@@ -896,7 +896,7 @@ ONYX_TEST(overlay, sliders_follow_the_mouse,
 {
     UiEngine ui{};
     f32 value = 5.f;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->HorizontalSlider("Slider", &value, 0.f, 10.f);
@@ -921,7 +921,7 @@ ONYX_TEST(overlay, drags_change_values_by_mouse_motion,
 {
     UiEngine ui{};
     f32 value = 0.f;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->HorizontalDrag("Drag", &value, 0.1f, -100.f, 100.f);
@@ -940,7 +940,7 @@ ONYX_TEST(overlay, text_inputs_take_typing,
 {
     UiEngine ui{};
     char buffer[64] = "";
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->InputText("Name", buffer, sizeof(buffer));
@@ -959,7 +959,7 @@ ONYX_TEST(overlay, text_inputs_ignore_typing_without_focus,
 {
     UiEngine ui{};
     char buffer[64] = "";
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->InputText("Name", buffer, sizeof(buffer));
@@ -982,7 +982,7 @@ ONYX_TEST(overlay, read_only_inputs_keep_their_text,
 {
     UiEngine ui{};
     char buffer[32] = "fixed";
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->BeginReadOnly();
@@ -1002,7 +1002,7 @@ ONYX_TEST(overlay, numeric_inputs_parse_what_is_typed,
 {
     UiEngine ui{};
     i32 value = 7;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->InputNumeric("Count", &value);
@@ -1022,7 +1022,7 @@ ONYX_TEST(overlay, dropdowns_open_and_select,
     UiEngine ui{};
     u32 picked = 0;
     const char *options[] = {"Apple", "Banana", "Cherry"};
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         if (ov->BeginDropDown("Fruit", options[picked]))
@@ -1070,7 +1070,7 @@ ONYX_TEST(overlay, menus_open_and_activate_items,
 {
     UiEngine ui{};
     u32 opened = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) { menuGui(ov, opened); };
+    ui.Func = [&](Onyx::Overlay *ov) { menuGui(ov, opened); };
     ui.SetRef("Test");
     // the engine takes the careful way into the menu: straight down from the header, a few pixels a frame. a quicker
     // move closes the menu (the next test)
@@ -1091,7 +1091,7 @@ ONYX_TEST(overlay, menus_survive_a_quick_move_onto_their_items,
 {
     UiEngine ui{};
     u32 opened = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) { menuGui(ov, opened); };
+    ui.Func = [&](Onyx::Overlay *ov) { menuGui(ov, opened); };
     ui.SetRef("Test");
     ui.ItemClick("##MenuBar/File");
     REQUIRE_MSG(ui.ItemExists("##MenuBar/File/Open"), "The menu did not open");
@@ -1110,7 +1110,7 @@ ONYX_TEST(overlay, popups_open_and_close,
           .Description = "OpenPopup shows a popup, CloseCurrentPopup hides it, and a click outside dismisses it")
 {
     UiEngine ui{};
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         if (ov->Button("Open"))
@@ -1144,7 +1144,7 @@ ONYX_TEST(overlay, context_menus_open_on_right_click,
 {
     UiEngine ui{};
     u32 actions = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->Button("Target");
@@ -1170,7 +1170,7 @@ ONYX_TEST(overlay, tooltips_show_while_hovering,
 {
     UiEngine ui{};
     bool shown = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->Button("Hover me");
@@ -1194,7 +1194,7 @@ ONYX_TEST(overlay, tabs_switch_on_click,
     UiEngine ui{};
     bool firstShown = false;
     bool secondShown = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         firstShown = secondShown = false;
         if (!beginTestWindow(ov))
             return;
@@ -1229,7 +1229,7 @@ ONYX_TEST(overlay, trees_expand_and_collapse,
 {
     UiEngine ui{};
     bool open = false;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         open = ov->PushTree("Node");
@@ -1257,7 +1257,7 @@ ONYX_TEST(overlay, drag_and_drop_delivers_payloads,
     UiEngine ui{};
     i32 sent = 1234;
     i32 received = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov))
             return;
         ov->Button("Source");
@@ -1301,7 +1301,7 @@ ONYX_TEST(overlay, a_settings_form_is_filled_in_and_applied,
     Settings applied{};
     u32 applies = 0;
     UiEngine ui{};
-    ui.Gui = [&](Onyx::Overlay *ov) {
+    ui.Func = [&](Onyx::Overlay *ov) {
         if (!beginTestWindow(ov, "Settings", {360.f, 300.f}))
             return;
         ov->InputText("Name", editing.Name, sizeof(editing.Name));
@@ -1368,7 +1368,7 @@ ONYX_TEST(overlay, hovering_another_header_switches_menus,
     UiEngine ui{};
     u32 opened = 0;
     u32 undone = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) { twoMenusGui(ov, opened, undone); };
+    ui.Func = [&](Onyx::Overlay *ov) { twoMenusGui(ov, opened, undone); };
     ui.SetRef("Test");
     ui.ItemClick("##MenuBar/File");
     REQUIRE_MSG(ui.ItemExists("##MenuBar/File/Open"), "The File menu did not open");
@@ -1388,7 +1388,7 @@ ONYX_TEST(overlay, menu_bars_close_with_their_menus,
     UiEngine ui{};
     u32 opened = 0;
     u32 undone = 0;
-    ui.Gui = [&](Onyx::Overlay *ov) { twoMenusGui(ov, opened, undone); };
+    ui.Func = [&](Onyx::Overlay *ov) { twoMenusGui(ov, opened, undone); };
     ui.SetRef("Test");
     ui.MenuClick("File/Open");
     REQUIRE(opened == 1u);

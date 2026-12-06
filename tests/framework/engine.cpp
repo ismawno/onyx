@@ -284,8 +284,8 @@ void UiEngine::noteText(const String &text)
 void UiEngine::frame()
 {
     Onyx::Running();
-    if (Gui)
-        Gui(m_Overlay);
+    if (Func)
+        Func(m_Overlay);
     capture();
     m_Overlay->Draw();
     drawCursor();

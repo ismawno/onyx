@@ -133,7 +133,7 @@ test gives it a gui and then plays the user, naming items by path:
 ```cpp
 UiEngine ui{};                                 // a window with virtual input and an overlay on it
 bool value = false;
-ui.Gui = [&](Onyx::Overlay *ov) {              // declared again every frame, as any immediate mode gui
+ui.Func = [&](Onyx::Overlay *ov) {              // declared again every frame, as any immediate mode gui
     if (ov->BeginWindow("Settings")) {
         ov->CheckBox("Enabled", &value);
         ov->EndWindow();

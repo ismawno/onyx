@@ -13,7 +13,7 @@ using namespace OnyxTest;
 // two floating windows: A placed by position, B by size, both on birth only. a loaded layout must win over both
 static void floatingGui(UiEngine &ui)
 {
-    ui.Gui = [](Onyx::Overlay *ov) {
+    ui.Func = [](Onyx::Overlay *ov) {
         ov->SetNextWindowPosition({40.f, 50.f}, Onyx::OverlayCondition_OnBirth);
         if (ov->BeginWindow("A"))
         {
@@ -43,7 +43,7 @@ struct DockedGui
 };
 static void dockedGui(UiEngine &ui, DockedGui &state)
 {
-    ui.Gui = [&state](Onyx::Overlay *ov) {
+    ui.Func = [&state](Onyx::Overlay *ov) {
         state.Host = ov->FullScreenDockSpace();
         if (state.Submit && !state.Submitted)
         {

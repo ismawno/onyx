@@ -86,7 +86,7 @@ class UiEngine
     UiEngine &operator=(const UiEngine &) = delete;
     ~UiEngine();
 
-    Function<void(Onyx::Overlay *)> Gui;
+    Function<void(Onyx::Overlay *)> Func;
 
     Onyx::Window *GetWindow() const
     {
