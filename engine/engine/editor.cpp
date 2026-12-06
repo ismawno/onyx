@@ -421,6 +421,17 @@ static ProjectLauncherResult runProjectLauncher()
     return res;
 }
 
+// TODO(Isma): Steps that need doing:
+// 0.0: rename overlay
+// 0.1: fix view move based on mouse pos
+// 0.2: fix context dropdown
+// 0.3: finish undo/redo. implement it along the way
+// 0.4: project settings?
+// 1: light entities/shadows etc
+// 2: asset browser: scenes
+// 3: asset browser: images/textures
+// 4: shader hooks/hot reload
+// TODO(Isma): igual no usar onyx device/graph device como una env var?? exponerlo como param
 // TODO(Isma): wireframe
 // TODO(Isma): MSAA we should support editing this at runtime
 // TODO(Isma): Automate component display with reflection?
