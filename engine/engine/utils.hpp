@@ -96,15 +96,6 @@ template <typename T> TKit::StackArray<u32> CreateIdArray(const TKit::TierHive<T
     return ids;
 }
 
-template <typename T> TKit::StackArray<TKit::StackString> CreateNameArray(const TKit::Span<const T> elements)
-{
-    TKit::StackArray<TKit::StackString> names{};
-    names.Reserve(elements.GetSize());
-    for (const T &elm : elements)
-        names.Append(elm.Name);
-    return names;
-}
-
 TKit::TierPath GetHomePath();
 TKit::TierPath GetConfigPath();
 

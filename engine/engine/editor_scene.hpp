@@ -6,20 +6,33 @@
 #include "onyx/gui.hpp"
 #include "tkit/container/ecs.hpp"
 
-#define EDITOR_DIMENSION_GETTER(varname)                                                                               \
-    if constexpr (D == D2)                                                                                             \
-        return varname##2;                                                                                             \
-    else                                                                                                               \
-        return varname##3
+#define EDITOR_DIMENSION_GETTER(type, varname)                                                                         \
+    template <Dimension D> const TKit::TierHive<type> &Get##varname() const                                            \
+    {                                                                                                                  \
+        if constexpr (D == D2)                                                                                         \
+            return varname##2;                                                                                         \
+        else                                                                                                           \
+            return varname##3;                                                                                         \
+    }                                                                                                                  \
+    template <Dimension D> TKit::TierHive<type> &Get##varname()                                                        \
+    {                                                                                                                  \
+        if constexpr (D == D2)                                                                                         \
+            return varname##2;                                                                                         \
+        else                                                                                                           \
+            return varname##3;                                                                                         \
+    }
 
 #define EDITOR_DEFAULT_NAME(prefix, idx) TKit::TierString::Format(prefix " {}", idx)
 
 namespace Engine
 {
+using Camera = Handle;
+
 template <Dimension D> struct EditorCamera
 {
     TKIT_YAML_SERIALIZE_DECLARE(EditorCamera)
-    Scene ParentScene;
+    Camera Id;
+    Scene Scene;
     TKit::TierString Name{};
     Onyx::Camera<D> *Handle;
     // lol
@@ -29,18 +42,18 @@ template <Dimension D> struct EditorCamera
 template <Dimension D> struct EditorView
 {
     RenderView Id;
-    Viewport ParentViewport;
+    Viewport Viewport;
 
     TKit::TierString Name{};
     Onyx::RenderView<D> *Handle;
     // Note(Isma): Need to store here as well what entity's camera will take over the view when play is hit
-    u32 EditorCameraIndex = TKIT_U32_MAX;
+    Camera EditorCamera;
 };
 
 template <Dimension D> struct EditorContext
 {
     RenderContext Id;
-    Scene ParentScene;
+    Scene Scene;
     TKit::TierString Name{};
     Onyx::RenderContext<D> *Handle;
     bool DrawAxes = false;
@@ -49,7 +62,7 @@ template <Dimension D> struct EditorContext
 struct EditorViewport
 {
     Viewport Id;
-    Scene ParentScene;
+    Scene Scene;
     TKit::TierString Name{};
     const Onyx::GuiWindow *Window = nullptr;
     Onyx::RenderTexture *Target = nullptr;
@@ -63,14 +76,7 @@ struct EditorViewport
     f32 Aspect = 0.f;
     bool Visible = true;
 
-    template <Dimension D> const TKit::TierHive<EditorView<D>> &GetViews() const
-    {
-        EDITOR_DIMENSION_GETTER(Views);
-    }
-    template <Dimension D> TKit::TierHive<EditorView<D>> &GetViews()
-    {
-        EDITOR_DIMENSION_GETTER(Views);
-    }
+    EDITOR_DIMENSION_GETTER(EditorView<D>, Views)
 };
 
 struct EditorScene
@@ -84,27 +90,48 @@ struct EditorScene
     // TODO(Isma): If viewports are created/destroyed on play, we need to be able to restore that!
     TKit::TierHive<EditorViewport> Viewports{};
 
-    TKit::TierArray<EditorCamera<D2>> Cameras2{};
-    TKit::TierArray<EditorCamera<D3>> Cameras3{};
+    TKit::TierHive<EditorCamera<D2>> Cameras2{};
+    TKit::TierHive<EditorCamera<D3>> Cameras3{};
 
     TKit::TierHive<EditorContext<D2>> Contexts2{};
     TKit::TierHive<EditorContext<D3>> Contexts3{};
 
     u32 Dim = D2;
 
+    Entity CreateEntity();
+    void DestroyEntity(const Entity e);
+
     Viewport CreateViewport(const u32v2 &resolution);
-    void DestroyViewport(Viewport vp);
+    void DestroyViewport(EditorViewport &viewport);
 
-    template <Dimension D> RenderView CreateRenderView(EditorViewport &viewport, u32 camIdx);
-    template <Dimension D> void DestroyRenderView(RenderView rv, EditorViewport &viewport);
+    template <Dimension D> RenderView CreateRenderView(EditorViewport &viewport, Camera cam);
+    template <Dimension D> void DestroyRenderView(EditorView<D> &rview);
 
-    template <Dimension D> EditorCamera<D> &CreateCamera();
-    template <Dimension D> void DestroyCamera(const u32 camIdx);
+    template <Dimension D> Camera CreateCamera();
+    template <Dimension D> void DestroyCamera(EditorCamera<D> &cam);
 
     template <Dimension D> RenderContext CreateRenderContext();
-    template <Dimension D> void DestroyRenderContext(RenderContext ctx);
+    template <Dimension D> void DestroyRenderContext(EditorContext<D> &ctx);
 
     void Destroy();
+
+    YamlTree SerializeEntity(Entity e) const;
+    ONYX_NO_DISCARD Result<Entity> DeserializeEntity(const YamlTree &tree);
+
+    YamlTree SerializeViewport(const EditorViewport &vp) const;
+    ONYX_NO_DISCARD Result<Viewport> DeserializeViewport(const YamlTree &tree);
+
+    template <Dimension D> YamlTree SerializeRenderView(const EditorView<D> &rview) const;
+    template <Dimension D> ONYX_NO_DISCARD Result<RenderView> DeserializeRenderView(const YamlTree &tree);
+
+    template <Dimension D> YamlTree SerializeCamera(const EditorCamera<D> &cam) const;
+    template <Dimension D> ONYX_NO_DISCARD Result<EditorCamera<D> *> DeserializeCamera(const YamlTree &tree);
+
+    template <Dimension D> YamlTree SerializeRenderContext(const EditorContext<D> &ctx) const;
+    template <Dimension D> ONYX_NO_DISCARD Result<RenderContext> DeserializeRenderContext(const YamlTree &tree);
+
+    YamlTree Serialize() const;
+    ONYX_NO_DISCARD static Result<EditorScene> Deserialize(const YamlTree &tree);
 
     ONYX_NO_DISCARD Result<> Serialize(const TKit::TierPath &path) const;
     ONYX_NO_DISCARD static Result<EditorScene> Deserialize(const TKit::TierPath &path);
@@ -145,21 +172,8 @@ struct EditorScene
     {
         return Dim == 0;
     }
-    template <Dimension D> const TKit::TierArray<EditorCamera<D>> &GetCameras() const
-    {
-        EDITOR_DIMENSION_GETTER(Cameras);
-    }
-    template <Dimension D> TKit::TierArray<EditorCamera<D>> &GetCameras()
-    {
-        EDITOR_DIMENSION_GETTER(Cameras);
-    }
-    template <Dimension D> const TKit::TierHive<EditorContext<D>> &GetContexts() const
-    {
-        EDITOR_DIMENSION_GETTER(Contexts);
-    }
-    template <Dimension D> TKit::TierHive<EditorContext<D>> &GetContexts()
-    {
-        EDITOR_DIMENSION_GETTER(Contexts);
-    }
+
+    EDITOR_DIMENSION_GETTER(EditorCamera<D>, Cameras)
+    EDITOR_DIMENSION_GETTER(EditorContext<D>, Contexts)
 };
 } // namespace Engine

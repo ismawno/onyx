@@ -20,10 +20,11 @@ using YamlTree = TKit::YamlTree;
 using ConstYamlNode = TKit::ConstYamlNode;
 using YamlNode = TKit::YamlNode;
 
-using Scene = u32;
-using Viewport = u32;
-using RenderView = u32;
-using RenderContext = u32;
+using Handle = u32;
+using Scene = Handle;
+using Viewport = Handle;
+using RenderView = Handle;
+using RenderContext = Handle;
 
 template <typename T = void> using Result = Onyx::Result<T>;
 using enum Onyx::ErrorCode;

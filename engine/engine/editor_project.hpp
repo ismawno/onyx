@@ -14,7 +14,7 @@ struct EditorProject
     ProjectSettings Settings{};
 
     TKit::TierHive<EditorScene> Scenes{};
-    Scene ActiveScene = NullScene;
+    Scene ActiveScene = NullHandle;
 
     Scene CreateScene(const EditorScene &scene = {});
     template <Dimension D> Scene CreateDefaultScene();

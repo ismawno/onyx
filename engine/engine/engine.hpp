@@ -10,10 +10,7 @@ bool Initialize();
 void Terminate();
 void Run();
 
-constexpr Scene NullScene = TKit::Limits<Scene>::Max();
-constexpr Viewport NullViewport = TKit::Limits<Viewport>::Max();
-constexpr RenderView NullRenderView = TKit::Limits<RenderView>::Max();
-constexpr RenderContext NullRenderContext = TKit::Limits<RenderContext>::Max();
+constexpr Handle NullHandle = TKit::Limits<Handle>::Max();
 
 Scene Scene_Create();
 void Scene_Destroy(Scene sc);
