@@ -454,7 +454,7 @@ HookShaders Hook_GetFromRenderState(const RenderPass rpass, const Geometry geo, 
     const u32 ffield = (state & FragmentHook_Mask) >> FragmentHook_Offset;
 
     const auto precompileIfNeeded = [&](const HookStage stage, const u32 field) -> const Hook * {
-        const u32 id = field - 1;
+        const ResourceId id = field - 1;
         Hook &hook = s_Data->At(D - 2).Hooks[stage][id];
         if (!hook.HasShader(rpass, geo))
         {

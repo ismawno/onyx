@@ -447,8 +447,8 @@ template <Dimension D> void IRenderContext<D>::addStaticData(const Resource mesh
         return;
     CHECK_HANDLE(mesh, Resource_StaticMesh, D);
 
-    const u32 pid = Handle_GetResourcePoolId(mesh);
-    const u32 mid = Handle_GetResourceId(mesh);
+    const ResourcePoolId pid = Handle_GetResourcePoolId(mesh);
+    const ResourceId mid = Handle_GetResourceId(mesh);
 
     const StaticInstanceData<D> idata =
         createStaticInstanceData(m_State, transform, Mesh_GetBounds<D>(mesh), ++DepthCounter);
@@ -468,7 +468,7 @@ template <Dimension D> void IRenderContext<D>::addDynamicData(const Resource mes
     ONYX_CHECK_RESOURCE_IS_NOT_NULL(mesh);
     ONYX_CHECK_RESOURCE_IS_VALID_WITH_DIM(mesh, Resource_DynamicMesh, D);
 
-    const u32 mid = Handle_GetResourceId(mesh);
+    const ResourceId mid = Handle_GetResourceId(mesh);
     const DynamicInstanceData<D> idata = createInstanceData(m_State, transform, ++DepthCounter);
 
     InstanceMeshGroup &mgroup = m_InstanceData->DynamicMeshes.TryInsert(m_State.RenderState);
@@ -483,8 +483,8 @@ void IRenderContext<D>::addParametricData(const Resource mesh, const f32m<D> &tr
         return;
     CHECK_HANDLE(mesh, Resource_ParametricMesh, D);
 
-    const u32 pid = Handle_GetResourcePoolId(mesh);
-    const u32 mid = Handle_GetResourceId(mesh);
+    const ResourcePoolId pid = Handle_GetResourcePoolId(mesh);
+    const ResourceId mid = Handle_GetResourceId(mesh);
 
     const ParametricShape shape = Mesh_GetParametricShape<D>(mesh);
 
@@ -534,7 +534,7 @@ void IRenderContext<D>::addGlyphData(TKit::StringView text, const f32m<D> &trans
 
     const Resource font = m_State.Font;
     const FontInfo &finfo = Font_GetInfo(font);
-    const u32 pid = Handle_GetResourcePoolId(font);
+    const ResourcePoolId pid = Handle_GetResourcePoolId(font);
 
     TKit::TierString wrapped;
     if (params.MaxWidth != TKIT_F32_MAX)
@@ -609,7 +609,7 @@ void IRenderContext<D>::addGlyphData(TKit::StringView text, const f32m<D> &trans
         {
             updateTransform();
             const Resource glyph = chars[i].Glyph;
-            const u32 gid = Handle_GetResourceId(glyph);
+            const ResourceId gid = Handle_GetResourceId(glyph);
 
             InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid];
 
@@ -626,8 +626,8 @@ void IRenderContext<D>::addGlyphData(const Resource glyph, const f32 unitRange, 
 {
     const GlyphInstanceData<D> idata = createGlyphInstanceData(m_State, transform, unitRange, DepthCounter);
 
-    const u32 pid = Handle_GetResourcePoolId(glyph);
-    const u32 gid = Handle_GetResourceId(glyph);
+    const ResourcePoolId pid = Handle_GetResourcePoolId(glyph);
+    const ResourceId gid = Handle_GetResourceId(glyph);
 
     InstancePoolGroup &pgroup = m_InstanceData->Meshes[PooledMesh_Glyph].TryInsert(m_State.RenderState);
     InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid];

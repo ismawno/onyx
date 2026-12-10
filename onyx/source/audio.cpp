@@ -506,7 +506,7 @@ Result<Resource> Audio_Create(AudioSourceCallback &&sourceCallback, CustomAudioS
 void Audio_Destroy(const Resource handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Audio);
-    const u32 id = Handle_GetResourceId(handle);
+    const ResourceId id = Handle_GetResourceId(handle);
     Audio *audio = s_Data->Audios[id];
 
     ma_sound_uninit(&audio->Sound);

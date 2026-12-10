@@ -2819,7 +2819,7 @@ template <Dimension D> static void transfer([[maybe_unused]] const TransferInfo 
         {
             vmask |= pair.Second;
             const InstanceMeshGroup *mgroup = pair.First;
-            for (const u32 mid : mgroup->Registry.Ids)
+            for (const ResourceId mid : mgroup->Registry.Ids)
             {
                 const Resource handle = Handle_CreateForResource(Resource_DynamicMesh, mid);
                 copyInstanceData(Geometry_Dynamic, state, mgroup->Buffers[mid], pair.Second, handle);
@@ -2843,10 +2843,10 @@ template <Dimension D> static void transfer([[maybe_unused]] const TransferInfo 
             {
                 vmask |= pair.Second;
                 const InstancePoolGroup *pgroup = pair.First;
-                for (const u32 pid : pgroup->Registry.Ids)
+                for (const ResourcePoolId pid : pgroup->Registry.Ids)
                 {
                     const InstanceMeshGroup &mgroup = pgroup->ResourceGroups[pid];
-                    for (const u32 mid : mgroup.Registry.Ids)
+                    for (const ResourceId mid : mgroup.Registry.Ids)
                     {
                         const Resource handle = Handle_CreateForResource(getResourceType(geo), mid, pid);
                         copyInstanceData(geo, state, mgroup.Buffers[mid], pair.Second, handle);

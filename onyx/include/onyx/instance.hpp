@@ -276,7 +276,7 @@ struct InstanceMeshGroup
 
     void Clear()
     {
-        for (const u32 mid : Registry.Ids)
+        for (const ResourceId mid : Registry.Ids)
             Buffers[mid].Instances = 0;
         Registry.Clear();
     }
@@ -300,7 +300,7 @@ struct InstancePoolGroup
 
     void Clear()
     {
-        for (const u32 pid : Registry.Ids)
+        for (const ResourcePoolId pid : Registry.Ids)
             ResourceGroups[pid].Clear();
         Registry.Clear();
     }

@@ -101,19 +101,26 @@ namespace Onyx
 // also contain a pool id in the middle leftover bits
 //
 // ids are stored within the lower bits of the handle, and are used to index into the hive that holds the actual
-// resources. they are usually ambiguous outside of its hive
+// resources. they are usually ambiguous outside of its hive/array
 //
 // the same goes for pools (there can be pool handles or pool ids). a resource handle stores a combination of handle
 // type, pool id and resource id. pool id is always null for some resources
 
 using Handle = u<ONYX_RESOURCE_WIDTH>;
-constexpr Handle NullHandle = TKit::Limits<Handle>::Max();
 
 using Resource = Handle;
-constexpr Resource NullResource = ONYX_NULL_RESOURCE;
-
 using ResourcePool = Handle;
+
+using ResourceId = Handle;
+using ResourcePoolId = Handle;
+
+constexpr Handle NullHandle = TKit::Limits<Handle>::Max();
+
+constexpr Resource NullResource = ONYX_NULL_RESOURCE;
 constexpr ResourcePool NullResourcePool = ONYX_NULL_RESOURCE_POOL;
+
+constexpr ResourceId NullResourceId = ONYX_NULL_RESOURCE_ID;
+constexpr ResourcePoolId NullResourcePoolId = ONYX_NULL_RESOURCE_POOL_ID;
 
 enum ResourceType : u8
 {
@@ -179,16 +186,16 @@ constexpr bool Handle_IsResourcePoolNull(const Handle handle)
 }
 
 // this one is a bit niche
-constexpr bool Handle_IsResourcePoolIdNull(const u32 poolId)
+constexpr bool Handle_IsResourcePoolIdNull(const ResourcePoolId poolId)
 {
     return ((poolId << ONYX_RESOURCE_POOL_SHIFT) & ONYX_RESOURCE_POOL_ID_MASK) == NullResourcePool;
 }
 
-constexpr u32 Handle_GetResourceId(const Resource handle)
+constexpr ResourceId Handle_GetResourceId(const Resource handle)
 {
     return handle & ONYX_RESOURCE_ID_MASK;
 }
-constexpr u32 Handle_GetResourcePoolId(const Handle handle)
+constexpr ResourcePoolId Handle_GetResourcePoolId(const Handle handle)
 {
     return (handle & ONYX_RESOURCE_POOL_ID_MASK) >> ONYX_RESOURCE_POOL_SHIFT;
 }

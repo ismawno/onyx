@@ -1668,7 +1668,7 @@ template <Onyx::Dimension D> static void tallyContext(UsageTally<D> &tally, cons
         {
             const Onyx::RenderState state = data.Meshes[type].GetKey(i);
             const Onyx::InstancePoolGroup &pools = data.Meshes[type].GetValue(i);
-            for (const u32 pid : pools.Registry.Ids)
+            for (const Onyx::ResourcePoolId pid : pools.Registry.Ids)
             {
                 const Onyx::InstanceMeshGroup &meshes = pools.ResourceGroups[pid];
                 for (const u32 rid : meshes.Registry.Ids)
