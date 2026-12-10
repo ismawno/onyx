@@ -96,6 +96,16 @@
 
 namespace Onyx
 {
+// handle contains the whole object identification, and is unambiguous per-program. no two valid handles that are equal
+// can coexist. it contains the type in the upper bits and the actual hive id in the lower ones. a resource handle may
+// also contain a pool id in the middle leftover bits
+//
+// ids are stored within the lower bits of the handle, and are used to index into the hive that holds the actual
+// resources. they are usually ambiguous outside of its hive
+//
+// the same goes for pools (there can be pool handles or pool ids). a resource handle stores a combination of handle
+// type, pool id and resource id. pool id is always null for some resources
+
 using Handle = u<ONYX_RESOURCE_WIDTH>;
 constexpr Handle NullHandle = TKit::Limits<Handle>::Max();
 
