@@ -23,8 +23,8 @@ using YamlNode = TKit::YamlNode;
 using Handle = u32;
 using Scene = Handle;
 using Viewport = Handle;
-using RenderView = Handle;
-using RenderContext = Handle;
+using View = Handle;
+using Context = Handle;
 
 template <typename T = void> using Result = Onyx::Result<T>;
 using enum Onyx::ErrorCode;

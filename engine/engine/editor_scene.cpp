@@ -3,15 +3,39 @@
 
 namespace Engine
 {
+template <Dimension D> static void scene_Render(const EditorScene &scene)
+{
+    scene.Registry.Each<TransformComponent<D>, StaticMeshComponent<D>, ContextComponent<D>>(
+        [&](const TransformComponent<D> &transform, const StaticMeshComponent<D> &statMesh,
+            const ContextComponent<D> &context) {
+            const Context rc = context.Context;
+            if (rc == NullHandle)
+                return;
+
+            Onyx::RenderContext<D> *ctx = scene.GetContexts<D>()[rc].Handle;
+            const Onyx::Resource mesh = statMesh.Mesh;
+            const Onyx::Transform<D> &t = transform.Transform;
+
+            ctx->FillColor(statMesh.Color);
+            ctx->StaticMesh(mesh, t.ComputeTransform());
+        });
+}
+
+void EditorScene::Render() const
+{
+    scene_Render<D2>(*this);
+    scene_Render<D3>(*this);
+}
+
 Entity EditorScene::CreateEntity()
 {
     const Entity e = Registry.CreateEntity();
     Registry.AddComponent<NameComponent>(e, EDITOR_DEFAULT_NAME("Entity", e));
     return e;
 }
-void EditorScene::DestroyEntity(const Entity e)
+bool EditorScene::DestroyEntity(const Entity e)
 {
-    Registry.DestroyEntity(e);
+    return Registry.DestroyEntity(e);
 }
 
 Viewport EditorScene::CreateViewport(const u32v2 &resolution)
@@ -34,25 +58,25 @@ Viewport EditorScene::CreateViewport(const u32v2 &resolution)
 void EditorScene::DestroyViewport(EditorViewport &viewport)
 {
     // we do it "manually" cause we want to remove the refcounts of the cameras
-    const TKit::StackArray<RenderView> rvs2 = viewport.Views2.GetValidIds();
-    for (const RenderView rv : rvs2)
-        DestroyRenderView(viewport.Views2[rv]);
+    const TKit::StackArray<View> rvs2 = viewport.Views2.GetValidIds();
+    for (const View rv : rvs2)
+        DestroyView<D2>(viewport.Id, rv);
 
-    const TKit::StackArray<RenderView> rvs3 = viewport.Views3.GetValidIds();
-    for (const RenderView rv : rvs3)
-        DestroyRenderView(viewport.Views3[rv]);
+    const TKit::StackArray<View> rvs3 = viewport.Views3.GetValidIds();
+    for (const View rv : rvs3)
+        DestroyView<D3>(viewport.Id, rv);
 
     Onyx::DestroyRenderTexture(viewport.Target);
     Viewports.Remove(viewport.Id);
 }
 
-template <Dimension D> RenderView EditorScene::CreateRenderView(EditorViewport &viewport, const Camera cam)
+template <Dimension D> View EditorScene::CreateView(EditorViewport &viewport, const Camera cam)
 {
     EditorCamera<D> &camera = GetCameras<D>()[cam];
     ++camera.RefCount;
 
     TKit::TierHive<EditorView<D>> &rvs = viewport.GetViews<D>();
-    const RenderView rv = rvs.Insert();
+    const View rv = rvs.Insert();
 
     EditorView<D> &rview = rvs[rv];
     rview.Id = rv;
@@ -63,7 +87,7 @@ template <Dimension D> RenderView EditorScene::CreateRenderView(EditorViewport &
 
     return rv;
 }
-template <Dimension D> void EditorScene::DestroyRenderView(EditorView<D> &rview)
+template <Dimension D> void EditorScene::DestroyView(EditorView<D> &rview)
 {
     EditorViewport &viewport = Viewports[rview.Viewport];
     TKit::TierHive<EditorView<D>> &rvs = viewport.GetViews<D>();
@@ -101,11 +125,11 @@ template <Dimension D> void EditorScene::DestroyCamera(EditorCamera<D> &cam)
     cams.Remove(cam.Id);
 }
 
-template <Dimension D> RenderContext EditorScene::CreateRenderContext()
+template <Dimension D> Context EditorScene::CreateContext()
 {
     TKit::TierHive<EditorContext<D>> &ctxs = GetContexts<D>();
 
-    const RenderContext ctx = ctxs.Insert();
+    const Context ctx = ctxs.Insert();
     EditorContext<D> &ectx = ctxs[ctx];
     ectx.Id = ctx;
     ectx.Scene = Id;
@@ -115,13 +139,13 @@ template <Dimension D> RenderContext EditorScene::CreateRenderContext()
     return ctx;
 }
 
-template <Dimension D> void EditorScene::DestroyRenderContext(EditorContext<D> &ctx)
+template <Dimension D> void EditorScene::DestroyContext(EditorContext<D> &ctx)
 {
     TKit::TierHive<EditorContext<D>> &ctxs = GetContexts<D>();
 
-    Registry.Query<RenderContextComponent<D>>().Each([&](RenderContextComponent<D> &comp) {
-        if (comp.Context == ctx.Handle)
-            comp.Context = nullptr;
+    Registry.Query<ContextComponent<D>>().Each([&](ContextComponent<D> &comp) {
+        if (comp.Context == ctx.Id)
+            comp.Context = NullHandle;
     });
 
     Onyx::DestroyRenderContext(ctx.Handle);
@@ -154,18 +178,18 @@ void EditorScene::Destroy()
     Registry.Clear();
 }
 
-template RenderView EditorScene::CreateRenderView<D2>(EditorViewport &viewport, u32 camIdx);
-template RenderView EditorScene::CreateRenderView<D3>(EditorViewport &viewport, u32 camIdx);
-template void EditorScene::DestroyRenderView<D2>(EditorView<D2> &rview);
-template void EditorScene::DestroyRenderView<D3>(EditorView<D3> &rview);
+template View EditorScene::CreateView<D2>(EditorViewport &viewport, u32 camIdx);
+template View EditorScene::CreateView<D3>(EditorViewport &viewport, u32 camIdx);
+template void EditorScene::DestroyView<D2>(EditorView<D2> &rview);
+template void EditorScene::DestroyView<D3>(EditorView<D3> &rview);
 
 template Camera EditorScene::CreateCamera<D2>();
 template Camera EditorScene::CreateCamera<D3>();
 template void EditorScene::DestroyCamera<D2>(EditorCamera<D2> &cam);
 template void EditorScene::DestroyCamera<D3>(EditorCamera<D3> &cam);
 
-template RenderContext EditorScene::CreateRenderContext<D2>();
-template RenderContext EditorScene::CreateRenderContext<D3>();
-template void EditorScene::DestroyRenderContext<D2>(EditorContext<D2> &ctx);
-template void EditorScene::DestroyRenderContext<D3>(EditorContext<D3> &ctx);
+template Context EditorScene::CreateContext<D2>();
+template Context EditorScene::CreateContext<D3>();
+template void EditorScene::DestroyContext<D2>(EditorContext<D2> &ctx);
+template void EditorScene::DestroyContext<D3>(EditorContext<D3> &ctx);
 } // namespace Engine

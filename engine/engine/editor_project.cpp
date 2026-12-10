@@ -20,8 +20,8 @@ template <Dimension D> Scene EditorProject::CreateDefaultScene()
     EditorViewport &viewport = scene.Viewports[vp];
     scene.CreateCamera<D>();
 
-    const RenderView rv = scene.CreateRenderView<D>(viewport, 0);
-    const RenderContext rc = scene.CreateRenderContext<D>();
+    const View rv = scene.CreateView<D>(viewport, 0);
+    const Context rc = scene.CreateContext<D>();
 
     const EditorView<D> &view = viewport.GetViews<D>()[rv];
     view.Handle->ClearColor = Onyx::Color_Sky;
@@ -38,7 +38,7 @@ void EditorProject::Destroy()
 {
     const TKit::StackArray<Scene> toRemove = Scenes.GetValidIds();
     for (const Scene sc : toRemove)
-        Scene_Destroy(sc);
+        DestroyScene(sc);
 }
 
 template Scene EditorProject::CreateDefaultScene<D2>();

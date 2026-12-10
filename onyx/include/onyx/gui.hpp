@@ -167,8 +167,7 @@ struct GuiTitle
     GuiTitle(const char *text) : GuiTitle(TKit::StringView{text})
     {
     }
-    template <typename AllocState>
-    GuiTitle(const TKit::String<AllocState> &text) : GuiTitle(TKit::StringView(text))
+    template <typename AllocState> GuiTitle(const TKit::String<AllocState> &text) : GuiTitle(TKit::StringView(text))
     {
     }
 
@@ -205,8 +204,7 @@ struct GuiLabel
     GuiLabel(const char *label) : GuiLabel(TKit::StringView(label))
     {
     }
-    template <typename AllocState>
-    GuiLabel(const TKit::String<AllocState> &str) : GuiLabel(TKit::StringView(str))
+    template <typename AllocState> GuiLabel(const TKit::String<AllocState> &str) : GuiLabel(TKit::StringView(str))
     {
     }
     GuiLabel(const u32 cp) : Id(cp), Title(cp)
@@ -600,8 +598,8 @@ struct GuiDockNode
 };
 
 // you can build a dock layout with these
-const GuiDockNode *DockSplit(LayoutAxis axis, f32 ratio, const GuiDockNode *child0,
-                                 const GuiDockNode *child1, GuiDockNodeFlags flags = 0);
+const GuiDockNode *DockSplit(LayoutAxis axis, f32 ratio, const GuiDockNode *child0, const GuiDockNode *child1,
+                             GuiDockNodeFlags flags = 0);
 const GuiDockNode *DockTabBar(TKit::Span<const LayoutId> windows, GuiDockNodeFlags flags = 0);
 
 inline const GuiDockNode *DockTabBar(const LayoutId window, const GuiDockNodeFlags flags = 0)
@@ -1543,8 +1541,7 @@ class Gui
     void SetSerializationPath(const TKit::TierPath &p)
     {
         if (TKit::IsDirectory(p))
-            m_SerializationPath =
-                (Flags & GuiFlag_FloatingMode) ? p / "onyx-gui-floating.yaml" : p / "onyx-gui.yaml";
+            m_SerializationPath = (Flags & GuiFlag_FloatingMode) ? p / "onyx-gui-floating.yaml" : p / "onyx-gui.yaml";
         else
             m_SerializationPath = p;
     }
@@ -1769,8 +1766,8 @@ class Gui
     }
 
     template <TKit::Numeric T>
-    bool InputNumeric(const GuiLabel label, T *value, const char *format = nullptr,
-                      const TKit::StringView hint = {}, const GuiInputFlags flags = 0)
+    bool InputNumeric(const GuiLabel label, T *value, const char *format = nullptr, const TKit::StringView hint = {},
+                      const GuiInputFlags flags = 0)
     {
         beginHorizontalWidget(PushId(label.Id));
         const bool updated = inputNumericBox(value, format, hint, flags);
@@ -1821,8 +1818,8 @@ class Gui
     }
 
     template <TKit::Numeric T, u32 N, std::convertible_to<T> U>
-    bool HorizontalSlider(const GuiLabel label, vec<T, N> *value, const U mn, const U mx,
-                          const char *format = nullptr, const GuiSliderFlags flags = 0)
+    bool HorizontalSlider(const GuiLabel label, vec<T, N> *value, const U mn, const U mx, const char *format = nullptr,
+                          const GuiSliderFlags flags = 0)
     {
         return HorizontalSlider(label, Math::AsPointer(*value), mn, mx, format, N, flags);
     }
@@ -1851,8 +1848,8 @@ class Gui
         return changed;
     }
     template <TKit::Numeric T, u32 N, std::convertible_to<T> U>
-    bool VerticalSlider(const GuiLabel label, vec<T, N> *value, const U mn, const U mx,
-                        const char *format = nullptr, const GuiSliderFlags flags = 0)
+    bool VerticalSlider(const GuiLabel label, vec<T, N> *value, const U mn, const U mx, const char *format = nullptr,
+                        const GuiSliderFlags flags = 0)
     {
         return VerticalSlider(label, Math::AsPointer(*value), mn, mx, format, N, flags);
     }
@@ -1919,13 +1916,11 @@ class Gui
 
     bool ColorPicker(GuiLabel label, GuiColorHandle color, const Color *original, f32 pickerSize,
                      GuiColorFlags flags = 0);
-    bool ColorPicker(const GuiLabel label, const GuiColorHandle color, const Color *original,
-                     GuiColorFlags flags = 0)
+    bool ColorPicker(const GuiLabel label, const GuiColorHandle color, const Color *original, GuiColorFlags flags = 0)
     {
         return ColorPicker(label, color, original, -1.f, flags);
     }
-    bool ColorPicker(const GuiLabel label, const GuiColorHandle color, const f32 size,
-                     GuiColorFlags flags = 0)
+    bool ColorPicker(const GuiLabel label, const GuiColorHandle color, const f32 size, GuiColorFlags flags = 0)
     {
         return ColorPicker(label, color, nullptr, size, flags);
     }
@@ -1957,8 +1952,7 @@ class Gui
         return val != *current;
     }
     template <TKit::IntegerOrEnum T>
-    bool ListBox(const GuiLabel label, T *current, const TKit::StringView elements,
-                 const GuiSelectableFlags flags = 0)
+    bool ListBox(const GuiLabel label, T *current, const TKit::StringView elements, const GuiSelectableFlags flags = 0)
     {
         const TKit::StackString str = elements;
         return ListBox<TKit::StackString>(label, current, str.Split("#"), flags);
@@ -2114,8 +2108,7 @@ class Gui
         return val != *current;
     }
     template <TKit::IntegerOrEnum T>
-    bool DropDown(const GuiLabel label, T *current, const TKit::StringView elements,
-                  const GuiDropDownFlags flags = 0)
+    bool DropDown(const GuiLabel label, T *current, const TKit::StringView elements, const GuiDropDownFlags flags = 0)
     {
         const TKit::StackString str = elements;
         return DropDown<TKit::StackString>(label, current, str.Split("#"), flags);
@@ -2258,8 +2251,7 @@ class Gui
 
     void PushPanel(const LayoutDirection dir, const LySz2 sizing = {LayoutSizing::Grow(), LayoutSizing::Fit()})
     {
-        BeginPanel(
-            {.Direction = dir, .Alignment = TopLeft, .Sizing = sizing, .ChildGap = m_Style[GuiStyle_ChildGap]});
+        BeginPanel({.Direction = dir, .Alignment = TopLeft, .Sizing = sizing, .ChildGap = m_Style[GuiStyle_ChildGap]});
     }
     void PushPanel(const LyAlg2 alignment, const LySz2 sizing = {LayoutSizing::Grow(), LayoutSizing::Fit()})
     {
@@ -2457,8 +2449,7 @@ class Gui
     bool IsItemHovered(const GuiFocusFlags flags = 0)
     {
         // only the element overload implements the hover delays and the stationary requirement
-        constexpr GuiFocusFlags timing =
-            GuiFocusFlag_ShortDelay | GuiFocusFlag_NormalDelay | GuiFocusFlag_Stationary;
+        constexpr GuiFocusFlags timing = GuiFocusFlag_ShortDelay | GuiFocusFlag_NormalDelay | GuiFocusFlag_Stationary;
         if (flags & timing)
             return isElementHovered(m_Active->GetActiveLayout()->QueryElement(m_LastItem.Id), flags);
         return isElementHovered(QueryItemFocusStatus(), flags);
@@ -2573,8 +2564,7 @@ class Gui
     void addActiveWindow(GuiWindow *win);
     void drawWindowBorders(GuiWindow *win);
     GuiInteractionQueryFlags iconButtonWithInteraction(LayoutId id, CodePoint code, LySz ysizing = LySz::Fit(),
-                                                           GuiColor idle = GuiColor_None,
-                                                           InteractionFlags flags = 0);
+                                                       GuiColor idle = GuiColor_None, InteractionFlags flags = 0);
     bool iconButton(const LayoutId id, const CodePoint code, const LySz ysizing = LySz::Fit(),
                     const GuiColor idle = GuiColor_None, const InteractionFlags flags = 0)
     {
@@ -2696,8 +2686,8 @@ class Gui
 
     void undockMarked();
 
-    DockNode *dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 ratio = 0.5f,
-                         GuiWindow *source = nullptr, GuiWindow *target = nullptr);
+    DockNode *dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 ratio = 0.5f, GuiWindow *source = nullptr,
+                         GuiWindow *target = nullptr);
     void dockInsertAndDrawPreview(GuiWindow *win, RenderContext<D2> *ctx);
 
     void applyDockTrees();
@@ -2719,8 +2709,7 @@ class Gui
     void beginTabBar(TabBarData *data, LayoutId id, GuiTabBarFlags flags);
     void endTabBar(TabBarData *data, DockNode *node = nullptr);
 
-    bool beginTab(TabBarData *data, GuiLabel label, bool *enabled, GuiTabFlags flags,
-                  GuiWindow *window = nullptr);
+    bool beginTab(TabBarData *data, GuiLabel label, bool *enabled, GuiTabFlags flags, GuiWindow *window = nullptr);
     void endTab(TabBarData *data);
 
     void beginHorizontalWidget(LayoutId id, const LySz2 &outerSizing, const LySz2 &innerSizing);
@@ -2820,8 +2809,8 @@ class Gui
 
             if (cflags & InputConvertFlag_MustConvert)
             {
-                inputNumericBox(value, nullptr, nullptr,
-                                GuiInputFlag_AutoSelectAll | GuiInputFlag_EscapeEndsEdit, cflags);
+                inputNumericBox(value, nullptr, nullptr, GuiInputFlag_AutoSelectAll | GuiInputFlag_EscapeEndsEdit,
+                                cflags);
                 if (flags & GuiSliderFlag_ClampOnInput)
                     *value = Math::Clamp(*value, T(mn), T(mx));
                 return *value != pval;
@@ -2977,8 +2966,8 @@ class Gui
 
             if (cflags & InputConvertFlag_MustConvert)
             {
-                inputNumericBox(value, nullptr, nullptr,
-                                GuiInputFlag_AutoSelectAll | GuiInputFlag_EscapeEndsEdit, cflags);
+                inputNumericBox(value, nullptr, nullptr, GuiInputFlag_AutoSelectAll | GuiInputFlag_EscapeEndsEdit,
+                                cflags);
                 if (flags & GuiSliderFlag_ClampOnInput)
                     *value = Math::Clamp(*value, T(mn), T(mx));
                 return *value != pval;
@@ -3002,8 +2991,8 @@ class Gui
     }
 
     template <TKit::Numeric T, std::convertible_to<T> U>
-    bool verticalDragBox(const GuiTitle &title, T *value, const f32 speed, const U mn, const U mx,
-                         const char *format, const GuiSliderFlags flags)
+    bool verticalDragBox(const GuiTitle &title, T *value, const f32 speed, const U mn, const U mx, const char *format,
+                         const GuiSliderFlags flags)
     {
         Layout *ly = m_Active->GetActiveLayout();
         const LayoutId id = IdFromStack("__onyx_id_Drag/Slider_vbox");
@@ -3227,8 +3216,7 @@ class Gui
                           const f32v2 &padding = f32v2{0.f});
 
     GuiInteractionQueryFlags queryAndSetInteraction(const LayoutElementQueryInfo *elm, InteractionFlags flags = 0,
-                                                        const f32v2 &padding = f32v2{0.f},
-                                                        GuiFocusFlags hoverFlags = 0);
+                                                    const f32v2 &padding = f32v2{0.f}, GuiFocusFlags hoverFlags = 0);
     InputConvertInfoFlags mustConvertToInputBox(InputConvertInfoFlags flags = 0);
 
     LayoutId m_HoveredId = NullLayoutId;
@@ -3330,9 +3318,8 @@ class Gui
 
     LyTxPar getTextParams() const
     {
-        return {.FillColor = m_Style[GuiColor_Text],
-                .FontSize = m_Style[GuiStyle_FontSize],
-                .Font = m_FontStack.GetBack()};
+        return {
+            .FillColor = m_Style[GuiColor_Text], .FontSize = m_Style[GuiStyle_FontSize], .Font = m_FontStack.GetBack()};
     }
     LyUnPar getUnicodeParams() const
     {

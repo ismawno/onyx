@@ -50,7 +50,7 @@
 #    define ONYX_LOG_EXPRESSION_ERROR(expression) expression
 #endif
 
-#define ONYX_CHECK_RESULT(expression) Onyx::CheckResult(expression);
+#define ONYX_CHECK_RESULT(expression) Onyx::CheckResult(expression)
 
 #ifndef ONYX_MAX_HOOK_OUTPUTS
 #    define ONYX_MAX_HOOK_OUTPUTS 5

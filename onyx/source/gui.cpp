@@ -523,8 +523,8 @@ static void validateDockTree(const DockNode *root, const TKit::StaticArray64<Doc
     TKIT_ENSURE(host, "[ONYX][GUI][{}] Root node has no Host", context);
     TKIT_ENSURE(root->IsRoot(), "[ONYX][GUI][{}] Root node {} has a parent {}", context, fptr(root),
                 fptr(root->Parent));
-    TKIT_ENSURE(host->DockRoot == root, "[ONYX][GUI][{}] Host DockRoot {} != root {}", context,
-                fptr(host->DockRoot), fptr(root));
+    TKIT_ENSURE(host->DockRoot == root, "[ONYX][GUI][{}] Host DockRoot {} != root {}", context, fptr(host->DockRoot),
+                fptr(root));
     TKIT_ENSURE(!host->DockParent, "[ONYX][GUI][{}] Host DockParent must be null, but is: {}", context,
                 fptr(host->DockParent));
 
@@ -548,9 +548,8 @@ static void validateDockTree(const DockNode *root, const TKit::StaticArray64<Doc
             {
                 TKIT_ENSURE(win->DockParent == node, "[ONYX][GUI][{}] Window {} ({}) in leaf {} has DockParent {}",
                             context, win->Id.Id, win->Title, fptr(node), fptr(win->DockParent));
-                TKIT_ENSURE(win->DockRoot == root,
-                            "[ONYX][GUI][{}] Window {} ({}) has DockRoot {}, expected root {}", context, win->Id.Id,
-                            win->Title, fptr(win->DockRoot), fptr(root));
+                TKIT_ENSURE(win->DockRoot == root, "[ONYX][GUI][{}] Window {} ({}) has DockRoot {}, expected root {}",
+                            context, win->Id.Id, win->Title, fptr(win->DockRoot), fptr(root));
                 TKIT_ENSURE(win->IsRoot() || win->Parent == host->Parent,
                             "[ONYX][GUI][{}] Window {} ({}) has a parent that is different from the host's parent. "
                             "In a dock tree, only one docked window may not be root, and if it is the case, the host "
@@ -570,19 +569,16 @@ static void validateDockTree(const DockNode *root, const TKit::StaticArray64<Doc
         {
             TKIT_ENSURE(node->Children[0] && node->Children[1], "[ONYX][GUI][{}] Interior node {} missing children",
                         context, fptr(node));
-            TKIT_ENSURE(node->Children[0]->Parent == node,
-                        "[ONYX][GUI][{}] Child[0] {} of node {} has wrong parent {}", context,
-                        fptr(node->Children[0]), fptr(node), fptr(node->Children[0]->Parent));
-            TKIT_ENSURE(node->Children[1]->Parent == node,
-                        "[ONYX][GUI][{}] Child[1] {} of node {} has wrong parent {}", context,
-                        fptr(node->Children[1]), fptr(node), fptr(node->Children[1]->Parent));
-            TKIT_ENSURE(node->Windows.IsEmpty(), "[ONYX][GUI][{}] Interior node {} has {} windows", context,
-                        fptr(node), node->Windows.GetSize());
+            TKIT_ENSURE(node->Children[0]->Parent == node, "[ONYX][GUI][{}] Child[0] {} of node {} has wrong parent {}",
+                        context, fptr(node->Children[0]), fptr(node), fptr(node->Children[0]->Parent));
+            TKIT_ENSURE(node->Children[1]->Parent == node, "[ONYX][GUI][{}] Child[1] {} of node {} has wrong parent {}",
+                        context, fptr(node->Children[1]), fptr(node), fptr(node->Children[1]->Parent));
+            TKIT_ENSURE(node->Windows.IsEmpty(), "[ONYX][GUI][{}] Interior node {} has {} windows", context, fptr(node),
+                        node->Windows.GetSize());
         }
     });
-    TKIT_ENSURE(
-        !nonRoot || !(host->Flags & WindowInternalFlag_DockSpace),
-        "[ONYX][GUI] If a dock host is a manually submitted dockspace, it cannot contain any child windows");
+    TKIT_ENSURE(!nonRoot || !(host->Flags & WindowInternalFlag_DockSpace),
+                "[ONYX][GUI] If a dock host is a manually submitted dockspace, it cannot contain any child windows");
 }
 static void validateWindowHierarchy(const TKit::StaticArray32<GuiWindow *> &windows,
                                     const TKit::StaticArray32<Layout *> &layouts,
@@ -601,8 +597,7 @@ static void validateWindowHierarchy(const TKit::StaticArray32<GuiWindow *> &wind
         }
         else
         {
-            TKIT_ENSURE(win->Layout, "[ONYX][GUI][{}] Window {} has no Parent but Layout is null", context,
-                        win->Id.Id);
+            TKIT_ENSURE(win->Layout, "[ONYX][GUI][{}] Window {} has no Parent but Layout is null", context, win->Id.Id);
         }
 
         if (win->Parent && win->DockRoot)
@@ -643,8 +638,7 @@ static void validateWindowHierarchy(const TKit::StaticArray32<GuiWindow *> &wind
     }
 }
 #    define VALIDATE_DOCK_TREE(root, context) validateDockTree(root, m_DockNodes, context)
-#    define VALIDATE_WINDOW_HIERARCHY(context)                                                                         \
-        validateWindowHierarchy(m_GuiWindows, m_Layouts, m_DockNodes, context)
+#    define VALIDATE_WINDOW_HIERARCHY(context) validateWindowHierarchy(m_GuiWindows, m_Layouts, m_DockNodes, context)
 #else
 #    define ASSERT_WITH_WINDOW(win, cnd, msg) TKIT_ASSERT(cnd, msg);
 #    define VALIDATE_DOCK_TREE(root, context)
@@ -730,9 +724,8 @@ Gui::Gui(Window *win, const GuiSpecs &specs)
       m_Style(specs.Style), m_DefaultStyle(specs.Style)
 {
     m_ViewSpecs.Flags |= RenderViewFlag_Outlines;
-    TKIT_ASSERT(
-        specs.Layout.RootAlignment[0] == Alignment_Left && specs.Layout.RootAlignment[1] == Alignment_Top,
-        "[ONYX][GUI] Root alignment for layouts must be Top Left. Other alignments are not supported for root");
+    TKIT_ASSERT(specs.Layout.RootAlignment[0] == Alignment_Left && specs.Layout.RootAlignment[1] == Alignment_Top,
+                "[ONYX][GUI] Root alignment for layouts must be Top Left. Other alignments are not supported for root");
 
     m_Camera.Mode = CameraMode_Viewport;
     const Graph::PlatformBackendInfo binfo = Graph::GetPlatformBackendInfo();
@@ -871,8 +864,8 @@ Result<> Gui::Serialize()
 
     ONYX_CHECK_FILESYSTEM_ERROR(
         tree.ToFile(m_SerializationPath),
-        "[ONYX][GUI] Failed to serialize: Could not export serialized gui to '{}' with error: {}",
-        m_SerializationPath, TKit::ToString(res.GetError()));
+        "[ONYX][GUI] Failed to serialize: Could not export serialized gui to '{}' with error: {}", m_SerializationPath,
+        TKit::ToString(res.GetError()));
 
     return Result<>::Ok();
 }
@@ -1044,8 +1037,7 @@ Result<> Gui::Deserialize()
         for (const WindowInfo &w : wins)
         {
             GuiWindow *parent = w.HasParent ? findWindow(w.Parent) : nullptr;
-            GuiWindow *win =
-                w.DockHost ? getOrCreateDockHost(w.Id, parent) : getOrCreateGuiWindow(w.Id, parent);
+            GuiWindow *win = w.DockHost ? getOrCreateDockHost(w.Id, parent) : getOrCreateGuiWindow(w.Id, parent);
             if (!w.HasParent)
                 win->ScreenPos = w.Position;
 
@@ -1345,8 +1337,7 @@ bool Gui::BeginMenu(const GuiLabel label)
                     : InteractionFlag_LeftClickOpensPopup;
 
     const f32v2 hoverPad = 12.f;
-    const GuiInteractionQueryFlags iflags =
-        queryAndSetInteraction(elm, interFlags, verticalLayout ? hoverPad : 0.f);
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(elm, interFlags, verticalLayout ? hoverPad : 0.f);
 
     const bool popupOpen = iflags & GuiInteractionQueryFlag_PopupOpen;
     if (iflags & GuiInteractionQueryFlag_Pressed)
@@ -1454,8 +1445,8 @@ bool Gui::IsCurrentWindowPromoted() const
     return m_Active && (m_Active->GetRoot()->Flags & WindowInternalFlag_OwnsNative);
 }
 
-bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flags,
-                          const GuiTitle &title, const bool redirectedByHostedWindow)
+bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flags, const GuiTitle &title,
+                      const bool redirectedByHostedWindow)
 {
     VALIDATE_WINDOW_HIERARCHY("BeginWindow()");
 #ifdef TKIT_ENABLE_ENSURE
@@ -1744,13 +1735,13 @@ bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flag
 
         if (!(active->Flags & GuiWindowFlag_NoHeaderBar))
         {
-            active->HeaderId =
-                ly->BeginPanel(IdFromStack("__onyx_id_Header_bar"),
-                               LyPnPar{.FillColor = m_Style[collapsed ? GuiColor_HeaderBackgroundCollapsed
-                                                                      : GuiColor_HeaderBackgroundExpanded],
-                                       .Alignment = CenterLeft,
-                                       .Sizing = {flex(), fit()},
-                                       .Shape = rect(m_Style[GuiStyle_HeaderRadius])});
+            active->HeaderId = ly->BeginPanel(
+                IdFromStack("__onyx_id_Header_bar"),
+                LyPnPar{.FillColor =
+                            m_Style[collapsed ? GuiColor_HeaderBackgroundCollapsed : GuiColor_HeaderBackgroundExpanded],
+                        .Alignment = CenterLeft,
+                        .Sizing = {flex(), fit()},
+                        .Shape = rect(m_Style[GuiStyle_HeaderRadius])});
 
             ly->BeginPanel(LyPnPar{.Alignment = CenterLeft,
                                    .Sizing = {autoResize ? flex() : grow(), fit()},
@@ -1983,9 +1974,8 @@ void Gui::drawWindowBorders(GuiWindow *win)
 }
 
 // TODO(Isma): Too much repetition between this and Button()
-GuiInteractionQueryFlags Gui::iconButtonWithInteraction(const LayoutId id, const CodePoint code,
-                                                                const LySz ysizing, const GuiColor idle,
-                                                                const InteractionFlags flags)
+GuiInteractionQueryFlags Gui::iconButtonWithInteraction(const LayoutId id, const CodePoint code, const LySz ysizing,
+                                                        const GuiColor idle, const InteractionFlags flags)
 {
     Layout *ly = m_Active->GetActiveLayout();
     const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id), flags);
@@ -2031,8 +2021,7 @@ u32 Gui::processWindows()
     for (u32 i = 0; i < m_ActiveWindows.GetSize(); ++i)
     {
         m_Active = m_ActiveWindows[i];
-        if ((m_Active->Flags & GuiWindowFlag_PopupModal) &&
-            !(m_Active->Flags & GuiWindowFlag_PopupModalNoDimmingGui))
+        if ((m_Active->Flags & GuiWindowFlag_PopupModal) && !(m_Active->Flags & GuiWindowFlag_PopupModalNoDimmingGui))
             modalWindow = i + 1;
 
         if (m_Active->IsDockHost())
@@ -2063,8 +2052,8 @@ u32 Gui::processWindows()
     }
 
     TKIT_ASSERT(m_PopupCollapseDepth <= m_PopupStack.GetSize(),
-                "[ONYX][GUI] Cannot have a popup depth ({}) greater than the popup stack ({})",
-                m_PopupCollapseDepth, m_PopupStack.GetSize());
+                "[ONYX][GUI] Cannot have a popup depth ({}) greater than the popup stack ({})", m_PopupCollapseDepth,
+                m_PopupStack.GetSize());
 
     bool pressingMouse = false;
 
@@ -2902,7 +2891,7 @@ void Gui::manageWindowPromotions()
 /////////////////////////////////////////////
 
 const GuiDockNode *DockSplit(const LayoutAxis axis, const f32 ratio, const GuiDockNode *child0,
-                                 const GuiDockNode *child1, const GuiDockNodeFlags flags)
+                             const GuiDockNode *child1, const GuiDockNodeFlags flags)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
     GuiDockNode *node = tier->Create<GuiDockNode>();
@@ -3048,11 +3037,9 @@ LayoutId Gui::DockSpace(const LayoutId id, const GuiDockNodeFlags flags, const G
     return id;
 }
 
-LayoutId Gui::FullScreenDockSpace(const LayoutId id, const GuiDockNodeFlags flags,
-                                      const GuiWindowFlags wflags)
+LayoutId Gui::FullScreenDockSpace(const LayoutId id, const GuiDockNodeFlags flags, const GuiWindowFlags wflags)
 {
-    TKIT_ASSERT(!(Flags & GuiFlag_FloatingMode),
-                "[ONYX][GUI] Cannot have a full screen dockspace in floating mode");
+    TKIT_ASSERT(!(Flags & GuiFlag_FloatingMode), "[ONYX][GUI] Cannot have a full screen dockspace in floating mode");
 
     SetNextWindowPosition({0.f, m_MainDockSpaceOffset});
     const LayoutId did = DockSpace(id, flags,
@@ -3065,9 +3052,8 @@ LayoutId Gui::FullScreenDockSpace(const LayoutId id, const GuiDockNodeFlags flag
     m_MainDockSpaceOffset = 0.f;
 
     TKIT_ASSERT(m_MainDockSpace);
-    ASSERT_WITH_WINDOW(
-        m_MainDockSpace, m_MainDockSpace->IsRoot(),
-        "[ONYX][GUI] The full screen dockspace can only be called outside a Begin/End window region");
+    ASSERT_WITH_WINDOW(m_MainDockSpace, m_MainDockSpace->IsRoot(),
+                       "[ONYX][GUI] The full screen dockspace can only be called outside a Begin/End window region");
 
     return did;
 }
@@ -3285,11 +3271,11 @@ void Gui::beginDockHost(GuiWindow *host, const GuiWindowFlags flags, const bool 
     TKit::TierArray<LayoutId> backup{std::move(m_IdStack)};
     PushId(host->Id);
 
-    TKIT_ENSURE_RETURNS(beginWindow(host, nullptr,
-                                    flags | GuiWindowFlag_NoHeaderBar | GuiWindowFlag_NoCollapse |
-                                        GuiWindowFlag_NoCloseButton,
-                                    {}, redirectedByHostedWindow),
-                        true, "[ONYX][GUI] If a window is docked, its parent window must not be collapsed");
+    TKIT_ENSURE_RETURNS(
+        beginWindow(host, nullptr,
+                    flags | GuiWindowFlag_NoHeaderBar | GuiWindowFlag_NoCollapse | GuiWindowFlag_NoCloseButton, {},
+                    redirectedByHostedWindow),
+        true, "[ONYX][GUI] If a window is docked, its parent window must not be collapsed");
     buildDockHostHierarchy(host);
 
     if (!(host->Flags & (GuiWindowFlags(WindowInternalFlag_MultipleAppends) | GuiWindowFlag_NoBorders)))
@@ -3375,8 +3361,7 @@ void Gui::buildDockHostHierarchy(GuiWindow *dockHost)
                                                              .ChildGap = cgap});
             if (!empty)
             {
-                GuiTabBarFlags tflags =
-                    GuiTabBarFlag_Reorderable | GuiTabBarFlag_NoBottomLine | TabBarFlag_ForDocking;
+                GuiTabBarFlags tflags = GuiTabBarFlag_Reorderable | GuiTabBarFlag_NoBottomLine | TabBarFlag_ForDocking;
                 if (node->Flags & GuiDockNodeFlag_HideTabBar)
                     tflags |= GuiTabBarFlag_HideTabBar;
                 if (node->Flags & GuiDockNodeFlag_NoHorizontalScroll)
@@ -3681,8 +3666,7 @@ void Gui::undockMarked()
     iterateReverseWindows(m_GuiWindows, [&](GuiWindow *win) {
         const bool isDocked = win->IsDocked();
 
-        const bool mustUndock =
-            win->Flags & (GuiWindowFlags(WindowInternalFlag_MustUndock) | GuiWindowFlag_NoDocking);
+        const bool mustUndock = win->Flags & (GuiWindowFlags(WindowInternalFlag_MustUndock) | GuiWindowFlag_NoDocking);
 
         if (isDocked && (!dockingEnabled || mustUndock || isTooEmpty(win)))
             undockWindow(win);
@@ -3706,8 +3690,7 @@ void Gui::undockMarked()
 
 // what does it mean for source to be null? it means the node inserted will be empty: no "start" window will be attached
 // to it
-DockNode *Gui::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 ratio, GuiWindow *source,
-                              GuiWindow *target)
+DockNode *Gui::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 ratio, GuiWindow *source, GuiWindow *target)
 {
     TKIT_ASSERT(targetNode || target,
                 "[ONYX][GUI] If target is not specified when inserting, the target node must not be null");
@@ -3723,9 +3706,8 @@ DockNode *Gui::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 rati
                        "[ONYX][GUI] If target window has an active dock root, leaf node must not be null. If "
                        "it does not, target node must be null");
 
-    ASSERT_WITH_WINDOW(
-        target, !target->DockRoot || target->DockRoot->Host == target,
-        "[ONYX][GUI] If docking against a fully formed dock tree, the target window must be the host");
+    ASSERT_WITH_WINDOW(target, !target->DockRoot || target->DockRoot->Host == target,
+                       "[ONYX][GUI] If docking against a fully formed dock tree, the target window must be the host");
 
     ASSERT_WITH_WINDOW(
         source, !source || !source->DockRoot || source->IsDockHost(),
@@ -3811,8 +3793,7 @@ DockNode *Gui::dockInsert(DockNode *targetNode, const i32v2 &loc, const f32 rati
 
         if (targetIsEmpty && !sourceRoot->IsLeaf())
         {
-            ASSERT_WITH_WINDOW(target, target->IsDockHost(),
-                               "[ONYX][GUI] Target must be a dock host if it is empty");
+            ASSERT_WITH_WINDOW(target, target->IsDockHost(), "[ONYX][GUI] Target must be a dock host if it is empty");
             ASSERT_WITH_WINDOW(target, !target->DockParent,
                                "[ONYX][GUI] Target cannot possibly have a dock parent if it is empty");
 
@@ -4107,8 +4088,8 @@ bool Gui::RadioButton(const GuiLabel label, const bool active)
     else if (iflags & GuiInteractionQueryFlag_Hovered)
         col = GuiColor_CheckBoxHovered;
 
-    m_LastItem.Id = ly->BeginPanel(
-        id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
+    m_LastItem.Id =
+        ly->BeginPanel(id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
 
     ly->BeginPanel(LyPnPar{.FillColor = m_Style[col],
                            .Alignment = Center,
@@ -4145,8 +4126,8 @@ bool Gui::CheckBox(const GuiLabel label, bool *enable)
     if (iflags & GuiInteractionQueryFlag_LeftClicked)
         *enable = !*enable;
 
-    m_LastItem.Id = ly->BeginPanel(
-        id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
+    m_LastItem.Id =
+        ly->BeginPanel(id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
 
     ly->BeginPanel(LyPnPar{.FillColor = m_Style[col],
                            .Alignment = Center,
@@ -4322,7 +4303,7 @@ bool Gui::BeginTab(const GuiLabel label, bool *enabled, const GuiTabFlags flags)
     return beginTab(&m_TabBarData[m_TabBarStack.GetBack()], label, enabled, flags);
 }
 bool Gui::InputText(const GuiLabel label, char *buf, const u32 size, const TKit::StringView hint,
-                        const GuiInputFlags flags)
+                    const GuiInputFlags flags)
 {
     beginHorizontalWidget(PushId(label.Id));
     const bool updated = inputTextBox(buf, size, hint, flags);
@@ -4432,8 +4413,8 @@ void Gui::ColorPreview(const GuiLabel label, const Color &col, const GuiColorFla
 
     PopId();
 }
-bool Gui::ColorPicker(const GuiLabel label, const GuiColorHandle color, const Color *original,
-                          const f32 size, const GuiColorFlags flags)
+bool Gui::ColorPicker(const GuiLabel label, const GuiColorHandle color, const Color *original, const f32 size,
+                      const GuiColorFlags flags)
 {
     PushId(label.Id);
     f32 *colPtr = color.Data;
@@ -4475,8 +4456,8 @@ bool Gui::ColorButton(const GuiLabel label, const GuiColorHandle color, const Gu
     const LayoutId id = PushId(label.Id);
     if (!(flags & GuiColorFlag_NoPicker) &&
         BeginPopupContextItem(label,
-                              GuiWindowFlag_AutoResize | GuiWindowFlag_NoHeaderBar |
-                                  GuiWindowFlag_BringToTop | GuiWindowFlag_MergeIdWithStack,
+                              GuiWindowFlag_AutoResize | GuiWindowFlag_NoHeaderBar | GuiWindowFlag_BringToTop |
+                                  GuiWindowFlag_MergeIdWithStack,
                               GuiPopupFlag_LeftClick))
     {
         if (!checkWidgetState(id, WidgetStateFlag_Opened))
@@ -4631,8 +4612,7 @@ bool Gui::colorDrag(f32 *colPtr, const Color &col, const GuiColorFlags flags)
         else
         {
             u32 uval = u32(colVals[i] * norms->At(i));
-            if (horizontalDragBox(&uval, 0.5f, 0u, u32(norms->At(i)), formats->At(i + 4),
-                                  GuiSliderFlag_ClampOnInput))
+            if (horizontalDragBox(&uval, 0.5f, 0u, u32(norms->At(i)), formats->At(i + 4), GuiSliderFlag_ClampOnInput))
             {
                 changed = true;
                 colVals[i] = f32(uval) / norms->At(i);
@@ -4653,7 +4633,7 @@ bool Gui::colorDrag(f32 *colPtr, const Color &col, const GuiColorFlags flags)
     return changed;
 }
 bool Gui::colorPicker(const GuiLabel label, f32 *colPtr, const Color &col, const Color *original,
-                          const GuiColorFlags flags, f32 pickerSize)
+                      const GuiColorFlags flags, f32 pickerSize)
 {
     Layout *ly = m_Active->GetActiveLayout();
 
@@ -5252,8 +5232,7 @@ void Gui::endTabBar(TabBarData *data, DockNode *node)
         HorizontalLine();
 }
 
-bool Gui::beginTab(TabBarData *data, const GuiLabel label, bool *enabled, const GuiTabFlags flags,
-                       GuiWindow *window)
+bool Gui::beginTab(TabBarData *data, const GuiLabel label, bool *enabled, const GuiTabFlags flags, GuiWindow *window)
 {
     const bool forDocking = flags & TabFlag_ForDocking;
     const LayoutId tabId = forDocking ? label.Id : IdFromStack(label.Id);
@@ -5365,7 +5344,7 @@ void Gui::endHorizontalWidget(const GuiTitle &title)
     ly->EndPanel();
 }
 bool Gui::inputTextBox(char *buf, const u32 capacity, const TKit::StringView hint, const GuiInputFlags flags,
-                           const InputConvertInfoFlags cflags)
+                       const InputConvertInfoFlags cflags)
 {
     TKIT_ASSERT(capacity != 0, "[ONYX][GUI] Buffer capacity for text input cannot be zero");
     TextInputInfo &m = m_TextInputInfo;
@@ -5474,11 +5453,7 @@ bool Gui::inputTextBox(char *buf, const u32 capacity, const TKit::StringView hin
         };
 
         TKit::TierArray<Line> lines{};
-        TKit::StackArray<u32> byteOffsets{};
-        // + input because we may need to acommodate more characters
-        // + 1 because byteOffset[str.GetSize()] is legal: its the "end" offset
-        // + 1 pressing "Enter" in multiline adds a \n not initially reported by textInput
-        byteOffsets.Reserve(str.GetSize() + nw->TextInput.GetSize() + 1 + 1);
+        TKit::TierArray<u32> byteOffsets{};
         const auto generateLines = [&] {
             lines.Clear();
             byteOffsets.Clear();
@@ -5657,7 +5632,7 @@ bool Gui::inputTextBox(char *buf, const u32 capacity, const TKit::StringView hin
             const f32v2 onPress = nw->WorldMouseOnPress - boxPos - f32v2{m.InputTextScroll, 0.f};
             const f32v2 mpos = nw->WorldMouse - boxPos - f32v2{m.InputTextScroll, 0.f};
 
-            const bool mustUseCurrent = !clicked && Math::Approximately(mpos, onPress, 1.f);
+            const bool mustUseCurrent = !multiline && !clicked && Math::Approximately(mpos, onPress, 1.f);
             const f32v2 pixelStartPos = mustUseCurrent ? lines[m.Cursor.Start[1]].Advances[m.Cursor.Start[0]] : onPress;
             const f32v2 pixelEndPos = mustUseCurrent ? lines[m.Cursor.End[1]].Advances[m.Cursor.End[0]] : mpos;
 
@@ -5830,11 +5805,11 @@ bool Gui::inputTextBox(char *buf, const u32 capacity, const TKit::StringView hin
                     m.CursorBlinkClock.Restart();
                 }
 
-                ly->Panel(LyPnPar{
-                    .FillColor = visible ? Color{m_Style[GuiColor_InputCursor], m_Style[GuiStyle_CursorOpacity]}
-                                         : Color_Transparent,
-                    .Sizing = {sfix(cwidth), grow()},
-                    .SelfOffset = ofix({cursorOffset, 0.f})});
+                ly->Panel(
+                    LyPnPar{.FillColor = visible ? Color{m_Style[GuiColor_InputCursor], m_Style[GuiStyle_CursorOpacity]}
+                                                 : Color_Transparent,
+                            .Sizing = {sfix(cwidth), grow()},
+                            .SelfOffset = ofix({cursorOffset, 0.f})});
             }
             else if (negSel)
                 cursorOffset -= line.Width;
@@ -5972,8 +5947,7 @@ bool Gui::inputTextBox(char *buf, const u32 capacity, const TKit::StringView hin
     {
         const bool elide = flags & GuiInputFlag_ElideLeft;
         const f32 textOffset =
-            elide ? Math::Min(0.f, boxSize - fs * finfo.ComputeTextWidth(buf) - m_Style[GuiStyle_CursorWidth])
-                  : 0.f;
+            elide ? Math::Min(0.f, boxSize - fs * finfo.ComputeTextWidth(buf) - m_Style[GuiStyle_CursorWidth]) : 0.f;
         const bool useHint = bufSize == 0 && !hint.IsEmpty();
 
         tparams.Offset[0] = ofix(textOffset);
@@ -6083,8 +6057,7 @@ void Gui::OpenPopup(const LayoutId id)
 
 void Gui::CloseCurrentPopup()
 {
-    TKIT_ASSERT(m_CurrentPopupDepth != 0,
-                "[ONYX][GUI] CloseCurrentPopup() can only be called inside an active popup");
+    TKIT_ASSERT(m_CurrentPopupDepth != 0, "[ONYX][GUI] CloseCurrentPopup() can only be called inside an active popup");
     closePopup(m_CurrentPopupDepth - 1);
 }
 void Gui::CloseChildPopup()
@@ -6119,8 +6092,8 @@ bool Gui::BeginPopup(const GuiLabel label, const GuiWindowFlags flags)
                 computeMouseAlignedPosition(win->Native, win->Size, !(flags & GuiWindowFlag_NoPromotion))));
     }
     m_WidgetStates[id] = WidgetStateFlag_Opened;
-    return BeginWindow(label, flags | GuiWindowFlag_NoCollapse | WindowInternalFlag_Popup |
-                                  GuiWindowFlag_NoDocking | GuiWindowFlag_BringToTop);
+    return BeginWindow(label, flags | GuiWindowFlag_NoCollapse | WindowInternalFlag_Popup | GuiWindowFlag_NoDocking |
+                                  GuiWindowFlag_BringToTop);
 }
 
 void Gui::EndPopup()
@@ -6156,8 +6129,8 @@ bool Gui::BeginDropDown(const GuiLabel label, const TKit::StringView preview, co
 
     if (hasPreview)
     {
-        ly->BeginPanel(LyPnPar{
-            .Alignment = CenterLeft, .Sizing = {grow(), fit()}, .Padding = m_Style[GuiStyle_WidgetPadding]});
+        ly->BeginPanel(
+            LyPnPar{.Alignment = CenterLeft, .Sizing = {grow(), fit()}, .Padding = m_Style[GuiStyle_WidgetPadding]});
 
         ly->Text(preview, getTextParams());
         ly->EndPanel();
@@ -6205,7 +6178,7 @@ bool Gui::BeginDropDown(const GuiLabel label, const TKit::StringView preview, co
                                     .Padding = tight ? 0.f : m_Style[GuiStyle_WidgetPadding]});
 
         const f32 height = (flags & GuiDropDownFlag_HeightSmall) ? m_Style[GuiStyle_DropDownHeightSmall]
-                                                                     : m_Style[GuiStyle_DropDownHeightRegular];
+                                                                 : m_Style[GuiStyle_DropDownHeightRegular];
         const bool largest = flags & GuiDropDownFlag_HeightLargest;
 
         const LayoutId sid = IdFromStack("__onyx_id_Scroll");
@@ -6464,12 +6437,11 @@ void Gui::HorizontalSeparator(const TKit::StringView title)
     const f32 textOffset = m_Style[GuiStyle_SeparatorTextOffset];
     const f32 width = m_Style[GuiStyle_LineWidth];
 
-    ly->Panel(
-        LyPnPar{.FillColor = m_Style[GuiColor_Line], .Sizing = sfix({textOffset, width}), .Shape = rect(width)});
+    ly->Panel(LyPnPar{.FillColor = m_Style[GuiColor_Line], .Sizing = sfix({textOffset, width}), .Shape = rect(width)});
 
     ly->Text(title, getTextParams());
-    ly->Panel(LyPnPar{
-        .FillColor = m_Style[GuiColor_Line], .Sizing = {grow(textOffset), sfix(width)}, .Shape = rect(width)});
+    ly->Panel(
+        LyPnPar{.FillColor = m_Style[GuiColor_Line], .Sizing = {grow(textOffset), sfix(width)}, .Shape = rect(width)});
     ly->EndPanel();
 }
 
@@ -6580,14 +6552,13 @@ LayoutId Gui::beginScroll(const ScrollParameterSpecs &specs)
     const bool borders = specs.Flags & GuiScrollFlag_Borders;
     const f32 cpadding = m_Style[GuiStyle_ContentAreaPadding];
     const bool bckg = !(specs.Flags & GuiScrollFlag_NoBackground);
-    ly->BeginPanel(specs.Id,
-                   LyPnPar{.FillColor = bckg ? m_Style[GuiColor_WindowBackgroundExpanded] : Color_Transparent,
-                           .Direction = LayoutDirection_BottomToTop,
-                           .Alignment = TopLeft,
-                           .Sizing = specs.OuterSizing,
-                           .Shape = rect(m_Style[GuiStyle_ScrollAreaBorderRadius]),
-                           .Padding = borders ? cpadding : 0.f,
-                           .ChildGap = m_Style[GuiStyle_ScrollBarGap]});
+    ly->BeginPanel(specs.Id, LyPnPar{.FillColor = bckg ? m_Style[GuiColor_WindowBackgroundExpanded] : Color_Transparent,
+                                     .Direction = LayoutDirection_BottomToTop,
+                                     .Alignment = TopLeft,
+                                     .Sizing = specs.OuterSizing,
+                                     .Shape = rect(m_Style[GuiStyle_ScrollAreaBorderRadius]),
+                                     .Padding = borders ? cpadding : 0.f,
+                                     .ChildGap = m_Style[GuiStyle_ScrollBarGap]});
 
     const LayoutId contentId = IdFromStack("__onyx_id_Content_area");
     bool appendStack = false;
@@ -6610,10 +6581,9 @@ LayoutId Gui::beginScroll(const ScrollParameterSpecs &specs)
                                       .Padding = specs.ContentPadding,
                                       .ChildGap = specs.ChildGap});
 
-    if (appendStack && isElementHovered(ly->QueryElement(specs.Id), GuiFocusFlag_AllowBlockedByPressedItem |
-                                                                        GuiFocusFlag_AllowBlockedByActiveItem |
-                                                                        GuiFocusFlag_AllowBlockedByDrag |
-                                                                        standardHoverAllowance()))
+    if (appendStack && isElementHovered(ly->QueryElement(specs.Id),
+                                        GuiFocusFlag_AllowBlockedByPressedItem | GuiFocusFlag_AllowBlockedByActiveItem |
+                                            GuiFocusFlag_AllowBlockedByDrag | standardHoverAllowance()))
         m_ScrollStack.Append(specs.Id);
 
     return contentId;
@@ -6627,7 +6597,7 @@ void Gui::endScroll()
     ly->EndPanel();
 }
 bool Gui::performScroll(const LayoutId contentAreaId, ScrollBarInfo &sinfo, const LayoutAxis axis,
-                            const f32 contentPadding, const bool drawBar)
+                        const f32 contentPadding, const bool drawBar)
 {
     Layout *ly = m_Active->GetActiveLayout();
     const LayoutElementQueryInfo *contentArea = ly->QueryElement(contentAreaId);
@@ -6915,9 +6885,8 @@ InputConvertInfoFlags Gui::mustConvertToInputBox(const InputConvertInfoFlags fla
     return outFlags;
 }
 
-GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInfo *elm,
-                                                             const InteractionFlags flags, const f32v2 &padding,
-                                                             const GuiFocusFlags focusFlags)
+GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInfo *elm, const InteractionFlags flags,
+                                                     const f32v2 &padding, const GuiFocusFlags focusFlags)
 {
     GuiInteractionQueryFlags outFlags = GuiInteractionQueryFlag_Queried;
     GuiFocusQueryFlags fflags = GuiFocusQueryFlag_Queried;
@@ -6989,9 +6958,8 @@ GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInf
     // signals
     // we additionally allow grab blocks here. this is required for window popups: their own grab event would block
     // this hover check, thus disallowing the popup itself to protect itself because of its own interaction
-    const GuiFocusFlags popHoverFlags =
-        GuiFocusFlag_AllowBlockedByPopup | GuiFocusFlag_AllowBlockedByPopupCollapse |
-        GuiFocusFlag_AllowBlockedByWindow | GuiFocusFlag_AllowBlockedByWindowGrab;
+    const GuiFocusFlags popHoverFlags = GuiFocusFlag_AllowBlockedByPopup | GuiFocusFlag_AllowBlockedByPopupCollapse |
+                                        GuiFocusFlag_AllowBlockedByWindow | GuiFocusFlag_AllowBlockedByWindowGrab;
 
     const bool popupHovered = actKeyPressing || isElementHovered(fflags, popHoverFlags);
     if (popupHovered && protectPopup)
@@ -7066,8 +7034,8 @@ GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInf
             m_DraggedId = elm->Id;
     }
     const bool dragHovered =
-        isElementHovered(fflags, GuiFocusFlag_AllowBlockedByPressedItem |
-                                     GuiFocusFlag_AllowBlockedByActiveItem | GuiFocusFlag_AllowBlockedByDrag);
+        isElementHovered(fflags, GuiFocusFlag_AllowBlockedByPressedItem | GuiFocusFlag_AllowBlockedByActiveItem |
+                                     GuiFocusFlag_AllowBlockedByDrag);
     if (dragHovered && m_DraggedId != NullLayoutId && m_DraggedId != elm->Id)
     {
         outFlags |= GuiInteractionQueryFlag_DragTarget;
@@ -7472,7 +7440,7 @@ static bool s_FullScreenDockSpace = false;
 static void editDemoWindowFlags(Gui *gui, GuiWindowFlags *flags)
 {
     gui->CheckBoxFlags("GuiWindowFlag_DockSpaceUndockWhenNotSubmitted", flags,
-                      Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
+                       Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
     gui->CheckBoxFlags("GuiWindowFlag_MousePassThrough", flags, Onyx::GuiWindowFlag_MousePassThrough);
     gui->CheckBoxFlags("GuiWindowFlag_ChildGrowWidth", flags, Onyx::GuiWindowFlag_ChildGrowWidth);
     gui->CheckBoxFlags("GuiWindowFlag_ChildGrowHeight", flags, Onyx::GuiWindowFlag_ChildGrowHeight);
@@ -7571,11 +7539,11 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
 
         if (flags & Onyx::GuiFlag_FloatingMode)
             gui->SetItemTooltipRaw("When in floating mode, window promotions must be on or terrible things will happen",
-                                  Onyx::GuiFocusQueryFlag_BlockedByDisabled);
+                                   Onyx::GuiFocusQueryFlag_BlockedByDisabled);
 
         if (binfo.Platform == Graph::Platform_Wayland)
             gui->SetItemTooltipRaw("Window promotions are not supported on wayland",
-                                  Onyx::GuiFocusQueryFlag_BlockedByDisabled);
+                                   Onyx::GuiFocusQueryFlag_BlockedByDisabled);
 
         gui->CheckBoxFlags("GuiFlag_Docking", &flags, Onyx::GuiFlag_Docking);
         gui->PopTree();
@@ -7588,7 +7556,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         static bool enableChild = true;
         gui->CheckBox("Enable child", &enableChild);
         if (gui->BeginWindow("Gui demo child", &enableChild,
-                            wflags | Onyx::GuiWindowFlag_MenuBar | Onyx::GuiWindowFlag_MergeIdWithStack))
+                             wflags | Onyx::GuiWindowFlag_MenuBar | Onyx::GuiWindowFlag_MergeIdWithStack))
         {
             drawDemoContents(gui, flags, wflags, depth + 1);
             gui->EndWindow();
@@ -7702,8 +7670,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         gui->SetItemTooltipRaw("It is strongly recommended you leave this on");
         gui->CheckBoxFlags("GuiDockNodeFlag_NoResize", &dflags, Onyx::GuiDockNodeFlag_NoResize);
         gui->CheckBoxFlags("GuiDockNodeFlag_HideTabBar", &dflags, Onyx::GuiDockNodeFlag_HideTabBar);
-        gui->CheckBoxFlags("GuiDockNodeFlag_NoHorizontalScroll", &dflags,
-                          Onyx::GuiDockNodeFlag_NoHorizontalScroll);
+        gui->CheckBoxFlags("GuiDockNodeFlag_NoHorizontalScroll", &dflags, Onyx::GuiDockNodeFlag_NoHorizontalScroll);
 
         if (gui->PushTree("Window flags", drawLines))
         {
@@ -7732,9 +7699,8 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         gui->CheckBoxFlags("GuiDragDropFlag_TargetNoTooltip", &dflags, Onyx::GuiDragDropFlag_TargetNoTooltip);
         gui->CheckBoxFlags("GuiDragDropFlag_TargetNoOutline", &dflags, Onyx::GuiDragDropFlag_TargetNoOutline);
         gui->CheckBoxFlags("GuiDragDropFlag_TargetNoNotAllowedCursor", &dflags,
-                          Onyx::GuiDragDropFlag_TargetNoNotAllowedCursor);
-        gui->CheckBoxFlags("GuiDragDropFlag_TargetAcceptOnHover", &dflags,
-                          Onyx::GuiDragDropFlag_TargetAcceptOnHover);
+                           Onyx::GuiDragDropFlag_TargetNoNotAllowedCursor);
+        gui->CheckBoxFlags("GuiDragDropFlag_TargetAcceptOnHover", &dflags, Onyx::GuiDragDropFlag_TargetAcceptOnHover);
 
         static Onyx::Color col1 = Color_Orange;
         static Onyx::Color col2 = Color_Cyan;
@@ -7884,8 +7850,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
 
     if (gui->PushTree("Popups", drawLines))
     {
-        static Onyx::GuiWindowFlags pflags =
-            Onyx::GuiWindowFlag_BringToTop | Onyx::GuiWindowFlag_AutoResize;
+        static Onyx::GuiWindowFlags pflags = Onyx::GuiWindowFlag_BringToTop | Onyx::GuiWindowFlag_AutoResize;
         editDemoWindowFlags(gui, &pflags);
 
         if (gui->Button("Open popup"))
@@ -7907,7 +7872,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
                 gui->SetNextTextId(gui->IdFromStack("Text id"));
                 gui->Text("Right click me and change the value!: {}", value);
                 if (gui->BeginPopupContextItem("Value edit",
-                                              Onyx::GuiWindowFlag_AutoResize | Onyx::GuiWindowFlag_BringToTop))
+                                               Onyx::GuiWindowFlag_AutoResize | Onyx::GuiWindowFlag_BringToTop))
                 {
                     gui->InputNumeric("Value", &value);
                     gui->EndPopup();
@@ -7930,19 +7895,17 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         gui->HorizontalSeparator("Focus flags");
         static Onyx::GuiFocusFlags qflags = 0;
 
-        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByWindow", &qflags,
-                          Onyx::GuiFocusFlag_AllowBlockedByWindow);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByWindow", &qflags, Onyx::GuiFocusFlag_AllowBlockedByWindow);
         gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByWindowGrab", &qflags,
-                          Onyx::GuiFocusFlag_AllowBlockedByWindowGrab);
+                           Onyx::GuiFocusFlag_AllowBlockedByWindowGrab);
         gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByPressedItem", &qflags,
-                          Onyx::GuiFocusFlag_AllowBlockedByPressedItem);
+                           Onyx::GuiFocusFlag_AllowBlockedByPressedItem);
         gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByActiveItem", &qflags,
-                          Onyx::GuiFocusFlag_AllowBlockedByActiveItem);
+                           Onyx::GuiFocusFlag_AllowBlockedByActiveItem);
         gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByPopup", &qflags, Onyx::GuiFocusFlag_AllowBlockedByPopup);
         gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByPopupCollapse", &qflags,
-                          Onyx::GuiFocusFlag_AllowBlockedByPopupCollapse);
-        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByDisabled", &qflags,
-                          Onyx::GuiFocusFlag_AllowBlockedByDisabled);
+                           Onyx::GuiFocusFlag_AllowBlockedByPopupCollapse);
+        gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByDisabled", &qflags, Onyx::GuiFocusFlag_AllowBlockedByDisabled);
         gui->CheckBoxFlags("GuiFocusFlag_AllowBlockedByDrag", &qflags, Onyx::GuiFocusFlag_AllowBlockedByDrag);
         gui->CheckBoxFlags("GuiFocusFlag_NoSharedDelay", &qflags, Onyx::GuiFocusFlag_NoSharedDelay);
 
@@ -7959,14 +7922,14 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         gui->HorizontalSeparator("Interaction flags");
         static Onyx::GuiInteractionFlags interFlags = 0;
         gui->CheckBoxFlags("GuiInteractionFlag_PressedEvenWhenAwayFromHover", &interFlags,
-                          Onyx::GuiInteractionFlag_PressedEvenWhenAwayFromHover);
+                           Onyx::GuiInteractionFlag_PressedEvenWhenAwayFromHover);
 
         gui->HorizontalSeparator("The experiment");
         static u32 widget = 0;
         gui->DropDown("Widget", &widget,
-                     "Button#CheckBox#RadioButton#Tree#Selectable#HorizontalSlider#HorizontalDrag#"
-                     "VerticalSlider#VerticalDrag#ColorEditor#ColorButton#DropDown#InputText#InputNumeric#"
-                     "ProgressBar#Text#ColorPreview#ColorPicker");
+                      "Button#CheckBox#RadioButton#Tree#Selectable#HorizontalSlider#HorizontalDrag#"
+                      "VerticalSlider#VerticalDrag#ColorEditor#ColorButton#DropDown#InputText#InputNumeric#"
+                      "ProgressBar#Text#ColorPreview#ColorPicker");
 
         enum : u32
         {
@@ -8118,7 +8081,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
 
         gui->CheckBoxFlags("GuiSelectableFlag_SpanLabelWidth", &sflags, Onyx::GuiSelectableFlag_SpanLabelWidth);
         gui->CheckBoxFlags("GuiSelectableFlag_SelectOnDoubleClick", &sflags,
-                          Onyx::GuiSelectableFlag_SelectOnDoubleClick);
+                           Onyx::GuiSelectableFlag_SelectOnDoubleClick);
         gui->CheckBoxFlags("GuiSelectableFlag_Highlight", &sflags, Onyx::GuiSelectableFlag_Highlight);
         gui->CheckBoxFlags("GuiSelectableFlag_CheckBox", &sflags, Onyx::GuiSelectableFlag_CheckBox);
 
@@ -8304,7 +8267,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
     {
         gui->TextRaw("This is some raw text");
         gui->TextRaw(Onyx::TextMode_Wrapped,
-                    "This is some text that should wrap because it is too long to fit into the width of the window");
+                     "This is some text that should wrap because it is too long to fit into the width of the window");
         gui->TextIconRaw(0x2A, "A bullet!");
         gui->TextIcon(0x3E, "Here is the delta time again: {:.2f} ms", ftime);
         gui->PopTree();
@@ -8373,8 +8336,8 @@ void Gui::ShowDemo(bool *enabled)
         s_FullScreenDockSpace = false;
     if (s_FullScreenDockSpace)
         gui->FullScreenDockSpace(Onyx::GuiDockNodeFlag_CanBeEmpty,
-                                Onyx::GuiWindowFlag_NoBackground | Onyx::GuiWindowFlag_MousePassThrough |
-                                    Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
+                                 Onyx::GuiWindowFlag_NoBackground | Onyx::GuiWindowFlag_MousePassThrough |
+                                     Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
 
     if (s_EnableMainMenu && gui->BeginMainMenuBar())
     {
@@ -8416,8 +8379,8 @@ void Gui::ShowDemo(bool *enabled)
         if (gui->PushTree("Miscellaneous", Onyx::GuiTreeFlag_DrawLines))
         {
             gui->TextRaw(Onyx::TextMode_Wrapped, "Nothing to see here! This is extra content to demonstrate "
-                                                "appending multiple times to a window after it has "
-                                                "been closed");
+                                                 "appending multiple times to a window after it has "
+                                                 "been closed");
             if (gui->BeginMenu("A rogue menu item"))
             {
                 drawDemoMenus(gui);
@@ -8543,9 +8506,8 @@ void Gui::ShowStyleEditor()
             }
 
             ColorEditor(fmt("[{}] {}", col, str), &m_Style.Colors[col]);
-            if (BeginPopupContextItem({IdFromStack(col), "Default"}, GuiWindowFlag_AutoResize |
-                                                                         GuiWindowFlag_BringToTop |
-                                                                         GuiWindowFlag_NoHeaderBar))
+            if (BeginPopupContextItem({IdFromStack(col), "Default"},
+                                      GuiWindowFlag_AutoResize | GuiWindowFlag_BringToTop | GuiWindowFlag_NoHeaderBar))
             {
                 if (Button("Reset to default"))
                 {
@@ -8628,9 +8590,8 @@ void Gui::ShowStyleEditor()
 
             PushId(str);
             HorizontalSlider(fmt("[{}] {}", var, str), &m_Style.Variables[var], mn, mx);
-            if (BeginPopupContextItem({IdFromStack(var), "Default"}, GuiWindowFlag_AutoResize |
-                                                                         GuiWindowFlag_BringToTop |
-                                                                         GuiWindowFlag_NoHeaderBar))
+            if (BeginPopupContextItem({IdFromStack(var), "Default"},
+                                      GuiWindowFlag_AutoResize | GuiWindowFlag_BringToTop | GuiWindowFlag_NoHeaderBar))
             {
                 if (Button("Reset to default"))
                 {

@@ -95,7 +95,7 @@ static void serializeContext(const EditorContext<D> &rc, const EditorScene &scen
     node["Scene"] << rc.Scene;
 
     for (const Viewport vp : scene.Viewports.GetValidIds())
-        for (const RenderView rv : scene.Viewports[vp].GetViews<D>().GetValidIds())
+        for (const View rv : scene.Viewports[vp].GetViews<D>().GetValidIds())
             if (rc.Handle->HasTarget(scene.Viewports[vp].GetViews<D>()[rv].Handle))
             {
                 YamlNode target = node["Targets"].Append();
@@ -105,8 +105,8 @@ static void serializeContext(const EditorContext<D> &rc, const EditorScene &scen
     if (includeTargetEntities)
     {
         YamlNode entities = node["Target entities"];
-        scene.Registry.Each<RenderContextComponent<D>>([&](const Entity e, const RenderContextComponent<D> &ctx) {
-            if (ctx.Context == rc.Handle)
+        scene.Registry.Each<ContextComponent<D>>([&](const Entity e, const ContextComponent<D> &ctx) {
+            if (ctx.Context == rc.Id)
                 entities.Append(e);
         });
     }
@@ -188,17 +188,9 @@ static void serializeComponent(const TKit::Registry &r, const Entity e, const ch
     if (comp)
         root[name] << *comp;
 }
-template <Dimension D>
-static void serializeRenderContextComponent(const EditorScene &scene, const Entity e, const char *name, YamlNode root)
-{
-    const RenderContextComponent<D> *comp = scene.Registry.GetComponent<RenderContextComponent<D>>(e);
-    if (comp)
-        root[name] << scene.FindContextInsertionIndex(comp->Context);
-}
 
-static void serializeEntity(const Entity e, const EditorScene &scene, YamlNode node)
+static void serializeEntity(const Entity e, const TKit::Registry &r, YamlNode node)
 {
-    const TKit::Registry &r = scene.Registry;
     serializeComponent<NameComponent>(r, e, "NameComponent", node);
 
     serializeComponent<TransformComponent<D2>>(r, e, "TransformComponent2D", node);
@@ -207,25 +199,24 @@ static void serializeEntity(const Entity e, const EditorScene &scene, YamlNode n
     serializeComponent<StaticMeshComponent<D2>>(r, e, "StaticMeshComponent2D", node);
     serializeComponent<StaticMeshComponent<D3>>(r, e, "StaticMeshComponent3D", node);
 
-    serializeRenderContextComponent<D2>(scene, e, "RenderContextComponent2D", node);
-    serializeRenderContextComponent<D3>(scene, e, "RenderContextComponent3D", node);
+    serializeComponent<ContextComponent<D2>>(r, e, "ContextComponent2D", node);
+    serializeComponent<ContextComponent<D3>>(r, e, "ContextComponent3D", node);
 }
 
-static void serializeEntities(const EditorScene &scene, YamlNode root)
+static void serializeEntities(const TKit::Registry &r, YamlNode root)
 {
-    const TKit::Registry &r = scene.Registry;
     YamlNode entities = root["Entities"];
     entities["Indices"] << r.GetEntityIndices();
     entities["Ids"] << r.GetEntityIds();
 
     for (const Entity e : r.GetEntities())
-        serializeEntity(e, scene, entities["Entities"].Append());
+        serializeEntity(e, r, entities["Entities"].Append());
 }
 
 YamlTree EditorScene::SerializeEntity(const Entity e) const
 {
     YamlTree tree{};
-    serializeEntity(e, *this, tree.GetRoot());
+    serializeEntity(e, Registry, tree.GetRoot());
     return tree;
 }
 
@@ -236,7 +227,7 @@ YamlTree EditorScene::SerializeViewport(const EditorViewport &vp) const
     return tree;
 }
 
-template <Dimension D> YamlTree EditorScene::SerializeRenderView(const EditorView<D> &rview) const
+template <Dimension D> YamlTree EditorScene::SerializeView(const EditorView<D> &rview) const
 {
     YamlTree tree{};
     serializeView(rview, tree.GetRoot(), this);
@@ -250,7 +241,7 @@ template <Dimension D> YamlTree EditorScene::SerializeCamera(const EditorCamera<
     return tree;
 }
 
-template <Dimension D> YamlTree EditorScene::SerializeRenderContext(const EditorContext<D> &ctx) const
+template <Dimension D> YamlTree EditorScene::SerializeContext(const EditorContext<D> &ctx) const
 {
     YamlTree tree{};
     serializeContext(ctx, *this, tree.GetRoot(), true);
@@ -270,7 +261,7 @@ YamlTree EditorScene::Serialize() const
     serializeContexts<D3>(*this, "3D Contexts", root);
 
     serializeViewports(*this, root);
-    serializeEntities(*this, root);
+    serializeEntities(Registry, root);
     return tree;
 }
 Result<> EditorScene::Serialize(const TKit::TierPath &path) const
@@ -327,11 +318,10 @@ ONYX_NO_DISCARD static Result<> deserializeCameras(EditorScene &scene, const cha
     return Result<>::Ok();
 }
 
-template <Dimension D>
-ONYX_NO_DISCARD static Result<RenderView> deserializeView(EditorScene &scene, const ConstYamlNode node)
+template <Dimension D> ONYX_NO_DISCARD static Result<View> deserializeView(EditorScene &scene, const ConstYamlNode node)
 {
     EDITOR_TRY_READ_DECLARE(Camera, cam, node, "Editor camera");
-    EDITOR_TRY_READ_DECLARE(RenderView, rvId, node, "Id");
+    EDITOR_TRY_READ_DECLARE(View, rvId, node, "Id");
     EDITOR_TRY_READ_DECLARE(Viewport, vpId, node, "Viewport");
     EDITOR_TRY_READ_DECLARE(Onyx::RenderViewFlags, flags, node, "Flags");
     EDITOR_TRY_READ_DECLARE(Onyx::Viewport, vp, node, "Viewport data");
@@ -347,7 +337,7 @@ ONYX_NO_DISCARD static Result<RenderView> deserializeView(EditorScene &scene, co
 
     EditorViewport &viewport = scene.Viewports[vpId];
     TKit::TierHive<EditorView<D>> &rviews = viewport.GetViews<D>();
-    const RenderView rv = rviews.Insert();
+    const View rv = rviews.Insert();
     TKIT_ASSERT(rv == rvId,
                 "[ONYX][EDITOR] Render view recorded id ({}) differs from the one assigned at creation ({})", rvId, rv);
     TKIT_ASSERT(viewport.Id == vpId,
@@ -371,7 +361,7 @@ ONYX_NO_DISCARD static Result<RenderView> deserializeView(EditorScene &scene, co
         const TKit::TierHive<EditorContext<D>> &ctxs = scene.GetContexts<D>();
         for (const ConstYamlNode of : targetOf)
         {
-            EDITOR_TRY_READ_DECLARE(RenderContext, rc, of);
+            EDITOR_TRY_READ_DECLARE(Context, rc, of);
             if (ctxs.Contains(rc))
                 ctxs[rc].Handle->AddTarget(rview.Handle);
         }
@@ -447,10 +437,10 @@ ONYX_NO_DISCARD static Result<> deserializeViewports(EditorScene &scene, const C
 }
 
 template <Dimension D>
-ONYX_NO_DISCARD static Result<RenderContext> deserializeContext(EditorScene &scene, const ConstYamlNode node)
+ONYX_NO_DISCARD static Result<Context> deserializeContext(EditorScene &scene, const ConstYamlNode node)
 {
     TKit::TierHive<EditorContext<D>> &ctxs = scene.GetContexts<D>();
-    const RenderContext rc = ctxs.Insert();
+    const Context rc = ctxs.Insert();
     EditorContext<D> &ctx = ctxs[rc];
 
     EDITOR_TRY_READ(ctx.Name, node, "Name");
@@ -474,7 +464,7 @@ ONYX_NO_DISCARD static Result<RenderContext> deserializeContext(EditorScene &sce
         for (const ConstYamlNode target : node["Targets"])
         {
             EDITOR_TRY_READ_DECLARE(Viewport, vp, target, "Viewport");
-            EDITOR_TRY_READ_DECLARE(RenderView, rv, target, "View");
+            EDITOR_TRY_READ_DECLARE(View, rv, target, "View");
 
             const EditorViewport *viewport = scene.Viewports.Get(vp);
             ONYX_RETURN_ERROR_IF(!viewport, Error_DeserializationFailed,
@@ -494,9 +484,9 @@ ONYX_NO_DISCARD static Result<RenderContext> deserializeContext(EditorScene &sce
         for (const ConstYamlNode eNode : node["Target entities"])
         {
             EDITOR_TRY_READ_DECLARE(Entity, e, eNode);
-            RenderContextComponent<D> *ctxComp = scene.Registry.GetComponent<RenderContextComponent<D>>(e);
+            ContextComponent<D> *ctxComp = scene.Registry.GetComponent<ContextComponent<D>>(e);
             if (ctxComp)
-                ctxComp->Context = ctx.Handle;
+                ctxComp->Context = ctx.Id;
         }
     TKIT_ERROR_DEFER_COMMIT();
     return rc;
@@ -532,23 +522,10 @@ ONYX_NO_DISCARD static Result<> deserializeComponent(const char *name, const Con
     }
     return Result<>::Ok();
 }
-template <Dimension D>
-ONYX_NO_DISCARD static Result<> deserializeRenderContextComponent(const char *name, const ConstYamlNode node,
-                                                                  const Entity e, EditorScene &scene)
-{
-    if (node.HasChild(name))
-    {
-        EDITOR_TRY_READ_DECLARE(u32, idx, node, name);
-        scene.Registry.AddComponent<RenderContextComponent<D>>(
-            e, idx != TKIT_U32_MAX ? scene.GetContexts<D>().AtByIndex(idx).Handle : nullptr);
-    }
-    return Result<>::Ok();
-}
 
-ONYX_NO_DISCARD static Result<Entity> deserializeEntity(EditorScene &scene, const ConstYamlNode node)
+ONYX_NO_DISCARD static Result<Entity> deserializeEntity(TKit::Registry &r, const ConstYamlNode node)
 {
-    const Entity e = scene.Registry.CreateEntity();
-    TKit::Registry &r = scene.Registry;
+    const Entity e = r.CreateEntity();
     TKIT_RETURN_IF_FAILED(deserializeComponent<NameComponent>("NameComponent", node, e, r));
 
     TKIT_RETURN_IF_FAILED(deserializeComponent<TransformComponent<D2>>("TransformComponent2D", node, e, r));
@@ -557,8 +534,8 @@ ONYX_NO_DISCARD static Result<Entity> deserializeEntity(EditorScene &scene, cons
     TKIT_RETURN_IF_FAILED(deserializeComponent<StaticMeshComponent<D2>>("StaticMeshComponent2D", node, e, r));
     TKIT_RETURN_IF_FAILED(deserializeComponent<StaticMeshComponent<D3>>("StaticMeshComponent3D", node, e, r));
 
-    TKIT_RETURN_IF_FAILED(deserializeRenderContextComponent<D2>("RenderContextComponent2D", node, e, scene));
-    TKIT_RETURN_IF_FAILED(deserializeRenderContextComponent<D3>("RenderContextComponent3D", node, e, scene));
+    TKIT_RETURN_IF_FAILED(deserializeComponent<ContextComponent<D2>>("ContextComponent2D", node, e, r));
+    TKIT_RETURN_IF_FAILED(deserializeComponent<ContextComponent<D3>>("ContextComponent3D", node, e, r));
 
     return e;
 }
@@ -576,28 +553,28 @@ ONYX_NO_DISCARD static Result<> deserializeEntities(EditorScene &scene, const Co
     r.EstablishEntityIndicesAndIds(entIdxs, entIds);
     for (const ConstYamlNode entity : entities["Entities"])
     {
-        TKIT_RETURN_IF_FAILED(deserializeEntity(scene, entity));
+        TKIT_RETURN_IF_FAILED(deserializeEntity(r, entity));
     }
     return Result<>::Ok();
 }
 
 Result<Entity> EditorScene::DeserializeEntity(const YamlTree &tree)
 {
-    return deserializeEntity(*this, tree.GetRoot());
+    return deserializeEntity(Registry, tree.GetRoot());
 }
 Result<Viewport> EditorScene::DeserializeViewport(const YamlTree &tree)
 {
     return deserializeViewport(*this, tree.GetRoot());
 }
-template <Dimension D> Result<RenderView> EditorScene::DeserializeRenderView(const YamlTree &tree)
+template <Dimension D> Result<View> EditorScene::DeserializeView(const YamlTree &tree)
 {
     return deserializeView<D>(*this, tree.GetRoot());
 }
-template <Dimension D> Result<EditorCamera<D> *> EditorScene::DeserializeCamera(const YamlTree &tree)
+template <Dimension D> Result<Camera> EditorScene::DeserializeCamera(const YamlTree &tree)
 {
     return deserializeCamera<D>(*this, tree.GetRoot());
 }
-template <Dimension D> Result<RenderContext> EditorScene::DeserializeRenderContext(const YamlTree &tree)
+template <Dimension D> Result<Context> EditorScene::DeserializeContext(const YamlTree &tree)
 {
     return deserializeContext<D>(*this, tree.GetRoot());
 }
@@ -783,22 +760,22 @@ Result<EditorProject> EditorProject::Deserialize(const TKit::TierPath &ppath)
     return project;
 }
 
-template YamlTree EditorScene::SerializeRenderView(const EditorView<D2> &rview) const;
-template YamlTree EditorScene::SerializeRenderView(const EditorView<D3> &rview) const;
+template YamlTree EditorScene::SerializeView(const EditorView<D2> &rview) const;
+template YamlTree EditorScene::SerializeView(const EditorView<D3> &rview) const;
 
-template Result<RenderView> EditorScene::DeserializeRenderView<D2>(const YamlTree &tree);
-template Result<RenderView> EditorScene::DeserializeRenderView<D3>(const YamlTree &tree);
+template Result<View> EditorScene::DeserializeView<D2>(const YamlTree &tree);
+template Result<View> EditorScene::DeserializeView<D3>(const YamlTree &tree);
 
 template YamlTree EditorScene::SerializeCamera(const EditorCamera<D2> &cam) const;
 template YamlTree EditorScene::SerializeCamera(const EditorCamera<D3> &cam) const;
 
-template Result<EditorCamera<D2> *> EditorScene::DeserializeCamera<D2>(const YamlTree &tree);
-template Result<EditorCamera<D3> *> EditorScene::DeserializeCamera<D3>(const YamlTree &tree);
+template Result<Camera> EditorScene::DeserializeCamera<D2>(const YamlTree &tree);
+template Result<Camera> EditorScene::DeserializeCamera<D3>(const YamlTree &tree);
 
-template YamlTree EditorScene::SerializeRenderContext(const EditorContext<D2> &ctx) const;
-template YamlTree EditorScene::SerializeRenderContext(const EditorContext<D3> &ctx) const;
+template YamlTree EditorScene::SerializeContext(const EditorContext<D2> &ctx) const;
+template YamlTree EditorScene::SerializeContext(const EditorContext<D3> &ctx) const;
 
-template Result<RenderContext> EditorScene::DeserializeRenderContext<D2>(const YamlTree &tree);
-template Result<RenderContext> EditorScene::DeserializeRenderContext<D3>(const YamlTree &tree);
+template Result<Context> EditorScene::DeserializeContext<D2>(const YamlTree &tree);
+template Result<Context> EditorScene::DeserializeContext<D3>(const YamlTree &tree);
 
 } // namespace Engine
