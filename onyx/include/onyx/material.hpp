@@ -14,8 +14,8 @@ template <> struct MaterialData<D2>
     Color ColorFactor = Color_White;
     f32v2 TexOffset{0.f};
     f32v2 TexScale{1.f};
-    Resource Sampler = NullHandle;
-    Resource Texture = NullHandle;
+    Sampler Sampler = NullHandle;
+    Texture Texture = NullHandle;
     bool Occluder = false;
 };
 
@@ -41,8 +41,8 @@ template <> struct MaterialData<D3>
     f32 OcclusionStrength = 1.f;
     f32 NormalScale = 1.f;
 
-    TKit::FixedArray<Resource, TextureSlot_Count> Samplers{NullHandle, NullHandle, NullHandle, NullHandle, NullHandle};
-    TKit::FixedArray<Resource, TextureSlot_Count> Textures{NullHandle, NullHandle, NullHandle, NullHandle, NullHandle};
+    TKit::FixedArray<Sampler, TextureSlot_Count> Samplers{NullHandle, NullHandle, NullHandle, NullHandle, NullHandle};
+    TKit::FixedArray<Texture, TextureSlot_Count> Textures{NullHandle, NullHandle, NullHandle, NullHandle, NullHandle};
 };
 
 const char *ToString(TextureSlot slot);

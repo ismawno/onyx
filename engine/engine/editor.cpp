@@ -706,7 +706,7 @@ static void drawEditorWindow()
 }
 static void drawViewportWindow()
 {
-    TKit::TierHive<EditorViewport> &vps = s_Editor->Project.GetActiveScene().Viewports;
+    TKit::TierHive<EditorViewport, Viewport> &vps = s_Editor->Project.GetActiveScene().Viewports;
     if (vps.IsEmpty())
         return;
 
@@ -714,7 +714,7 @@ static void drawViewportWindow()
     const EditorScene &scene = s_Editor->Project.GetActiveScene();
     const auto drawViewportWindow = [&](const Viewport vp) {
         EditorViewport &viewport = vps[vp];
-        if (gui->BeginWindow({vp, viewport.Name}, &viewport.Visible, Onyx::GuiWindowFlag_MenuBar))
+        if (gui->BeginWindow({vp.Value, viewport.Name}, &viewport.Visible, Onyx::GuiWindowFlag_MenuBar))
         {
             const char *warning = nullptr;
             const bool e2 = viewport.GetViews<D2>().IsEmpty();
@@ -856,7 +856,7 @@ static void drawHierarchyWindow()
             TKIT_ASSERT(nc, "[ONYX][EDITOR] All editor entities must have a name, but entity {} does not", e);
             gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
 
-            gui->PushId(e);
+            gui->PushId(e.Value);
             const bool selected = e == scene.SelectedEntity;
             if (gui->Button(Onyx::CodePoint_Cross))
             {
@@ -998,7 +998,7 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
             gui->HorizontalSeparator("Static mesh 3D");
 
         const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
-        TKit::StackArray<Onyx::Resource> defShapes{};
+        TKit::StackArray<Onyx::StaticMesh> defShapes{};
 
         defShapes.Reserve(5);
         defShapes.Append(defRes.GetResources<D>().Triangle);
@@ -1032,7 +1032,7 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
             gui->HorizontalSeparator("Render context 3D");
 
         const EditorScene &scene = s_Editor->Project.GetActiveScene();
-        const TKit::TierHive<EditorContext<D>> &ctxs = scene.GetContexts<D>();
+        const TKit::TierHive<EditorContext<D>, Context> &ctxs = scene.GetContexts<D>();
 
         if (!ctxs.IsEmpty())
         {
@@ -1085,8 +1085,8 @@ static void drawEntityWindow()
             const StaticMeshComponent<D2> defSt2 = {defRes.Resources2.Quad, Onyx::Color_White, StaticMesh_Quad};
             const StaticMeshComponent<D3> defSt3 = {defRes.Resources3.Quad, Onyx::Color_White, StaticMesh_Quad};
 
-            ContextComponent<D2> defCtx2 = {scene.Contexts2.IsEmpty() ? NullHandle : scene.Contexts2.GetId(0)};
-            ContextComponent<D3> defCtx3 = {scene.Contexts3.IsEmpty() ? NullHandle : scene.Contexts3.GetId(0)};
+            ContextComponent<D2> defCtx2 = {scene.Contexts2.IsEmpty() ? Context{NullHandle} : scene.Contexts2.GetId(0)};
+            ContextComponent<D3> defCtx3 = {scene.Contexts3.IsEmpty() ? Context{NullHandle} : scene.Contexts3.GetId(0)};
             if (scene.HasBothDimensions())
             {
                 chooseComponent<TransformComponent>(e, "Transform", r);
@@ -1238,7 +1238,7 @@ template <Dimension D> static void displayView(EditorView<D> &view)
     Onyx::RenderView<D> *rv = view.Handle;
     EditorScene &scene = s_Editor->Project.GetActiveScene();
 
-    TKit::TierHive<EditorCamera<D>> &cams = scene.GetCameras<D>();
+    TKit::TierHive<EditorCamera<D>, Camera> &cams = scene.GetCameras<D>();
     const NameArray labels = CreateNameArray(cams);
 
     u32 selected = TKIT_U32_MAX;
@@ -1254,12 +1254,14 @@ template <Dimension D> static void displayView(EditorView<D> &view)
     const u32 prev = selected;
     if (gui->DropDown<TKit::StackString>("Camera", &selected, labels.Names) && selected != prev)
     {
-        --cams[prev].RefCount;
-        ++cams[selected].RefCount;
-        rv->SetCamera(cams[selected].Handle);
+        const Camera prevCam = labels.Ids[prev];
+        const Camera nextCam = labels.Ids[selected];
+        --cams[prevCam].RefCount;
+        ++cams[nextCam].RefCount;
+        rv->SetCamera(cams[nextCam].Handle);
 
-        const auto undoRedo = [=](const u32 toSet) {
-            const u32 toRemove = prev == toSet ? selected : prev;
+        const auto undoRedo = [=](const Camera toSet) {
+            const Camera toRemove = prevCam == toSet ? nextCam : prevCam;
             EditorView<D> *rView = undoRedo_GetView<D>(sc, vp, rvId);
             EditorCamera<D> *ccam = undoRedo_GetCamera<D>(sc, toSet);
             EditorCamera<D> *pcam = undoRedo_GetCamera<D>(sc, toRemove);
@@ -1270,7 +1272,7 @@ template <Dimension D> static void displayView(EditorView<D> &view)
                 rView->Handle->SetCamera(ccam->Handle);
             }
         };
-        s_Editor->UndoRedo.Do(LambdaValueCommand{undoRedo, prev, selected});
+        s_Editor->UndoRedo.Do(LambdaValueCommand{undoRedo, prevCam, nextCam});
     }
 
     const Onyx::Color pClearColor = rv->ClearColor;
@@ -1366,7 +1368,7 @@ template <Dimension D> static void displayView(EditorView<D> &view)
     }
 
     const auto undoRedo_ViewFlags = [&](const char *name, const Onyx::RenderViewFlags bits) {
-        const auto undoRedo = [=](const View flags) {
+        const auto undoRedo = [=](const Onyx::RenderViewFlags flags) {
             EDITOR_UR_ON_VIEW(sc, vp, rvId, rView->Handle->SetFlags(flags));
         };
         return undoRedo_CheckBoxFlags(name, &flags, bits, undoRedo);
@@ -1402,18 +1404,18 @@ template <Dimension D> static void displayViews(const char *name, EditorViewport
     };
     if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
-        TKit::TierHive<EditorView<D>> &views = viewport.GetViews<D>();
+        TKit::TierHive<EditorView<D>, View> &views = viewport.GetViews<D>();
         const NameArray labels = CreateNameArray(views);
 
-        TKit::TierHive<EditorCamera<D>> &cams = scene.GetCameras<D>();
+        TKit::TierHive<EditorCamera<D>, Camera> &cams = scene.GetCameras<D>();
         if (gui->BeginPopup("Choose camera"))
         {
-            Camera camera = TKIT_U32_MAX;
+            Camera camera = NullHandle;
             cams.IterateByInsertionOrder([&](const EditorCamera<D> &cam) {
-                if (gui->Button({cam.Id, cam.Name}, Onyx::GuiButtonFlag_SpanFullWidth))
+                if (gui->Button({cam.Id.Value, cam.Name}, Onyx::GuiButtonFlag_SpanFullWidth))
                     camera = cam.Id;
             });
-            TKIT_ASSERT(camera != TKIT_U32_MAX);
+            TKIT_ASSERT(camera != NullHandle);
 
             if (cams.Contains(camera))
             {
@@ -1437,7 +1439,7 @@ template <Dimension D> static void displayViews(const char *name, EditorViewport
 
             const YamlTree rvTree = scene.SerializeView(rview);
             scene.DestroyView<D>(vp, rv);
-            const auto undo = std::bind_front(createView, TKIT_U32_MAX, rvTree);
+            const auto undo = std::bind_front(createView, Camera{NullHandle}, rvTree);
             const auto redo = std::bind_front(destroyView, rv);
             undoRedo_Lambda(undo, redo);
         };
@@ -1529,7 +1531,7 @@ template <Dimension D> static void displayCameras(const char *name)
     {
         EditorScene &scene = s_Editor->Project.GetActiveScene();
 
-        TKit::TierHive<EditorCamera<D>> &cams = scene.GetCameras<D>();
+        TKit::TierHive<EditorCamera<D>, Camera> &cams = scene.GetCameras<D>();
         const NameArray labels = CreateNameArray(cams);
 
         static u32 selected = TKIT_U32_MAX;
@@ -1565,7 +1567,7 @@ template <Dimension D> static void displayCameras(const char *name)
         drawListBox(lb);
 
         if (selected < cams.GetSize())
-            displayCamera(cams[selected]);
+            displayCamera(cams[cam]);
         gui->PopTree();
     }
 }
@@ -1588,7 +1590,7 @@ template <Dimension D> static void displayContext(EditorContext<D> &rctx)
         for (const EditorViewport &vp : scene.Viewports)
         {
             gui->HorizontalSeparator(vp.Name);
-            const TKit::TierHive<EditorView<D>> &views = vp.GetViews<D>();
+            const TKit::TierHive<EditorView<D>, View> &views = vp.GetViews<D>();
             const TKit::StackArray<View> ids = CreateIdArray(views);
             for (const View rv : ids)
             {
@@ -1611,7 +1613,7 @@ template <Dimension D> static void displayContexts(const char *name)
     {
         EditorScene &scene = s_Editor->Project.GetActiveScene();
 
-        TKit::TierHive<EditorContext<D>> &ctxs = scene.GetContexts<D>();
+        TKit::TierHive<EditorContext<D>, Context> &ctxs = scene.GetContexts<D>();
         const NameArray labels = CreateNameArray(ctxs);
 
         static u32 selected = TKIT_U32_MAX;

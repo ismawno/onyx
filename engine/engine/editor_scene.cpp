@@ -13,7 +13,7 @@ template <Dimension D> static void scene_Render(const EditorScene &scene)
                 return;
 
             Onyx::RenderContext<D> *ctx = scene.GetContexts<D>()[rc].Handle;
-            const Onyx::Resource mesh = statMesh.Mesh;
+            const Onyx::StaticMesh mesh = statMesh.Mesh;
             const Onyx::Transform<D> &t = transform.Transform;
 
             ctx->FillColor(statMesh.Color);
@@ -75,7 +75,7 @@ template <Dimension D> View EditorScene::CreateView(EditorViewport &viewport, co
     EditorCamera<D> &camera = GetCameras<D>()[cam];
     ++camera.RefCount;
 
-    TKit::TierHive<EditorView<D>> &rvs = viewport.GetViews<D>();
+    TKit::TierHive<EditorView<D>, View> &rvs = viewport.GetViews<D>();
     const View rv = rvs.Insert();
 
     EditorView<D> &rview = rvs[rv];
@@ -90,7 +90,7 @@ template <Dimension D> View EditorScene::CreateView(EditorViewport &viewport, co
 template <Dimension D> void EditorScene::DestroyView(EditorView<D> &rview)
 {
     EditorViewport &viewport = Viewports[rview.Viewport];
-    TKit::TierHive<EditorView<D>> &rvs = viewport.GetViews<D>();
+    TKit::TierHive<EditorView<D>, View> &rvs = viewport.GetViews<D>();
 
     TKIT_ASSERT(rview.Viewport == viewport.Id);
 
@@ -106,7 +106,7 @@ template <Dimension D> void EditorScene::DestroyView(EditorView<D> &rview)
 template <Dimension D> Camera EditorScene::CreateCamera()
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    TKit::TierHive<EditorCamera<D>> &cams = GetCameras<D>();
+    TKit::TierHive<EditorCamera<D>, Camera> &cams = GetCameras<D>();
     const Camera cam = cams.Insert();
 
     EditorCamera<D> &camera = cams[cam];
@@ -120,14 +120,14 @@ template <Dimension D> Camera EditorScene::CreateCamera()
 template <Dimension D> void EditorScene::DestroyCamera(EditorCamera<D> &cam)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    TKit::TierHive<EditorCamera<D>> &cams = GetCameras<D>();
+    TKit::TierHive<EditorCamera<D>, Camera> &cams = GetCameras<D>();
     tier->Destroy(cam.Handle);
     cams.Remove(cam.Id);
 }
 
 template <Dimension D> Context EditorScene::CreateContext()
 {
-    TKit::TierHive<EditorContext<D>> &ctxs = GetContexts<D>();
+    TKit::TierHive<EditorContext<D>, Context> &ctxs = GetContexts<D>();
 
     const Context ctx = ctxs.Insert();
     EditorContext<D> &ectx = ctxs[ctx];
@@ -141,7 +141,7 @@ template <Dimension D> Context EditorScene::CreateContext()
 
 template <Dimension D> void EditorScene::DestroyContext(EditorContext<D> &ctx)
 {
-    TKit::TierHive<EditorContext<D>> &ctxs = GetContexts<D>();
+    TKit::TierHive<EditorContext<D>, Context> &ctxs = GetContexts<D>();
 
     Registry.Query<ContextComponent<D>>().Each([&](ContextComponent<D> &comp) {
         if (comp.Context == ctx.Id)
@@ -178,8 +178,8 @@ void EditorScene::Destroy()
     Registry.Clear();
 }
 
-template View EditorScene::CreateView<D2>(EditorViewport &viewport, u32 camIdx);
-template View EditorScene::CreateView<D3>(EditorViewport &viewport, u32 camIdx);
+template View EditorScene::CreateView<D2>(EditorViewport &viewport, Camera cam);
+template View EditorScene::CreateView<D3>(EditorViewport &viewport, Camera cam);
 template void EditorScene::DestroyView<D2>(EditorView<D2> &rview);
 template void EditorScene::DestroyView<D3>(EditorView<D3> &rview);
 

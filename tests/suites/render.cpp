@@ -273,7 +273,7 @@ ONYX_TEST(render, depth_hides_what_is_behind, .Description = "In 3D the nearest 
 ONYX_TEST(render, directional_light_shades_3d_shapes,
           .Description = "A shaded sphere lit from the right is brighter on its right side than on its left")
 {
-    const Onyx::Resource material = Onyx::Material_Register<D3>();
+    const Onyx::Material material = Onyx::Material_Register<D3>();
     Onyx::Resources_Sync(Onyx::SyncFlag_Materials);
 
     Scene<D3> scene{{64, 64}};
@@ -339,8 +339,8 @@ ONYX_TEST(render, textures_are_sampled,
     data.Height = 2;
     data.Components = 4;
     data.Format = Graph::Format_R8G8B8A8_SRGB;
-    const Onyx::Resource texture = Onyx::Texture_Create(Onyx::Image_Create(data));
-    const Onyx::Resource sampler =
+    const Onyx::Texture texture = Onyx::Texture_Create(Onyx::Image_Create(data));
+    const Onyx::Sampler sampler =
         Onyx::Sampler_Create({.MagFilter = Graph::Filter_Nearest, .MinFilter = Graph::Filter_Nearest});
     Onyx::Resources_Sync(Onyx::SyncFlag_All);
 

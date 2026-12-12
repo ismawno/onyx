@@ -35,7 +35,7 @@ template <Dimension D> static void destroyShaders(HookShaderCombination &comb, c
                 destroyHookShader(comb[rpass][geo]);
 }
 
-struct Hook
+struct HookInfo
 {
     TKit::TierString Source;
     TKit::TierString SearchPath;
@@ -46,16 +46,16 @@ struct Hook
     HookShaderCombination VertexOrOpaque{};
     HookShaderCombination Transparent{};
 
-    template <Dimension D> void Reset(const u32 id, const ShaderCompileOptions &opts)
+    template <Dimension D> void Reset(const ResourceId id, const ShaderCompileOptions &opts)
     {
         destroyShaders<D>(VertexOrOpaque, opts);
         destroyShaders<D>(Transparent, opts);
 
         const RenderState offset = Stage == HookStage_Vertex ? VertexHook_Offset : FragmentHook_Offset;
-        Renderer_RemoveStaleHookPipelines<D>(opts, (id + 1) << offset, Stage);
+        Renderer_RemoveStaleHookPipelines<D>(opts, (id.Value + 1) << offset, Stage);
     }
 
-    template <Dimension D> void Reset(const u32 id, const TKit::StringView source, const HookSpecs &specs)
+    template <Dimension D> void Reset(const ResourceId id, const TKit::StringView source, const HookSpecs &specs)
     {
         Source = source;
         SearchPath = specs.SearchPath;
@@ -65,7 +65,7 @@ struct Hook
 
         const ShaderCompileOptions opts = ShaderCompileOptions::FullVariants<D>();
         const RenderState offset = Stage == HookStage_Vertex ? VertexHook_Offset : FragmentHook_Offset;
-        Renderer_RemoveStaleHookPipelines<D>(opts, (id + 1) << offset, Stage);
+        Renderer_RemoveStaleHookPipelines<D>(opts, (id.Value + 1) << offset, Stage);
     }
 
     bool HasShader(const u32 rpass, const u32 geo) const
@@ -80,7 +80,7 @@ struct Hook
 
 struct HookData
 {
-    TKit::FixedArray<TKit::StaticHive<Hook, ONYX_MAX_HOOKS>, HookStage_Count> Hooks{};
+    TKit::FixedArray<TKit::StaticHive<HookInfo, ONYX_MAX_HOOKS, ResourceId>, HookStage_Count> Hooks{};
 #ifdef TKIT_ENABLE_ENSURE
     TKit::FixedArray<u32, HookStage_Count> Counts{};
 #endif
@@ -99,7 +99,7 @@ void Hook_Initialize()
 void Hook_Terminate()
 {
     const auto justDoIt = [](const u32 dim, const HookStage stage) {
-        for (Hook &hook : s_Data->At(dim).Hooks[stage])
+        for (HookInfo &hook : s_Data->At(dim).Hooks[stage])
         {
             destroyShaders(hook.VertexOrOpaque);
             destroyShaders(hook.Transparent);
@@ -113,7 +113,7 @@ void Hook_Terminate()
 }
 
 template <Dimension D>
-Resource Hook_FromSource(const HookStage stage, const TKit::StringView source, const HookSpecs &specs)
+Hook Hook_FromSource(const HookStage stage, const TKit::StringView source, const HookSpecs &specs)
 {
     HookData &data = s_Data->At(D - 2);
     // in debug youll see counts be max + 1 if this trips, its fine
@@ -128,7 +128,7 @@ Resource Hook_FromSource(const HookStage stage, const TKit::StringView source, c
 }
 
 template <Dimension D>
-Result<Resource> Hook_FromFile(const HookStage stage, const TKit::TierPath &filepath, const HookSpecs &specs)
+Result<Hook> Hook_FromFile(const HookStage stage, const TKit::TierPath &filepath, const HookSpecs &specs)
 {
     ONYX_GENERATE_ERROR_FILE_NOT_FOUND(filepath, "[ONYX][HOOK] Shader file '{}' does not exist",
                                        "[ONYX][HOOK] Expected a shader file at '{}', but found a directory");
@@ -140,7 +140,7 @@ Result<Resource> Hook_FromFile(const HookStage stage, const TKit::TierPath &file
     return Hook_FromSource<D>(stage, *res, specs);
 }
 
-template <Dimension D> static Hook &getHook(const Resource handle)
+template <Dimension D> static HookInfo &getHook(const Hook handle)
 {
     const ResourceType rtype = Handle_GetResourceType(handle);
     if (rtype == Resource_VertexHook)
@@ -153,14 +153,13 @@ template <Dimension D> static Hook &getHook(const Resource handle)
 }
 
 template <Dimension D>
-void Hook_UpdateFromSource(const Resource handle, const TKit::StringView source, const HookSpecs &specs)
+void Hook_UpdateFromSource(const Hook handle, const TKit::StringView source, const HookSpecs &specs)
 {
-    Hook &hook = getHook<D>(handle);
+    HookInfo &hook = getHook<D>(handle);
     hook.Reset<D>(Handle_GetResourceId(handle), source, specs);
 }
 template <Dimension D>
-ONYX_NO_DISCARD Result<> Hook_UpdateFromFile(const Resource handle, const TKit::TierPath &filepath,
-                                             const HookSpecs &specs)
+ONYX_NO_DISCARD Result<> Hook_UpdateFromFile(const Hook handle, const TKit::TierPath &filepath, const HookSpecs &specs)
 {
     ONYX_GENERATE_ERROR_FILE_NOT_FOUND(filepath, "[ONYX][HOOK] Shader file '{}' does not exist",
                                        "[ONYX][HOOK] Expected an audio file at '{}', but found a directory");
@@ -173,9 +172,9 @@ ONYX_NO_DISCARD Result<> Hook_UpdateFromFile(const Resource handle, const TKit::
     return Result<>::Ok();
 }
 
-template <Dimension D> void Hook_Destroy(const Resource handle)
+template <Dimension D> void Hook_Destroy(const Hook handle)
 {
-    Hook &hook = getHook<D>(handle);
+    HookInfo &hook = getHook<D>(handle);
     destroyShaders(hook.VertexOrOpaque);
     destroyShaders(hook.Transparent);
 
@@ -186,7 +185,7 @@ template <Dimension D> void Hook_Destroy(const Resource handle)
         s_Data->At(D - 2).Hooks[HookStage_Fragment].Remove(Handle_GetResourceId(handle));
 }
 
-template <Dimension D> HookStage Hook_GetStage(const Resource handle)
+template <Dimension D> HookStage Hook_GetStage(const Hook handle)
 {
     return getHook<D>(handle).Stage;
 }
@@ -198,7 +197,7 @@ template <Dimension D> HookStage Hook_GetStage(const Resource handle)
         return;                                                                                                        \
     }
 
-template <Dimension D> static void writeCache(const Hook &hook, const ShaderCompileInfo &info)
+template <Dimension D> static void writeCache(const HookInfo &hook, const ShaderCompileInfo &info)
 {
     if (hook.CacheDirectory.IsEmpty())
         return;
@@ -264,7 +263,7 @@ template <Dimension D> static void writeCache(const Hook &hook, const ShaderComp
             }
 }
 
-template <Dimension D> static void readCache(Hook &hook, ShaderCompileInfo &info)
+template <Dimension D> static void readCache(HookInfo &hook, ShaderCompileInfo &info)
 {
     if (!TKit::PathExists(hook.CacheDirectory))
         return;
@@ -393,7 +392,7 @@ template <Dimension D> static void readCache(Hook &hook, ShaderCompileInfo &info
 }
 
 template <Dimension D>
-static Result<> hook_Precompile(Hook &hook, const u32 field, const HookPrecompileOptions &opts,
+static Result<> hook_Precompile(HookInfo &hook, const u32 field, const HookPrecompileOptions &opts,
                                 const bool removeStalePipelines = true)
 {
     ShaderCompileInfo info{};
@@ -430,10 +429,10 @@ static Result<> hook_Precompile(Hook &hook, const u32 field, const HookPrecompil
     return Result<>::Ok();
 }
 
-template <Dimension D> Result<> Hook_Precompile(const Resource handle, const HookPrecompileOptions &opts)
+template <Dimension D> Result<> Hook_Precompile(const Hook handle, const HookPrecompileOptions &opts)
 {
-    Hook &hook = getHook<D>(handle);
-    return hook_Precompile<D>(hook, Handle_GetResourceId(handle) + 1, opts);
+    HookInfo &hook = getHook<D>(handle);
+    return hook_Precompile<D>(hook, Handle_GetResourceId(handle).Value + 1, opts);
 }
 
 static bool sameVaryings(const TKit::TierArray<HookVarying> &a, const TKit::TierArray<HookVarying> &b)
@@ -453,9 +452,9 @@ HookShaders Hook_GetFromRenderState(const RenderPass rpass, const Geometry geo, 
     const u32 vfield = (state & VertexHook_Mask) >> VertexHook_Offset;
     const u32 ffield = (state & FragmentHook_Mask) >> FragmentHook_Offset;
 
-    const auto precompileIfNeeded = [&](const HookStage stage, const u32 field) -> const Hook * {
-        const ResourceId id = field - 1;
-        Hook &hook = s_Data->At(D - 2).Hooks[stage][id];
+    const auto precompileIfNeeded = [&](const HookStage stage, const u32 field) -> const HookInfo * {
+        const ResourceId id{field - 1};
+        HookInfo &hook = s_Data->At(D - 2).Hooks[stage][id];
         if (!hook.HasShader(rpass, geo))
         {
             HookPrecompileOptions opts{};
@@ -468,7 +467,7 @@ HookShaders Hook_GetFromRenderState(const RenderPass rpass, const Geometry geo, 
         return &hook;
     };
 
-    const Hook *vhook = nullptr;
+    const HookInfo *vhook = nullptr;
     if (vfield != 0)
     {
         vhook = precompileIfNeeded(HookStage_Vertex, vfield);
@@ -477,7 +476,7 @@ HookShaders Hook_GetFromRenderState(const RenderPass rpass, const Geometry geo, 
     }
     if (ffield != 0)
     {
-        const Hook *fhook = precompileIfNeeded(HookStage_Fragment, ffield);
+        const HookInfo *fhook = precompileIfNeeded(HookStage_Fragment, ffield);
 
         const bool varyingsMatch =
             fhook && (fhook->Varyings.IsEmpty() ||
@@ -500,7 +499,7 @@ HookShaders Hook_GetFromRenderState(const RenderPass rpass, const Geometry geo, 
 template <Dimension D> void hook_ResetAll(const ShaderCompileOptions &opts)
 {
     for (auto &hooks : s_Data->At(D - 2).Hooks)
-        for (const u32 id : hooks.GetValidIds())
+        for (const ResourceId id : hooks.GetValidIds())
             hooks[id].Reset<D>(id, opts);
 }
 
@@ -510,11 +509,11 @@ void Hook_ResetAll(const ShaderCompileOptions &opts)
     hook_ResetAll<D3>(opts);
 }
 
-template <Dimension D> bool vertexHook_IsResourceValid(const u32 id)
+template <Dimension D> bool vertexHook_IsResourceValid(const ResourceId id)
 {
     return s_Data->At(D - 2).Hooks[HookStage_Vertex].Contains(id);
 }
-template <Dimension D> bool fragmentHook_IsResourceValid(const u32 id)
+template <Dimension D> bool fragmentHook_IsResourceValid(const ResourceId id)
 {
     return s_Data->At(D - 2).Hooks[HookStage_Fragment].Contains(id);
 }
@@ -532,33 +531,33 @@ const char *ToString(const HookStage stage)
         return "Unknown";
     }
 }
-template Resource Hook_FromSource<D2>(HookStage stage, TKit::StringView source, const HookSpecs &specs);
-template Resource Hook_FromSource<D3>(HookStage stage, TKit::StringView source, const HookSpecs &specs);
+template Hook Hook_FromSource<D2>(HookStage stage, TKit::StringView source, const HookSpecs &specs);
+template Hook Hook_FromSource<D3>(HookStage stage, TKit::StringView source, const HookSpecs &specs);
 
-template Result<Resource> Hook_FromFile<D2>(HookStage stage, const TKit::TierPath &filepath, const HookSpecs &specs);
-template Result<Resource> Hook_FromFile<D3>(HookStage stage, const TKit::TierPath &filepath, const HookSpecs &specs);
+template Result<Hook> Hook_FromFile<D2>(HookStage stage, const TKit::TierPath &filepath, const HookSpecs &specs);
+template Result<Hook> Hook_FromFile<D3>(HookStage stage, const TKit::TierPath &filepath, const HookSpecs &specs);
 
-template void Hook_UpdateFromSource<D2>(Resource hook, TKit::StringView source, const HookSpecs &specs);
-template void Hook_UpdateFromSource<D3>(Resource hook, TKit::StringView source, const HookSpecs &specs);
+template void Hook_UpdateFromSource<D2>(Hook hook, TKit::StringView source, const HookSpecs &specs);
+template void Hook_UpdateFromSource<D3>(Hook hook, TKit::StringView source, const HookSpecs &specs);
 
-template Result<> Hook_UpdateFromFile<D2>(Resource hook, const TKit::TierPath &filepath, const HookSpecs &specs);
-template Result<> Hook_UpdateFromFile<D3>(Resource hook, const TKit::TierPath &filepath, const HookSpecs &specs);
+template Result<> Hook_UpdateFromFile<D2>(Hook hook, const TKit::TierPath &filepath, const HookSpecs &specs);
+template Result<> Hook_UpdateFromFile<D3>(Hook hook, const TKit::TierPath &filepath, const HookSpecs &specs);
 
-template Result<> Hook_Precompile<D2>(Resource handle, const HookPrecompileOptions &opts);
-template Result<> Hook_Precompile<D3>(Resource handle, const HookPrecompileOptions &opts);
+template Result<> Hook_Precompile<D2>(Hook handle, const HookPrecompileOptions &opts);
+template Result<> Hook_Precompile<D3>(Hook handle, const HookPrecompileOptions &opts);
 
-template void Hook_Destroy<D2>(Resource handle);
-template void Hook_Destroy<D3>(Resource handle);
+template void Hook_Destroy<D2>(Hook handle);
+template void Hook_Destroy<D3>(Hook handle);
 
-template bool vertexHook_IsResourceValid<D2>(u32 id);
-template bool vertexHook_IsResourceValid<D3>(u32 id);
+template bool vertexHook_IsResourceValid<D2>(ResourceId id);
+template bool vertexHook_IsResourceValid<D3>(ResourceId id);
 
-template bool fragmentHook_IsResourceValid<D2>(u32 id);
-template bool fragmentHook_IsResourceValid<D3>(u32 id);
+template bool fragmentHook_IsResourceValid<D2>(ResourceId id);
+template bool fragmentHook_IsResourceValid<D3>(ResourceId id);
 
 template HookShaders Hook_GetFromRenderState<D2>(RenderPass rpass, Geometry geo, RenderState state);
 template HookShaders Hook_GetFromRenderState<D3>(RenderPass rpass, Geometry geo, RenderState state);
 
-template HookStage Hook_GetStage<D2>(Resource handle);
-template HookStage Hook_GetStage<D3>(Resource handle);
+template HookStage Hook_GetStage<D2>(Hook handle);
+template HookStage Hook_GetStage<D3>(Hook handle);
 } // namespace Onyx

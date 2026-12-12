@@ -858,8 +858,8 @@ struct AudioState
     // the panel's source and a beeping source that orbits the listener
     Synth InstrumentSynth{};
     Synth SpatialSynth{};
-    Onyx::Resource Instrument = Onyx::NullHandle;
-    Onyx::Resource Spatial = Onyx::NullHandle;
+    Onyx::Audio Instrument = Onyx::NullHandle;
+    Onyx::Audio Spatial = Onyx::NullHandle;
 
     // settings, applied every frame
     u32 Wave = Wave_Sine;
@@ -1050,7 +1050,7 @@ struct HookSlot
     const char *Name = "";
     Onyx::HookStage Stage = Onyx::HookStage_Fragment;
     u32 Dimension = 0; // 0 for 2D, 1 for 3D
-    Onyx::Resource Handle = Onyx::NullHandle;
+    Onyx::Hook Handle = Onyx::NullHandle;
     Path File{};
     VaryingArray Varyings{};       // as edited
     VaryingArray LoadedVaryings{}; // as the hook was loaded with
@@ -1072,8 +1072,8 @@ struct ReadbackState
     f32 RequestedAt = 0.f;
     TKit::DynamicArray<std::byte> Data{};
     // the last image read back, shown in the panel
-    Onyx::Resource Image = Onyx::NullHandle;
-    Onyx::Resource Texture = Onyx::NullHandle;
+    Onyx::Image Image = Onyx::NullHandle;
+    Onyx::Texture Texture = Onyx::NullHandle;
     u32v2 ImageSize{0};
     f32 ArrivedAt = -100.f;
     f32 Latency = 0.f;
@@ -1130,9 +1130,9 @@ struct App
     Onyx::RenderTexture *RtScaled = nullptr;
     Onyx::RenderTexture *RtFixed = nullptr;
 
-    Onyx::Resource Lit2 = Onyx::NullHandle;
-    Onyx::Resource Occluder2 = Onyx::NullHandle;
-    Onyx::Resource Mat3 = Onyx::NullHandle;
+    Onyx::Material Lit2 = Onyx::NullHandle;
+    Onyx::Material Occluder2 = Onyx::NullHandle;
+    Onyx::Material Mat3 = Onyx::NullHandle;
 
     RenderSettings Render{};
     LightSettings Lights{};
@@ -1650,9 +1650,9 @@ template <Onyx::Dimension D> static void tallyContext(UsageTally<D> &tally, cons
         const Onyx::InstanceMeshGroup &dynamic = data.DynamicMeshes.GetValue(i);
 
         // a dynamic mesh's vertices and indices are copied again for every range that draws it
-        for (const u32 rid : dynamic.Registry.Ids)
+        for (const Onyx::ResourceId rid : dynamic.Registry.Ids)
         {
-            const u32 instances = dynamic.Buffers[rid].Instances;
+            const u32 instances = dynamic.Buffers[rid.Value].Instances;
             addRange(Onyx::Geometry_Dynamic, instances, state);
             if (instances == 0)
                 continue;
@@ -1670,9 +1670,9 @@ template <Onyx::Dimension D> static void tallyContext(UsageTally<D> &tally, cons
             const Onyx::InstancePoolGroup &pools = data.Meshes[type].GetValue(i);
             for (const Onyx::ResourcePoolId pid : pools.Registry.Ids)
             {
-                const Onyx::InstanceMeshGroup &meshes = pools.ResourceGroups[pid];
-                for (const u32 rid : meshes.Registry.Ids)
-                    addRange(poolGeometries[type], meshes.Buffers[rid].Instances, state);
+                const Onyx::InstanceMeshGroup &meshes = pools.ResourceGroups[pid.Value];
+                for (const Onyx::ResourceId rid : meshes.Registry.Ids)
+                    addRange(poolGeometries[type], meshes.Buffers[rid.Value].Instances, state);
             }
         }
 
@@ -1728,11 +1728,11 @@ template <Onyx::Dimension D> static void measurePools(UsageMeters &meters)
     const Onyx::DefaultResources &res = Onyx::Resources_GetDefault();
     const Onyx::SpecificDefaultResources<D> &dres = res.GetResources<D>();
     TKit::FixedArray<u32, Usage_Count> &now = meters.Now;
-    const auto pool = [&](const TKit::Span<const Onyx::Resource> meshes, const Onyx::ResourcePool handle,
-                          const UsageMeter vertices) {
+    const auto pool = [&]<typename Mesh>(const TKit::Span<const Mesh> meshes, const Onyx::ResourcePool handle,
+                                         const UsageMeter vertices) {
         u32 v = 0;
         u32 i = 0;
-        for (const Onyx::Resource mesh : meshes)
+        for (const Mesh mesh : meshes)
             addPoolFill(v, i, Onyx::Mesh_GetRange<D>(mesh));
         now[vertices] = v;
         now[vertices + 1] = i;
@@ -1740,10 +1740,10 @@ template <Onyx::Dimension D> static void measurePools(UsageMeters &meters)
     };
     if constexpr (D == D2)
     {
-        const Onyx::Resource statics[] = {dres.Triangle, dres.Quad};
-        const Onyx::Resource parametrics[] = {dres.Stadium, dres.RoundedRect};
-        pool(TKit::Span<const Onyx::Resource>(statics), dres.StaticPool, Usage_StaticPoolVertices);
-        pool(TKit::Span<const Onyx::Resource>(parametrics), dres.ParametricPool, Usage_ParametricPoolVertices);
+        const Onyx::StaticMesh statics[] = {dres.Triangle, dres.Quad};
+        const Onyx::ParametricMesh parametrics[] = {dres.Stadium, dres.RoundedRect};
+        pool(TKit::Span<const Onyx::StaticMesh>(statics), dres.StaticPool, Usage_StaticPoolVertices);
+        pool(TKit::Span<const Onyx::ParametricMesh>(parametrics), dres.ParametricPool, Usage_ParametricPoolVertices);
 
         u32 v = 0;
         u32 i = 0;
@@ -1756,11 +1756,11 @@ template <Onyx::Dimension D> static void measurePools(UsageMeters &meters)
     }
     else
     {
-        const Onyx::Resource statics[] = {dres.Triangle, dres.Quad, dres.Box, dres.Sphere, dres.Cylinder};
-        const Onyx::Resource parametrics[] = {dres.Stadium, dres.RoundedRect, dres.Capsule, dres.RoundedBox,
-                                              dres.Torus};
-        pool(TKit::Span<const Onyx::Resource>(statics), dres.StaticPool, Usage_StaticPoolVertices);
-        pool(TKit::Span<const Onyx::Resource>(parametrics), dres.ParametricPool, Usage_ParametricPoolVertices);
+        const Onyx::StaticMesh statics[] = {dres.Triangle, dres.Quad, dres.Box, dres.Sphere, dres.Cylinder};
+        const Onyx::ParametricMesh parametrics[] = {dres.Stadium, dres.RoundedRect, dres.Capsule, dres.RoundedBox,
+                                                    dres.Torus};
+        pool(TKit::Span<const Onyx::StaticMesh>(statics), dres.StaticPool, Usage_StaticPoolVertices);
+        pool(TKit::Span<const Onyx::ParametricMesh>(parametrics), dres.ParametricPool, Usage_ParametricPoolVertices);
     }
     now[Usage_DynamicMeshes] = Onyx::DynamicMesh_GetCount<D>();
 }
@@ -2050,8 +2050,8 @@ static void applyHooks([[maybe_unused]] const App &app, [[maybe_unused]] Onyx::R
     const HookSlot &vertex = slots[D == D2 ? HookSlot_Vertex2 : HookSlot_Vertex3];
     const HookSlot &fragment = slots[D == D2 ? HookSlot_Fragment2 : HookSlot_Fragment3];
     const bool applyFragment = isHookApplied(fragment) && !fragmentHookBlocker(vertex, fragment);
-    ctx->VertexHook(isHookApplied(vertex) ? vertex.Handle : Onyx::NullHandle);
-    ctx->FragmentHook(applyFragment ? fragment.Handle : Onyx::NullHandle);
+    ctx->VertexHook(isHookApplied(vertex) ? vertex.Handle : Onyx::Hook{Onyx::NullHandle});
+    ctx->FragmentHook(applyFragment ? fragment.Handle : Onyx::Hook{Onyx::NullHandle});
 #endif
 }
 
@@ -2764,7 +2764,7 @@ static u32 synthesize(Synth &synth, f32 *out, const u32 frameCount, const u32 ch
 
 // custom sources need a seek callback to loop or to play again after ending: miniaudio does both by seeking back to
 // frame 0. it may run on the main thread (Audio_Play after the end) or the audio thread (looping, deferred seeks)
-static Onyx::Resource createSource(Synth &synth, const Onyx::AudioFlags flags)
+static Onyx::Audio createSource(Synth &synth, const Onyx::AudioFlags flags)
 {
     synth.SampleRate = Onyx::Audio_GetSampleRate();
     return ONYX_CHECK_RESULT(
@@ -3435,7 +3435,7 @@ static bool matchesFilter(const TestRunner &tr, const TestEntry &test)
 // the gui's own fold arrows, or plain characters with a font that lacks them
 static Onyx::CodePoint foldArrow(const Onyx::Gui *ui, const bool open)
 {
-    const Onyx::Resource font = ui->GetMainNativeWindow()->Context->GetState().Font;
+    const Onyx::Font font = ui->GetMainNativeWindow()->Context->GetState().Font;
     const Onyx::CodePoint arrow = open ? Onyx::CodePoint_ArrowDown : Onyx::CodePoint_ArrowRight;
     return Onyx::Font_HasGlyph(font, arrow) ? arrow : Onyx::CodePoint(open ? 'v' : '>');
 }
@@ -6261,7 +6261,7 @@ static void setupCategories(App &app)
     resources.Title = "Resources";
     resources.Summary = "Default resources, materials, fonts, pools, and every maximum against what is used of it";
     resources.Concepts =
-        "Meshes, fonts, materials, samplers, images and textures are referred to by handles (Onyx::Resource). Unlike "
+        "Meshes, fonts, materials, samplers, images and textures are referred to by typed handles. Unlike "
         "raw Graphite handles, they are bound and ready to use: give a handle to a context or a material and it just "
         "works. Meshes and fonts are grouped in pools. Registering a resource only records it: Resources_Sync uploads "
         "everything pending to the GPU, so sync after a batch of registrations.\n\nOnyx::Initialize sizes the "

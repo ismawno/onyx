@@ -47,13 +47,13 @@ enum StatusFlagBit : StatusFlags
 template <typename Vertex> struct MeshInfo
 {
     MeshRange Range;
-    Resource Bounds;
+    Bounds Bounds;
 };
 
 template <Dimension D> struct MeshInfo<ParametricVertex<D>>
 {
     MeshRange Range;
-    Resource Bounds;
+    Bounds Bounds;
     ParametricShape Shape;
 };
 
@@ -61,11 +61,11 @@ template <> struct MeshInfo<GlyphVertex>
 {
     MeshRange Range;
     FontInfo Info{};
-    Resource AtlasImage = NullHandle;
-    Resource AtlasTexture = NullHandle;
+    Image AtlasImage = NullHandle;
+    Texture AtlasTexture = NullHandle;
 };
 
-template <typename Vertex> struct MeshPool
+template <typename Vertex> struct MeshPoolInfo
 {
     Graph::Buffer VertexBuffer = Graph::NullHandle;
     Graph::Buffer IndexBuffer = Graph::NullHandle;
@@ -79,11 +79,11 @@ template <typename Vertex> struct MeshPool
 
 template <typename Vertex> struct MeshResourceData
 {
-    TKit::StaticHive<MeshPool<Vertex>, ONYX_POSSIBLE_RESOURCE_POOLS> Pools{};
+    TKit::StaticHive<MeshPoolInfo<Vertex>, ONYX_POSSIBLE_RESOURCE_POOLS, ResourcePoolId> Pools{};
     TKit::StaticArray<ResourcePool, ONYX_POSSIBLE_RESOURCE_POOLS> ToDestroy{};
 };
 
-template <> struct MeshPool<GlyphVertex>
+template <> struct MeshPoolInfo<GlyphVertex>
 {
     Graph::Buffer VertexBuffer = Graph::NullHandle;
     Graph::Buffer IndexBuffer = Graph::NullHandle;
@@ -97,21 +97,21 @@ template <> struct MeshPool<GlyphVertex>
 };
 
 template <Dimension D> using StaticMeshResourceData = MeshResourceData<StaticVertex<D>>;
-template <Dimension D> using StaticMeshPool = MeshPool<StaticVertex<D>>;
+template <Dimension D> using StaticMeshPoolInfo = MeshPoolInfo<StaticVertex<D>>;
 template <Dimension D> using StaticMeshInfo = MeshInfo<StaticVertex<D>>;
 
 template <Dimension D> using ParametricMeshResourceData = MeshResourceData<ParametricVertex<D>>;
-template <Dimension D> using ParametricMeshPool = MeshPool<ParametricVertex<D>>;
+template <Dimension D> using ParametricMeshPoolInfo = MeshPoolInfo<ParametricVertex<D>>;
 template <Dimension D> using ParametricMeshInfo = MeshInfo<ParametricVertex<D>>;
 
 using FontResourceData = MeshResourceData<GlyphVertex>;
-using FontPool = MeshPool<GlyphVertex>;
+using FontPoolInfo = MeshPoolInfo<GlyphVertex>;
 using FontMeshInfo = MeshInfo<GlyphVertex>;
 
 template <typename T> struct DeviceHive
 {
     Graph::Buffer Buffer = Graph::NullHandle;
-    TKit::ArenaHive<T> Elements{};
+    TKit::ArenaHive<T, ResourceId> Elements{};
     StatusFlags Flags = 0;
 };
 
@@ -121,44 +121,47 @@ template <Dimension D> using BoundsResourceData = DeviceHive<BoundsData<D>>;
 struct ImageInfo
 {
     Graph::Image Image = Graph::NullHandle;
-    TKit::TierArray<Resource> Textures{};
+    TKit::TierArray<Texture> Textures{};
 };
 
-template <typename T> struct ArenaResourceData
+template <typename T, typename H> struct ArenaResourceData
 {
-    TKit::ArenaHive<T> Resources{};
-    TKit::ArenaArray<Resource> ToDestroy{};
+    TKit::ArenaHive<T, ResourceId> Resources{};
+    TKit::ArenaArray<H> ToDestroy{};
 };
 
-using ImageResourceData = ArenaResourceData<ImageInfo>;
+using ImageResourceData = ArenaResourceData<ImageInfo, Image>;
 
-struct Texture
+// render textures offset their texture id through these, which live in their own hive
+using TextureOffsetId = TypedHandle<struct TextureOffsetIdTag>;
+
+struct TextureInfo
 {
     // Image may be null!! in case of render textures, whose backed image itself is handled by the render texture
-    Resource Image;
+    Image Image;
     Graph::ImageView View;
-    u32 OffsetId;
+    TextureOffsetId OffsetId;
 };
 
 struct SamplerResourceData
 {
-    TKit::StaticHive<Graph::Sampler, ONYX_MAX_SAMPLERS> Resources{};
-    TKit::StaticArray<Resource, ONYX_MAX_SAMPLERS> ToDestroy{};
+    TKit::StaticHive<Graph::Sampler, ONYX_MAX_SAMPLERS, ResourceId> Resources{};
+    TKit::StaticArray<Sampler, ONYX_MAX_SAMPLERS> ToDestroy{};
 };
 
 struct TextureResourceData
 {
-    TKit::StaticHive<Texture, ONYX_MAX_TEXTURES> Resources{};
-    TKit::StaticHive<i32, ONYX_POSSIBLE_TEXTURE_OFFSET_IDS> Offsets{};
-    TKit::StaticArray<Resource, ONYX_MAX_TEXTURES> ToDestroy{};
+    TKit::StaticHive<TextureInfo, ONYX_MAX_TEXTURES, ResourceId> Resources{};
+    TKit::StaticHive<i32, ONYX_POSSIBLE_TEXTURE_OFFSET_IDS, TextureOffsetId> Offsets{};
+    TKit::StaticArray<Texture, ONYX_MAX_TEXTURES> ToDestroy{};
     Graph::Buffer OffsetBuffer = Graph::NullHandle;
-    u32 DefaultOffsetId;
+    TextureOffsetId DefaultOffsetId;
 };
 
 template <Dimension D> struct ResourceData
 {
     StaticMeshResourceData<D> StaticMeshes{};
-    TKit::StaticHive<DynamicMeshData<D>, ONYX_MAX_MESH_IDS_PER_POOL> DynamicMeshes{};
+    TKit::StaticHive<DynamicMeshData<D>, ONYX_MAX_MESH_IDS_PER_POOL, ResourceId> DynamicMeshes{};
     ParametricMeshResourceData<D> ParametricMeshes{};
     MaterialResourceData<D> Materials{};
     BoundsResourceData<D> BoundingBoxes{};
@@ -287,7 +290,7 @@ void Resources_Initialize()
 
 template <typename Vertex> static void meshes_Terminate(MeshResourceData<Vertex> &meshData)
 {
-    for (MeshPool<Vertex> &pool : meshData.Pools)
+    for (MeshPoolInfo<Vertex> &pool : meshData.Pools)
     {
         Graph::Buffer_Destroy(pool.VertexBuffer);
         Graph::Buffer_Destroy(pool.IndexBuffer);
@@ -351,7 +354,7 @@ static Graph::Sampler sampler_Create(const SamplerData &data)
     return Graph::Sampler_Create(specs);
 }
 
-static Graph::Sampler sampler_Get(const Resource handle)
+static Graph::Sampler sampler_Get(const Sampler handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Sampler);
 
@@ -359,7 +362,7 @@ static Graph::Sampler sampler_Get(const Resource handle)
     return s_Samplers->Resources[sid];
 }
 
-static void sampler_WriteDescriptors(const Resource handle)
+static void sampler_WriteDescriptors(const Sampler handle)
 {
     const Graph::Sampler sampler = sampler_Get(handle);
     if (Graph::IsValidationEnabled())
@@ -368,17 +371,21 @@ static void sampler_WriteDescriptors(const Resource handle)
                                             .CString());
 
     const ResourceId sid = Handle_GetResourceId(handle);
-    Renderer_WriteSamplerDescriptor<D2>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Shaded, sid);
-    Renderer_WriteSamplerDescriptor<D2>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Flat, sid);
-    Renderer_WriteSamplerDescriptor<D2>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Shadow, sid);
-    Renderer_WriteSamplerDescriptor<D3>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Shaded, sid);
-    Renderer_WriteSamplerDescriptor<D3>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Flat, sid);
-    Renderer_WriteSamplerDescriptor<D3>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Shadow, sid);
+    Renderer_WriteSamplerDescriptor<D2>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Shaded,
+                                        sid.Value);
+    Renderer_WriteSamplerDescriptor<D2>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Flat, sid.Value);
+    Renderer_WriteSamplerDescriptor<D2>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Shadow,
+                                        sid.Value);
+    Renderer_WriteSamplerDescriptor<D3>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Shaded,
+                                        sid.Value);
+    Renderer_WriteSamplerDescriptor<D3>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Flat, sid.Value);
+    Renderer_WriteSamplerDescriptor<D3>(ONYX_GEOMETRY_PASS_SAMPLERS_BINDING_POINT, sampler, RenderPass_Shadow,
+                                        sid.Value);
 }
 
-template <Dimension D> static void sampler_RemoveReferences(const Resource handle)
+template <Dimension D> static void sampler_RemoveReferences(const Sampler handle)
 {
-    const auto updateRef = [handle](Resource &toUpdate) -> StatusFlags {
+    const auto updateRef = [handle](Sampler &toUpdate) -> StatusFlags {
         if (toUpdate == handle)
         {
             toUpdate = NullHandle;
@@ -392,19 +399,19 @@ template <Dimension D> static void sampler_RemoveReferences(const Resource handl
         if constexpr (D == D2)
             materials.Flags |= updateRef(mat.Sampler);
         else
-            for (Resource &h : mat.Samplers)
+            for (Sampler &h : mat.Samplers)
                 materials.Flags |= updateRef(h);
 }
 
-Resource Sampler_Create(const SamplerData &data)
+Sampler Sampler_Create(const SamplerData &data)
 {
     const ResourceId sid = s_Samplers->Resources.Insert(sampler_Create(data));
-    const Resource handle = Handle_CreateForResource(Resource_Sampler, sid);
+    const Sampler handle = Handle_CreateForResource(Resource_Sampler, sid);
     sampler_WriteDescriptors(handle);
     return handle;
 }
 
-void Sampler_Update(const Resource handle, const SamplerData &data)
+void Sampler_Update(const Sampler handle, const SamplerData &data)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Sampler);
 
@@ -414,7 +421,7 @@ void Sampler_Update(const Resource handle, const SamplerData &data)
     sampler_WriteDescriptors(handle);
 }
 
-void Sampler_Destroy(const Resource handle)
+void Sampler_Destroy(const Sampler handle)
 {
     TKIT_LOG_DEBUG("[ONYX][RESOURCES]    Destroying sampler with handle {:#010x} an id {}", handle,
                    Handle_GetResourceId(handle));
@@ -428,13 +435,13 @@ void Sampler_Destroy(const Resource handle)
     s_Samplers->Resources.Remove(sid);
 }
 
-void Sampler_Release(const Resource handle)
+void Sampler_Release(const Sampler handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Sampler);
     s_Samplers->ToDestroy.Append(handle);
 }
 
-static ImageInfo &image_Get(const Resource handle)
+static ImageInfo &image_Get(const Image handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Image);
 
@@ -488,11 +495,11 @@ static Graph::Image image_Create(const ImageData &data)
     return img;
 }
 
-Resource Image_Create(const ImageData &data)
+Image Image_Create(const ImageData &data)
 {
     const ResourceId iid = s_Images->Resources.Insert();
     ImageInfo &img = s_Images->Resources[iid];
-    const Resource handle = Handle_CreateForResource(Resource_Image, iid);
+    const Image handle = Handle_CreateForResource(Resource_Image, iid);
 
     img.Image = image_Create(data);
 
@@ -505,16 +512,16 @@ Resource Image_Create(const ImageData &data)
     return handle;
 }
 
-static void texture_Destroy(const Resource handle);
-void Image_Destroy(const Resource handle)
+static void texture_Destroy(const Texture handle);
+void Image_Destroy(const Image handle)
 {
     TKIT_LOG_DEBUG("[ONYX][RESOURCES]    Destroying image with handle {:#010x} and id {}", handle,
                    Handle_GetResourceId(handle));
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Image);
 
     ImageInfo &img = image_Get(handle);
-    const TKit::StackArray<Resource> texs = img.Textures;
-    for (const Resource tex : texs)
+    const TKit::StackArray<Texture> texs = img.Textures;
+    for (const Texture tex : texs)
         texture_Destroy(tex);
     img.Textures.Clear();
 
@@ -523,19 +530,19 @@ void Image_Destroy(const Resource handle)
     s_Images->Resources.Remove(iid);
 }
 
-void Image_Release(const Resource handle)
+void Image_Release(const Image handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Image);
     s_Images->ToDestroy.Append(handle);
 }
 
-void Image_Update(const Resource handle, const ImageData &data)
+void Image_Update(const Image handle, const ImageData &data)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Image);
 
     ImageInfo &img = image_Get(handle);
-    const TKit::StackArray<Resource> texs = img.Textures;
-    for (const Resource tex : texs)
+    const TKit::StackArray<Texture> texs = img.Textures;
+    for (const Texture tex : texs)
         Texture_Destroy(tex);
     img.Textures.Clear();
 
@@ -546,25 +553,26 @@ void Image_Update(const Resource handle, const ImageData &data)
 static void texture_WriteDescriptors(const Graph::ImageView view, const ResourceId tid)
 {
     const Graph::DescriptorImageInfo info = Graph::DescriptorImageInfo::Create(view, Graph::ImageLayout_ShaderReadOnly);
-    Renderer_WriteImageDescriptor<D2>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Shaded, tid);
-    Renderer_WriteImageDescriptor<D2>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Flat, tid);
-    Renderer_WriteImageDescriptor<D2>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Shadow, tid);
-    Renderer_WriteImageDescriptor<D3>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Shaded, tid);
-    Renderer_WriteImageDescriptor<D3>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Flat, tid);
-    Renderer_WriteImageDescriptor<D3>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Shadow, tid);
+    Renderer_WriteImageDescriptor<D2>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Shaded, tid.Value);
+    Renderer_WriteImageDescriptor<D2>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Flat, tid.Value);
+    Renderer_WriteImageDescriptor<D2>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Shadow, tid.Value);
+    Renderer_WriteImageDescriptor<D3>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Shaded, tid.Value);
+    Renderer_WriteImageDescriptor<D3>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Flat, tid.Value);
+    Renderer_WriteImageDescriptor<D3>(ONYX_GEOMETRY_PASS_TEXTURES_BINDING_POINT, info, RenderPass_Shadow, tid.Value);
 }
 
-static Resource texture_Create(const Graph::ImageView imageView, const u32 offsetId, const Resource image = NullHandle)
+static Texture texture_Create(const Graph::ImageView imageView, const TextureOffsetId offsetId,
+                              const Image image = NullHandle)
 {
     const ResourceId tid = s_Textures->Resources.Insert();
-    Texture &tex = s_Textures->Resources[tid];
+    TextureInfo &tex = s_Textures->Resources[tid];
     tex.Image = image;
     tex.View = imageView;
     tex.OffsetId = offsetId;
 
     texture_WriteDescriptors(imageView, tid);
 
-    const Resource handle = Handle_CreateForResource(Resource_Texture, tid);
+    const Texture handle = Handle_CreateForResource(Resource_Texture, tid);
     if (image != NullHandle)
     {
         ImageInfo &img = image_Get(image);
@@ -573,7 +581,7 @@ static Resource texture_Create(const Graph::ImageView imageView, const u32 offse
     return handle;
 }
 
-Resource Texture_Create(const Resource handle, const u32 viewIndex)
+Texture Texture_Create(const Image handle, const u32 viewIndex)
 {
     const Graph::Image img = image_Get(handle).Image;
     const Graph::ImageView view =
@@ -581,9 +589,9 @@ Resource Texture_Create(const Resource handle, const u32 viewIndex)
     return texture_Create(view, s_Textures->DefaultOffsetId, handle);
 }
 
-template <Dimension D> static void texture_RemoveReferences(const Resource handle)
+template <Dimension D> static void texture_RemoveReferences(const Texture handle)
 {
-    const auto updateRef = [handle](Resource &toUpdate) -> StatusFlags {
+    const auto updateRef = [handle](Texture &toUpdate) -> StatusFlags {
         if (toUpdate == handle)
         {
             toUpdate = NullHandle;
@@ -597,14 +605,14 @@ template <Dimension D> static void texture_RemoveReferences(const Resource handl
         if constexpr (D == D2)
             materials.Flags |= updateRef(mat.Texture);
         else
-            for (Resource &h : mat.Textures)
+            for (Texture &h : mat.Textures)
                 materials.Flags |= updateRef(h);
 }
 
-static void texture_UnlinkImage(const Resource handle)
+static void texture_UnlinkImage(const Texture handle)
 {
     const ResourceId tid = Handle_GetResourceId(handle);
-    Texture &tex = s_Textures->Resources[tid];
+    TextureInfo &tex = s_Textures->Resources[tid];
     if (tex.Image != NullHandle)
     {
         auto &texs = image_Get(tex.Image).Textures;
@@ -617,7 +625,7 @@ static void texture_UnlinkImage(const Resource handle)
     }
 }
 
-static void texture_Destroy(const Resource handle)
+static void texture_Destroy(const Texture handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Texture);
 
@@ -627,7 +635,7 @@ static void texture_Destroy(const Resource handle)
     texture_RemoveReferences<D3>(handle);
 
     const ResourceId tid = Handle_GetResourceId(handle);
-    const Texture &tex = s_Textures->Resources[tid];
+    const TextureInfo &tex = s_Textures->Resources[tid];
     if (tex.OffsetId != s_Textures->DefaultOffsetId)
         s_Textures->Offsets.Remove(tex.OffsetId);
 
@@ -635,9 +643,9 @@ static void texture_Destroy(const Resource handle)
 }
 
 #ifdef TKIT_ENABLE_ENSURE
-void texture_CheckNotAtlas(const Resource handle)
+void texture_CheckNotAtlas(const Texture handle)
 {
-    for (const FontPool &fpool : s_FontData->Pools)
+    for (const FontPoolInfo &fpool : s_FontData->Pools)
         for (const FontMeshInfo &finfo : fpool.Meshes)
         {
             TKIT_ENSURE(
@@ -650,24 +658,24 @@ void texture_CheckNotAtlas(const Resource handle)
 }
 #endif
 
-void Texture_Destroy(const Resource handle)
+void Texture_Destroy(const Texture handle)
 {
 #ifdef TKIT_ENABLE_ENSURE
     texture_CheckNotAtlas(handle);
 #endif
     texture_Destroy(handle);
 }
-void Texture_Release(const Resource handle)
+void Texture_Release(const Texture handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Texture);
     s_Textures->ToDestroy.Append(handle);
 }
 
-static void texture_Update(const Resource handle, const Graph::ImageView view, const Resource image = NullHandle)
+static void texture_Update(const Texture handle, const Graph::ImageView view, const Image image = NullHandle)
 {
     texture_UnlinkImage(handle);
     const ResourceId tid = Handle_GetResourceId(handle);
-    Texture &tex = s_Textures->Resources[tid];
+    TextureInfo &tex = s_Textures->Resources[tid];
 
     tex.Image = image;
     tex.View = view;
@@ -681,7 +689,7 @@ static void texture_Update(const Resource handle, const Graph::ImageView view, c
     }
 }
 
-void Texture_Update(const Resource handle, const Resource image, const u32 viewIndex)
+void Texture_Update(const Texture handle, const Image image, const u32 viewIndex)
 {
 #ifdef TKIT_ENABLE_ENSURE
     texture_CheckNotAtlas(handle);
@@ -692,16 +700,16 @@ void Texture_Update(const Resource handle, const Resource image, const u32 viewI
     texture_Update(handle, view, image);
 }
 
-Resource Texture_CreateMainRenderTexture(const Graph::ImageView view)
+Texture Texture_CreateMainRenderTexture(const Graph::ImageView view)
 {
-    const u32 ofid = s_Textures->Offsets.Insert(0);
+    const TextureOffsetId ofid = s_Textures->Offsets.Insert(0);
     return texture_Create(view, ofid);
 }
-Resource Texture_CreateSecondaryRenderTexture(const Graph::ImageView view)
+Texture Texture_CreateSecondaryRenderTexture(const Graph::ImageView view)
 {
     return texture_Create(view, s_Textures->DefaultOffsetId);
 }
-void Texture_UpdateHandleOffset(const Resource handle, const Resource target)
+void Texture_UpdateHandleOffset(const Texture handle, const Texture target)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Texture);
     ONYX_CHECK_RESOURCE_HANDLE(target, Resource_Texture);
@@ -709,20 +717,20 @@ void Texture_UpdateHandleOffset(const Resource handle, const Resource target)
     const ResourceId tid = Handle_GetResourceId(handle);
     const ResourceId targid = Handle_GetResourceId(target);
 
-    const Texture &tex = s_Textures->Resources[tid];
+    const TextureInfo &tex = s_Textures->Resources[tid];
     TKIT_ASSERT(
         tex.OffsetId != s_Textures->DefaultOffsetId,
         "[ONYX][RESOURCES] Cannot modify the offset that belongs to the default offset id. It must remain at 0");
 
-    s_Textures->Offsets[tex.OffsetId] = i32(targid) - i32(tid);
+    s_Textures->Offsets[tex.OffsetId] = i32(targid.Value) - i32(tid.Value);
 }
 
-void Texture_UpdateRenderTexture(const Resource handle, const Graph::ImageView view)
+void Texture_UpdateRenderTexture(const Texture handle, const Graph::ImageView view)
 {
     texture_Update(handle, view);
 }
 
-template <Dimension D> static u32 bounds_Create(const BoundsData<D> &data)
+template <Dimension D> static Bounds bounds_Create(const BoundsData<D> &data)
 {
     TKIT_ASSERT(getData<D>().BoundingBoxes.Elements.GetSize() < GetSpecs().GetSpecific<D>().MaxBounds,
                 "[ONYX][RESOURCES] Every {}D static and parametric mesh registers its bounds, and there are already "
@@ -732,19 +740,19 @@ template <Dimension D> static u32 bounds_Create(const BoundsData<D> &data)
     return resource_CreateWithHive(Resource_Bounds, data, getData<D>().BoundingBoxes);
 }
 
-template <Dimension D> static void bounds_Update(const Resource handle, const BoundsData<D> &data)
+template <Dimension D> static void bounds_Update(const Bounds handle, const BoundsData<D> &data)
 {
     CHECK_RESOURCE_HANDLE_WITH_DIM(handle, Resource_Bounds, D);
     resource_UpdateWithHive(handle, data, getData<D>().BoundingBoxes);
 }
 
-template <Dimension D> static void bounds_Destroy(const Resource handle)
+template <Dimension D> static void bounds_Destroy(const Bounds handle)
 {
     CHECK_RESOURCE_HANDLE_WITH_DIM(handle, Resource_Bounds, D);
     resource_DestroyWithHive(handle, getData<D>().BoundingBoxes);
 }
 
-template <Dimension D> const BoundsData<D> &Bounds_GetData(const Resource handle)
+template <Dimension D> const BoundsData<D> &Bounds_GetData(const Bounds handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Bounds);
 
@@ -766,7 +774,7 @@ static ResourcePool resourcePool_CreateForMeshes(const ResourceType rtype, MeshR
         Graph::Buffer_Create(maxIndices * sizeof(Index), Graph::BufferFlag_DeviceLocal | Graph::BufferFlag_Index);
 
     const ResourcePoolId pid = data.Pools.Insert();
-    MeshPool<Vertex> &mpool = data.Pools[pid];
+    MeshPoolInfo<Vertex> &mpool = data.Pools[pid];
     mpool.VertexBuffer = vbuffer;
     mpool.IndexBuffer = ibuffer;
     mpool.MaxVertices = maxVertices;
@@ -792,7 +800,7 @@ static void resourcePool_DestroyForMeshes(const ResourcePool pool, MeshResourceD
 {
     TKIT_LOG_DEBUG("[ONYX][RESOURCES]    Destroying mesh pool with handle {:#010x}", pool);
     const ResourcePoolId pid = Handle_GetResourcePoolId(pool);
-    MeshPool<Vertex> &mpool = meshes.Pools[pid];
+    MeshPoolInfo<Vertex> &mpool = meshes.Pools[pid];
     if constexpr (!std::is_same_v<Vertex, GlyphVertex>)
         for (const MeshInfo<Vertex> &minfo : mpool.Meshes)
             bounds_Destroy<Vertex::Dim>(minfo.Bounds);
@@ -811,10 +819,10 @@ static Resource resourcePool_RegisterMesh(const ResourcePool pool, MeshResourceD
 
     const ResourcePoolId pid = Handle_GetResourcePoolId(pool);
 
-    MeshPool<Vertex> &mpool = meshes.Pools[pid];
+    MeshPoolInfo<Vertex> &mpool = meshes.Pools[pid];
     mpool.Flags = StatusFlag_NeedsSync;
 
-    const ResourceId mid = mpool.Meshes.GetSize();
+    const ResourceId mid{mpool.Meshes.GetSize()};
     const u32 vcount = mpool.Vertices.GetSize();
     const u32 icount = mpool.Indices.GetSize();
 
@@ -893,16 +901,17 @@ template <Dimension D> void ResourcePool_Destroy(const ResourcePool pool)
     }
 }
 
-template <Dimension D> Resource ResourcePool_RegisterMesh(const ResourcePool pool, const StaticMeshData<D> &data)
+template <Dimension D> StaticMesh ResourcePool_RegisterMesh(const StaticMeshPool pool, const StaticMeshData<D> &data)
 {
     return resourcePool_RegisterMesh(pool, getData<D>().StaticMeshes, data);
 }
-template <Dimension D> Resource ResourcePool_RegisterMesh(const ResourcePool pool, const ParametricMeshData<D> &data)
+template <Dimension D>
+ParametricMesh ResourcePool_RegisterMesh(const ParametricMeshPool pool, const ParametricMeshData<D> &data)
 {
     return resourcePool_RegisterMesh(pool, getData<D>().ParametricMeshes, data);
 }
 
-template <Dimension D> TKit::Span<const u32> ResourcePool_GetIds(const ResourceType rtype)
+template <Dimension D> TKit::Span<const ResourcePoolId> ResourcePool_GetIds(const ResourceType rtype)
 {
     switch (rtype)
     {
@@ -915,7 +924,7 @@ template <Dimension D> TKit::Span<const u32> ResourcePool_GetIds(const ResourceT
         return FontPool_GetIds();
     default:
         TKIT_FATAL("[ONYX][RESOURCES] A resource of type '{}' cannot have a resource pool", ToString(rtype));
-        return TKit::Span<const u32>{};
+        return TKit::Span<const ResourcePoolId>{};
     }
 }
 
@@ -1002,7 +1011,7 @@ template <Dimension D> MeshBuffers ResourcePool_GetMeshBuffers(const ResourcePoo
     }
 }
 
-ResourcePool FontPool_Create(const u32 maxVertices, const u32 maxIndices)
+FontPool FontPool_Create(const u32 maxVertices, const u32 maxIndices)
 {
     TKIT_ASSERT(
         maxVertices <= ONYX_POSSIBLE_FONT_POOL_VERTICES && maxIndices <= ONYX_POSSIBLE_FONT_POOL_INDICES,
@@ -1012,7 +1021,7 @@ ResourcePool FontPool_Create(const u32 maxVertices, const u32 maxIndices)
         maxVertices, maxIndices, ONYX_POSSIBLE_FONT_POOL_VERTICES, ONYX_POSSIBLE_FONT_POOL_INDICES);
     return resourcePool_CreateForMeshes(Resource_Font, *s_FontData, maxVertices, maxIndices);
 }
-void FontPool_Destroy(const ResourcePool pool)
+void FontPool_Destroy(const FontPool pool)
 {
     CHECK_POOL_HANDLE(pool, Resource_Font);
 
@@ -1021,23 +1030,23 @@ void FontPool_Destroy(const ResourcePool pool)
         Image_Destroy(finfo.AtlasImage);
     resourcePool_DestroyForMeshes(pool, *s_FontData);
 }
-void FontPool_Release(const ResourcePool pool)
+void FontPool_Release(const FontPool pool)
 {
     CHECK_POOL_HANDLE(pool, Resource_Font);
 
     s_FontData->ToDestroy.Append(pool);
 }
-Resource FontPool_RegisterFont(const ResourcePool pool, const FontData &data)
+Font FontPool_RegisterFont(const FontPool pool, const FontData &data)
 {
     CHECK_POOL_HANDLE(pool, Resource_Font);
 
     const ResourcePoolId pid = Handle_GetResourcePoolId(pool);
-    FontPool &fpool = s_FontData->Pools[pid];
+    FontPoolInfo &fpool = s_FontData->Pools[pid];
     TKIT_ASSERT(fpool.Meshes.GetSize() < ONYX_MAX_MESH_IDS_PER_POOL,
                 "[ONYX][RESOURCES] Trying to register more glyph meshes than the maximum allowed of {}",
                 ONYX_MAX_MESH_IDS_PER_POOL);
 
-    const ResourceId fid = fpool.Meshes.GetSize();
+    const ResourceId fid{fpool.Meshes.GetSize()};
     FontMeshInfo &finfo = fpool.Meshes.Append();
     finfo.Info = data.Info;
 
@@ -1085,7 +1094,7 @@ Resource FontPool_RegisterFont(const ResourcePool pool, const FontData &data)
         const f32v2 &mnuv = glyph.MinTexCoord;
         const f32v2 &mxuv = glyph.MaxTexCoord;
 
-        fpool.GlyphIdToFontId.Append(fid);
+        fpool.GlyphIdToFontId.Append(fid.Value);
         addVertex(min[0], min[1], mnuv[0], mnuv[1], 0.f, 1.f);
         addVertex(max[0], min[1], mxuv[0], mnuv[1], 1.f, 1.f);
         addVertex(min[0], max[1], mnuv[0], mxuv[1], 0.f, 0.f);
@@ -1102,11 +1111,11 @@ Resource FontPool_RegisterFont(const ResourcePool pool, const FontData &data)
 
     return Handle_CreateForResource(Resource_Font, fid, pid);
 }
-TKit::Span<const u32> FontPool_GetIds()
+TKit::Span<const ResourcePoolId> FontPool_GetIds()
 {
     return s_FontData->Pools.GetValidIds();
 }
-u32 FontPool_GetFontCount(const ResourcePool pool)
+u32 FontPool_GetFontCount(const FontPool pool)
 {
     ONYX_CHECK_RESOURCE_POOL_IS_NOT_NULL(pool);
     ONYX_CHECK_HANDLE_HAS_VALID_RESOURCE_POOL_TYPE(pool);
@@ -1115,7 +1124,7 @@ u32 FontPool_GetFontCount(const ResourcePool pool)
     const ResourcePoolId pid = Handle_GetResourcePoolId(pool);
     return s_FontData->Pools[pid].Meshes.GetSize();
 }
-u32 FontPool_GetGlyphCount(const ResourcePool pool)
+u32 FontPool_GetGlyphCount(const FontPool pool)
 {
     ONYX_CHECK_RESOURCE_POOL_IS_NOT_NULL(pool);
     ONYX_CHECK_HANDLE_HAS_VALID_RESOURCE_POOL_TYPE(pool);
@@ -1125,7 +1134,7 @@ u32 FontPool_GetGlyphCount(const ResourcePool pool)
     return s_FontData->Pools[pid].GlyphIdToFontId.GetSize();
 }
 
-MeshBuffers FontPool_GetFontBuffers(const ResourcePool pool)
+MeshBuffers FontPool_GetFontBuffers(const FontPool pool)
 {
     ONYX_CHECK_RESOURCE_POOL_IS_NOT_NULL(pool);
     ONYX_CHECK_HANDLE_HAS_VALID_RESOURCE_POOL_TYPE(pool);
@@ -1136,7 +1145,7 @@ MeshBuffers FontPool_GetFontBuffers(const ResourcePool pool)
     return {s_FontData->Pools[pid].VertexBuffer, s_FontData->Pools[pid].IndexBuffer};
 }
 
-MeshBuffers FontPool_GetGlyphBuffers(const ResourcePool pool)
+MeshBuffers FontPool_GetGlyphBuffers(const FontPool pool)
 {
     ONYX_CHECK_RESOURCE_POOL_IS_NOT_NULL(pool);
     ONYX_CHECK_HANDLE_HAS_VALID_RESOURCE_POOL_TYPE(pool);
@@ -1147,9 +1156,9 @@ MeshBuffers FontPool_GetGlyphBuffers(const ResourcePool pool)
     return {s_FontData->Pools[pid].VertexBuffer, s_FontData->Pools[pid].IndexBuffer};
 }
 
-template <Dimension D>
-static void resourcePool_CreateDefault(ResourcePool &pool, const ResourcePool fallback, const ResourceType rtype,
-                                       const u32 maxVertices, const u32 maxIndices)
+template <Dimension D, typename H>
+static void resourcePool_CreateDefault(H &pool, const H fallback, const ResourceType rtype, const u32 maxVertices,
+                                       const u32 maxIndices)
 {
     if (fallback == NullHandle)
         pool = ResourcePool_Create<D>(rtype, maxVertices, maxIndices);
@@ -1165,10 +1174,10 @@ static void mesh_Update(const Resource handle, MeshResourceData<Vertex> &meshes,
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId mid = Handle_GetResourceId(handle);
 
-    MeshPool<Vertex> &mpool = meshes.Pools[pid];
+    MeshPoolInfo<Vertex> &mpool = meshes.Pools[pid];
     mpool.Flags = StatusFlag_NeedsSync;
 
-    MeshInfo<Vertex> &minfo = mpool.Meshes[mid];
+    MeshInfo<Vertex> &minfo = mpool.Meshes[mid.Value];
     const MeshRange &layout = minfo.Range;
     TKIT_ASSERT(data.Vertices.GetSize() == layout.VertexCount && data.Indices.GetSize() == layout.IndexCount,
                 "[ONYX][RESOURCES] When updating a mesh, the vertex and index count of the previous and updated mesh "
@@ -1184,11 +1193,11 @@ static void mesh_Update(const Resource handle, MeshResourceData<Vertex> &meshes,
         minfo.Shape = data.Shape;
 }
 
-template <Dimension D> void Mesh_Update(const Resource handle, const StaticMeshData<D> &data)
+template <Dimension D> void Mesh_Update(const StaticMesh handle, const StaticMeshData<D> &data)
 {
     return mesh_Update(handle, getData<D>().StaticMeshes, data);
 }
-template <Dimension D> void Mesh_Update(const Resource handle, const ParametricMeshData<D> &data)
+template <Dimension D> void Mesh_Update(const ParametricMesh handle, const ParametricMeshData<D> &data)
 {
     return mesh_Update(handle, getData<D>().ParametricMeshes, data);
 }
@@ -1198,7 +1207,7 @@ template <typename Vertex> static MeshRange mesh_GetRange(const Resource handle,
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId mid = Handle_GetResourceId(handle);
 
-    return meshes.Pools[pid].Meshes[mid].Range;
+    return meshes.Pools[pid].Meshes[mid.Value].Range;
 }
 
 template <Dimension D> MeshRange Mesh_GetRange(const Resource handle)
@@ -1229,15 +1238,15 @@ template <Dimension D> MeshRange Mesh_GetRange(const Resource handle)
     }
 }
 
-template <typename Vertex> static Resource mesh_GetBounds(const Resource handle, MeshResourceData<Vertex> &meshes)
+template <typename Vertex> static Bounds mesh_GetBounds(const Resource handle, MeshResourceData<Vertex> &meshes)
 {
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId mid = Handle_GetResourceId(handle);
 
-    return meshes.Pools[pid].Meshes[mid].Bounds;
+    return meshes.Pools[pid].Meshes[mid.Value].Bounds;
 }
 
-template <Dimension D> Resource Mesh_GetBounds(const Resource handle)
+template <Dimension D> Bounds Mesh_GetBounds(const Resource handle)
 {
     ONYX_CHECK_RESOURCE_IS_NOT_NULL(handle);
     ONYX_CHECK_RESOURCE_POOL_IS_NOT_NULL(handle);
@@ -1257,32 +1266,32 @@ template <Dimension D> Resource Mesh_GetBounds(const Resource handle)
             "[ONYX][RESOURCES] A resource of type '{}' does not have well defined bounds. To access glyph bounds, "
             "use Bounds_GetData<D2>() with the appropiate bounds handle",
             ToString(rtype));
-        return TKIT_U32_MAX;
+        return NullHandle;
     }
 }
 
-template <Dimension D> StaticMeshData<D> Mesh_GetDataStatic(const Resource handle)
+template <Dimension D> StaticMeshData<D> Mesh_GetDataStatic(const StaticMesh handle)
 {
     return mesh_GetData(handle, getData<D>().StaticMeshes);
 }
-template <Dimension D> ParametricMeshData<D> Mesh_GetDataParametric(const Resource handle)
+template <Dimension D> ParametricMeshData<D> Mesh_GetDataParametric(const ParametricMesh handle)
 {
     return mesh_GetData(handle, getData<D>().ParametricMeshes);
 }
-template <Dimension D> ParametricShape Mesh_GetParametricShape(const Resource handle)
+template <Dimension D> ParametricShape Mesh_GetParametricShape(const ParametricMesh handle)
 {
     CHECK_RESOURCE_AND_POOL_HANDLES_WITH_DIM(handle, Resource_ParametricMesh, D);
 
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId mid = Handle_GetResourceId(handle);
 
-    ParametricMeshPool<D> &mpool = getData<D>().ParametricMeshes.Pools[pid];
-    return mpool.Meshes[mid].Shape;
+    ParametricMeshPoolInfo<D> &mpool = getData<D>().ParametricMeshes.Pools[pid];
+    return mpool.Meshes[mid.Value].Shape;
 }
 
-template <Dimension D> Resource DynamicMesh_Register()
+template <Dimension D> DynamicMesh DynamicMesh_Register()
 {
-    TKit::StaticHive<DynamicMeshData<D>, ONYX_MAX_MESH_IDS_PER_POOL> &meshes = getData<D>().DynamicMeshes;
+    TKit::StaticHive<DynamicMeshData<D>, ONYX_MAX_MESH_IDS_PER_POOL, ResourceId> &meshes = getData<D>().DynamicMeshes;
     TKIT_ASSERT(meshes.GetSize() < ONYX_MAX_MESH_IDS_PER_POOL,
                 "[ONYX][RESOURCES] There are already ONYX_MAX_MESH_IDS_PER_POOL = {} {}D dynamic meshes (every gui "
                 "registers 96 2D ones). Raise it at compile time by defining ONYX_MAX_MESH_IDS_PER_POOL yourself",
@@ -1292,14 +1301,14 @@ template <Dimension D> Resource DynamicMesh_Register()
     return Handle_CreateForResource(Resource_DynamicMesh, mid);
 }
 
-template <Dimension D> DynamicMeshData<D> &DynamicMesh_GetData(const Resource handle)
+template <Dimension D> DynamicMeshData<D> &DynamicMesh_GetData(const DynamicMesh handle)
 {
     CHECK_RESOURCE_HANDLE_WITH_DIM(handle, Resource_DynamicMesh, D);
     const ResourceId mid = Handle_GetResourceId(handle);
     return getData<D>().DynamicMeshes[mid];
 }
 
-template <Dimension D> void DynamicMesh_Destroy(const Resource handle)
+template <Dimension D> void DynamicMesh_Destroy(const DynamicMesh handle)
 {
     CHECK_RESOURCE_HANDLE_WITH_DIM(handle, Resource_DynamicMesh, D);
     const ResourceId mid = Handle_GetResourceId(handle);
@@ -1318,10 +1327,10 @@ template <typename Vertex> static MeshData<Vertex> mesh_GetData(const Resource h
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId mid = Handle_GetResourceId(handle);
 
-    MeshPool<Vertex> &mpool = meshes.Pools[pid];
+    MeshPoolInfo<Vertex> &mpool = meshes.Pools[pid];
 
     MeshData<Vertex> data{};
-    const MeshInfo<Vertex> &minfo = mpool.Meshes[mid];
+    const MeshInfo<Vertex> &minfo = mpool.Meshes[mid.Value];
 
     const u32 vstart = minfo.Range.VertexOffset;
     const u32 vend = vstart + minfo.Range.VertexCount;
@@ -1357,7 +1366,7 @@ template <typename T> static void resource_DestroyWithHive(const Resource handle
     hive.Elements.Remove(rid);
 }
 
-template <Dimension D> Resource Material_Register(const MaterialData<D> &data)
+template <Dimension D> Material Material_Register(const MaterialData<D> &data)
 {
     TKIT_ASSERT(getData<D>().Materials.Elements.GetSize() < GetSpecs().GetSpecific<D>().MaxMaterials,
                 "[ONYX][RESOURCES] There are already .Specs{}.MaxMaterials = {} {}D materials. Raise it in the specs "
@@ -1366,26 +1375,26 @@ template <Dimension D> Resource Material_Register(const MaterialData<D> &data)
     return resource_CreateWithHive(Resource_Material, data, getData<D>().Materials);
 }
 
-template <Dimension D> void Material_Update(const Resource handle, const MaterialData<D> &data)
+template <Dimension D> void Material_Update(const Material handle, const MaterialData<D> &data)
 {
     CHECK_RESOURCE_HANDLE_WITH_DIM(handle, Resource_Material, D);
     resource_UpdateWithHive(handle, data, getData<D>().Materials);
 }
 
-template <Dimension D> void Material_Destroy(const Resource handle)
+template <Dimension D> void Material_Destroy(const Material handle)
 {
     CHECK_RESOURCE_HANDLE_WITH_DIM(handle, Resource_Material, D);
     resource_DestroyWithHive(handle, getData<D>().Materials);
 }
 
-template <Dimension D> const MaterialData<D> &Material_GetData(const Resource handle)
+template <Dimension D> const MaterialData<D> &Material_GetData(const Material handle)
 {
     CHECK_RESOURCE_HANDLE_WITH_DIM(handle, Resource_Material, D);
     const ResourceId mid = Handle_GetResourceId(handle);
     return getData<D>().Materials.Elements[mid];
 }
 
-template <Dimension D> GltfHandles Gltf_Register(const ResourcePool meshPool, GltfData<D> &data)
+template <Dimension D> GltfHandles Gltf_Register(const StaticMeshPool meshPool, GltfData<D> &data)
 {
     GltfHandles handles;
     handles.StaticMeshes.Reserve(data.StaticMeshes.GetSize());
@@ -1401,7 +1410,7 @@ template <Dimension D> GltfHandles Gltf_Register(const ResourcePool meshPool, Gl
 
     for (const ImageData &idata : data.Images)
     {
-        const Resource img = Image_Create(idata);
+        const Image img = Image_Create(idata);
         handles.Textures.Append(Texture_Create(img));
     }
 
@@ -1409,19 +1418,19 @@ template <Dimension D> GltfHandles Gltf_Register(const ResourcePool meshPool, Gl
     {
         if constexpr (D == D2)
         {
-            if (mdata.Sampler != TKIT_U32_MAX)
-                mdata.Sampler = handles.Samplers[mdata.Sampler];
-            if (mdata.Texture != TKIT_U32_MAX)
-                mdata.Texture = handles.Textures[mdata.Texture];
+            if (mdata.Sampler != NullHandle)
+                mdata.Sampler = handles.Samplers[mdata.Sampler.Value];
+            if (mdata.Texture != NullHandle)
+                mdata.Texture = handles.Textures[mdata.Texture.Value];
         }
         else
         {
-            for (Resource &sampler : mdata.Samplers)
-                if (sampler != TKIT_U32_MAX)
-                    sampler = handles.Samplers[sampler];
-            for (Resource &texture : mdata.Textures)
-                if (texture != TKIT_U32_MAX)
-                    texture = handles.Textures[texture];
+            for (Sampler &sampler : mdata.Samplers)
+                if (sampler != NullHandle)
+                    sampler = handles.Samplers[sampler.Value];
+            for (Texture &texture : mdata.Textures)
+                if (texture != NullHandle)
+                    texture = handles.Textures[texture.Value];
         }
         handles.Materials.Append(Material_Register(mdata));
     }
@@ -1429,73 +1438,73 @@ template <Dimension D> GltfHandles Gltf_Register(const ResourcePool meshPool, Gl
     return handles;
 }
 
-const FontInfo &Font_GetInfo(const Resource handle)
+const FontInfo &Font_GetInfo(const Font handle)
 {
     CHECK_RESOURCE_AND_POOL_HANDLES(handle, Resource_Font);
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId fid = Handle_GetResourceId(handle);
 
-    return s_FontData->Pools[pid].Meshes[fid].Info;
+    return s_FontData->Pools[pid].Meshes[fid.Value].Info;
 }
-Resource Font_GetAtlas(const Resource handle)
+Texture Font_GetAtlas(const Font handle)
 {
     CHECK_RESOURCE_AND_POOL_HANDLES(handle, Resource_Font);
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId fid = Handle_GetResourceId(handle);
 
-    return s_FontData->Pools[pid].Meshes[fid].AtlasTexture;
+    return s_FontData->Pools[pid].Meshes[fid.Value].AtlasTexture;
 }
-MeshRange Font_GetRange(const Resource handle)
+MeshRange Font_GetRange(const Font handle)
 {
     return mesh_GetRange(handle, *s_FontData);
 }
 
-Resource Font_GetGlyph(const Resource handle, const CodePoint codePoint)
+GlyphMesh Font_GetGlyph(const Font handle, const CodePoint codePoint)
 {
     CHECK_RESOURCE_AND_POOL_HANDLES(handle, Resource_Font);
 
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId fid = Handle_GetResourceId(handle);
 
-    const FontPool &fpool = s_FontData->Pools[pid];
-    const FontMeshInfo &finfo = fpool.Meshes[fid];
+    const FontPoolInfo &fpool = s_FontData->Pools[pid];
+    const FontMeshInfo &finfo = fpool.Meshes[fid.Value];
     const u32 gstart = finfo.Range.VertexOffset / 4;
 
     const auto it = finfo.Info.GlyphMap.Find(codePoint);
     if (it == finfo.Info.GlyphMap.end())
         return NullHandle;
 
-    return Handle_CreateForResource(Resource_GlyphMesh, gstart + it->Value, pid);
+    return Handle_CreateForResource(Resource_GlyphMesh, ResourceId{gstart + it->Value}, pid);
 }
 
-Resource Glyph_GetFont(const Resource handle)
+Font Glyph_GetFont(const GlyphMesh handle)
 {
     CHECK_RESOURCE_AND_POOL_HANDLES(handle, Resource_GlyphMesh);
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId gid = Handle_GetResourceId(handle);
 
-    const FontPool &fpool = s_FontData->Pools[pid];
-    const ResourceId fid = fpool.GlyphIdToFontId[gid];
+    const FontPoolInfo &fpool = s_FontData->Pools[pid];
+    const ResourceId fid{fpool.GlyphIdToFontId[gid.Value]};
     return Handle_CreateForResource(Resource_Font, fid, pid);
 }
 
-const GlyphData &Glyph_GetData(const Resource handle)
+const GlyphData &Glyph_GetData(const GlyphMesh handle)
 {
     CHECK_RESOURCE_AND_POOL_HANDLES(handle, Resource_GlyphMesh);
 
     const ResourcePoolId pid = Handle_GetResourcePoolId(handle);
     const ResourceId gid = Handle_GetResourceId(handle);
 
-    const FontPool &fpool = s_FontData->Pools[pid];
-    const FontMeshInfo &finfo = fpool.Meshes[fpool.GlyphIdToFontId[gid]];
+    const FontPoolInfo &fpool = s_FontData->Pools[pid];
+    const FontMeshInfo &finfo = fpool.Meshes[fpool.GlyphIdToFontId[gid.Value]];
     const u32 gstart = finfo.Range.VertexOffset / 4;
-    return finfo.Info.Glyphs[gid - gstart];
+    return finfo.Info.Glyphs[gid.Value - gstart];
 }
 
-MeshRange Glyph_GetRange(const Resource handle)
+MeshRange Glyph_GetRange(const GlyphMesh handle)
 {
     const ResourceId gid = Handle_GetResourceId(handle);
-    return MeshRange{.VertexOffset = 4 * gid, .VertexCount = 4, .IndexOffset = 0, .IndexCount = 6};
+    return MeshRange{.VertexOffset = 4 * gid.Value, .VertexCount = 4, .IndexOffset = 0, .IndexCount = 6};
 }
 
 static void resources_CreateDefault(DefaultResources &def, const DefaultResourcesOptions &opts)
@@ -1585,7 +1594,7 @@ const DefaultResources &Resources_GetDefault()
 template <typename Vertex> static u32 mesh_GetBatchCount(const MeshResourceData<Vertex> &meshes)
 {
     u32 count = 0;
-    for (const MeshPool<Vertex> &mpool : meshes.Pools)
+    for (const MeshPoolInfo<Vertex> &mpool : meshes.Pools)
         count += mpool.Meshes.GetSize();
     return count;
 }
@@ -1593,7 +1602,7 @@ template <typename Vertex> static u32 mesh_GetBatchCount(const MeshResourceData<
 static u32 glyph_GetBatchCount()
 {
     u32 count = 0;
-    for (const FontPool &fpool : s_FontData->Pools)
+    for (const FontPoolInfo &fpool : s_FontData->Pools)
         count += fpool.GlyphIdToFontId.GetSize();
 
     return count;
@@ -1608,30 +1617,30 @@ template <Dimension D> u32 Resources_GetDistinctBatchDrawCount()
     return count;
 }
 
-u32 Resources_CombineSamplerTexIntoId(const Resource shandle, const Resource thandle)
+u32 Resources_CombineSamplerTexIntoId(const Sampler shandle, const Texture thandle)
 {
     const ResourceId sid = Handle_GetResourceId(shandle);
     const ResourceId tid = Handle_GetResourceId(thandle);
 
     // nulls without the _ID are unshifted masks. we leave out oid, which is just zero
-    if (sid == NullResource || tid == NullResource)
+    if (sid.Value == NullResource.Value || tid.Value == NullResource.Value)
         return ONYX_NULL_SAMPLER | ONYX_NULL_TEXTURE;
 
-    const Texture &tex = s_Textures->Resources[tid];
-    const u32 ofid = tex.OffsetId;
+    const TextureInfo &tex = s_Textures->Resources[tid];
+    const TextureOffsetId ofid = tex.OffsetId;
 
-    return (sid << ONYX_SAMPLER_ID_SHIFT) | (ofid << ONYX_TEXTURE_OFFSET_ID_SHIFT) | tid;
+    return (sid.Value << ONYX_SAMPLER_ID_SHIFT) | (ofid.Value << ONYX_TEXTURE_OFFSET_ID_SHIFT) | tid.Value;
 }
 
 // NOTE(Isma): This shouldnt quite be here. Command buffer recording is a different concern
 void Resources_UpdateTextureIdOffsetBuffer(const Graph::CommandBuffer cmd)
 {
-    const TKit::StaticHive<i32, ONYX_POSSIBLE_TEXTURE_OFFSET_IDS> &offsets = s_Textures->Offsets;
+    const TKit::StaticHive<i32, ONYX_POSSIBLE_TEXTURE_OFFSET_IDS, TextureOffsetId> &offsets = s_Textures->Offsets;
     TKit::StackArray<u32> sparse{};
     sparse.Resize(offsets.GetIds().GetSize());
 
-    for (const u32 id : offsets.GetValidIds())
-        sparse[id] = offsets[id];
+    for (const TextureOffsetId id : offsets.GetValidIds())
+        sparse[id.Value] = offsets[id];
     Graph::BufferMemoryBarrierInfo barrier{};
     barrier.Buffer = s_Textures->OffsetBuffer;
     barrier.Size = sparse.GetBytes();
@@ -1654,12 +1663,12 @@ void Resources_UpdateTextureIdOffsetBuffer(const Graph::CommandBuffer cmd)
 }
 
 #ifdef ONYX_ENABLE_AUDIO
-bool audio_IsResourceIdValid(u32 id);
+bool audio_IsResourceIdValid(ResourceId id);
 #endif
 
 #ifdef ONYX_ENABLE_HOOKS
-template <Dimension D> bool vertexHook_IsResourceValid(u32 id);
-template <Dimension D> bool fragmentHook_IsResourceValid(u32 id);
+template <Dimension D> bool vertexHook_IsResourceValid(ResourceId id);
+template <Dimension D> bool fragmentHook_IsResourceValid(ResourceId id);
 #endif
 
 template <Dimension D> bool IsResourceValid(const Resource handle, const ResourceType rtype)
@@ -1674,20 +1683,20 @@ template <Dimension D> bool IsResourceValid(const Resource handle, const Resourc
     {
     case Resource_StaticMesh:
         return IsResourcePoolValid<D>(handle, Resource_StaticMesh) &&
-               rid < getData<D>().StaticMeshes.Pools[pid].Meshes.GetSize();
+               rid.Value < getData<D>().StaticMeshes.Pools[pid].Meshes.GetSize();
     case Resource_ParametricMesh:
         return IsResourcePoolValid<D>(handle, Resource_ParametricMesh) &&
-               rid < getData<D>().ParametricMeshes.Pools[pid].Meshes.GetSize();
+               rid.Value < getData<D>().ParametricMeshes.Pools[pid].Meshes.GetSize();
     case Resource_DynamicMesh:
         return Handle_IsResourcePoolNull(handle) && getData<D>().DynamicMeshes.Contains(rid);
     case Resource_Material:
         return Handle_IsResourcePoolNull(handle) && getData<D>().Materials.Elements.Contains(rid);
     case Resource_Font:
-        return IsResourcePoolValid<D>(handle, Resource_Font) && rid < s_FontData->Pools[pid].Meshes.GetSize();
+        return IsResourcePoolValid<D>(handle, Resource_Font) && rid.Value < s_FontData->Pools[pid].Meshes.GetSize();
     case Resource_GlyphMesh:
         return IsResourcePoolValid<D>(handle, Resource_GlyphMesh) &&
-               rid < s_FontData->Pools[pid].Vertices.GetSize() / 4 &&
-               rid < s_FontData->Pools[pid].Indices.GetSize() / 6;
+               rid.Value < s_FontData->Pools[pid].Vertices.GetSize() / 4 &&
+               rid.Value < s_FontData->Pools[pid].Indices.GetSize() / 6;
     case Resource_Sampler:
         return Handle_IsResourcePoolNull(handle) && s_Samplers->Resources.Contains(rid);
     case Resource_Texture:
@@ -1755,7 +1764,7 @@ template <typename T> static void uploadFromHost(Graph::Buffer &buffer, const TK
     Graph::Buffer_Destroy(staging);
 }
 
-template <typename Vertex> static void uploadMeshPool(MeshPool<Vertex> &mpool)
+template <typename Vertex> static void uploadMeshPool(MeshPoolInfo<Vertex> &mpool)
 {
     [[maybe_unused]] const SpecificSpecs<Vertex::Dim> &specs = GetSpecs().GetSpecific<Vertex::Dim>();
     const auto &vertices = mpool.Vertices;
@@ -1785,7 +1794,7 @@ template <typename Vertex> static void uploadMeshes(MeshResourceData<Vertex> &me
 
     meshes.ToDestroy.Clear();
 
-    for (MeshPool<Vertex> &mpool : meshes.Pools)
+    for (MeshPoolInfo<Vertex> &mpool : meshes.Pools)
         if (mpool.Flags & StatusFlag_NeedsSync)
             uploadMeshPool(mpool);
 }
@@ -1799,7 +1808,7 @@ template <typename T> static bool uploadHiveResources(DeviceHive<T> &hive, const
     sparse.Resize(elements.GetIds().GetSize());
 
     for (const ResourceId id : elements.GetValidIds())
-        sparse[id] = elements[id];
+        sparse[id.Value] = elements[id];
 
     hive.Flags = 0;
     return uploadFromHost<T>(hive.Buffer, sparse);
@@ -1870,7 +1879,7 @@ template <Dimension D> static void uploadMaterials()
                 pdata.SamplerTexs[i] = Resources_CombineSamplerTexIntoId(data.Samplers[i], data.Textures[i]);
         }
 
-        sparse[id] = pdata;
+        sparse[id.Value] = pdata;
     }
 
     materials.Flags = 0;
@@ -1891,7 +1900,7 @@ template <Dimension D> static void uploadBounds()
     sparse.Resize(bounds.Elements.GetIds().GetSize());
 
     for (const ResourceId id : bounds.Elements.GetValidIds())
-        sparse[id] = bounds.Elements[id];
+        sparse[id.Value] = bounds.Elements[id];
 
     bounds.Flags = 0;
     uploadFromHost<BoundsData<D>>(bounds.Buffer, sparse);
@@ -1900,7 +1909,7 @@ template <Dimension D> static void uploadBounds()
 #ifdef TKIT_ENABLE_DEBUG_LOGS
 template <typename Vertex> static bool anyMeshUploads(const MeshResourceData<Vertex> &data)
 {
-    for (const MeshPool<Vertex> &mpool : data.Pools)
+    for (const MeshPoolInfo<Vertex> &mpool : data.Pools)
         if (mpool.Flags & StatusFlag_NeedsSync)
             return true;
     return false;
@@ -1941,21 +1950,21 @@ void Resources_Sync(const SyncFlags flags)
     if (flags & SyncFlag_Textures)
     {
         TKIT_LOG_DEBUG_IF(!s_Textures->ToDestroy.IsEmpty(), "[ONYX][RESOURCES] Destroying textures");
-        for (const Resource handle : s_Textures->ToDestroy)
+        for (const Texture handle : s_Textures->ToDestroy)
             Texture_Destroy(handle);
         s_Textures->ToDestroy.Clear();
     }
     if (flags & SyncFlag_Images)
     {
         TKIT_LOG_DEBUG_IF(!s_Images->ToDestroy.IsEmpty(), "[ONYX][RESOURCES] Destroying images");
-        for (const Resource handle : s_Images->ToDestroy)
+        for (const Image handle : s_Images->ToDestroy)
             Image_Destroy(handle);
         s_Images->ToDestroy.Clear();
     }
     if (flags & SyncFlag_Samplers)
     {
         TKIT_LOG_DEBUG_IF(!s_Samplers->ToDestroy.IsEmpty(), "[ONYX][RESOURCES] Destroying samplers");
-        for (const Resource handle : s_Samplers->ToDestroy)
+        for (const Sampler handle : s_Samplers->ToDestroy)
             Sampler_Destroy(handle);
         s_Samplers->ToDestroy.Clear();
     }
@@ -1974,38 +1983,38 @@ void Resources_Sync(const SyncFlags flags)
     TKIT_END_INFO_CLOCK(Milliseconds, "[ONYX][RESOURCES] Uploaded resources in {:.2f} milliseconds");
 }
 
-template Resource Material_Register(const MaterialData<D2> &data);
-template Resource Material_Register(const MaterialData<D3> &data);
+template Material Material_Register(const MaterialData<D2> &data);
+template Material Material_Register(const MaterialData<D3> &data);
 
-template void Material_Destroy<D2>(Resource handle);
-template void Material_Destroy<D3>(Resource handle);
+template void Material_Destroy<D2>(Material handle);
+template void Material_Destroy<D3>(Material handle);
 
-template void Material_Update(Resource mesh, const MaterialData<D2> &data);
-template void Material_Update(Resource mesh, const MaterialData<D3> &data);
+template void Material_Update(Material mesh, const MaterialData<D2> &data);
+template void Material_Update(Material mesh, const MaterialData<D3> &data);
 
-template Resource DynamicMesh_Register<D2>();
-template Resource DynamicMesh_Register<D3>();
+template DynamicMesh DynamicMesh_Register<D2>();
+template DynamicMesh DynamicMesh_Register<D3>();
 
-template DynamicMeshData<D2> &DynamicMesh_GetData(Resource mesh);
-template DynamicMeshData<D3> &DynamicMesh_GetData(Resource mesh);
+template DynamicMeshData<D2> &DynamicMesh_GetData(DynamicMesh mesh);
+template DynamicMeshData<D3> &DynamicMesh_GetData(DynamicMesh mesh);
 
 template u32 DynamicMesh_GetCount<D2>();
 template u32 DynamicMesh_GetCount<D3>();
 
-template void DynamicMesh_Destroy<D2>(Resource mesh);
-template void DynamicMesh_Destroy<D3>(Resource mesh);
+template void DynamicMesh_Destroy<D2>(DynamicMesh mesh);
+template void DynamicMesh_Destroy<D3>(DynamicMesh mesh);
 
-template Resource ResourcePool_RegisterMesh(ResourcePool pool, const StaticMeshData<D2> &data);
-template Resource ResourcePool_RegisterMesh(ResourcePool pool, const StaticMeshData<D3> &data);
+template StaticMesh ResourcePool_RegisterMesh(StaticMeshPool pool, const StaticMeshData<D2> &data);
+template StaticMesh ResourcePool_RegisterMesh(StaticMeshPool pool, const StaticMeshData<D3> &data);
 
-template void Mesh_Update(Resource handle, const StaticMeshData<D2> &data);
-template void Mesh_Update(Resource handle, const StaticMeshData<D3> &data);
+template void Mesh_Update(StaticMesh handle, const StaticMeshData<D2> &data);
+template void Mesh_Update(StaticMesh handle, const StaticMeshData<D3> &data);
 
-template Resource ResourcePool_RegisterMesh(ResourcePool pool, const ParametricMeshData<D2> &data);
-template Resource ResourcePool_RegisterMesh(ResourcePool pool, const ParametricMeshData<D3> &data);
+template ParametricMesh ResourcePool_RegisterMesh(ParametricMeshPool pool, const ParametricMeshData<D2> &data);
+template ParametricMesh ResourcePool_RegisterMesh(ParametricMeshPool pool, const ParametricMeshData<D3> &data);
 
-template void Mesh_Update(Resource handle, const ParametricMeshData<D2> &data);
-template void Mesh_Update(Resource handle, const ParametricMeshData<D3> &data);
+template void Mesh_Update(ParametricMesh handle, const ParametricMeshData<D2> &data);
+template void Mesh_Update(ParametricMesh handle, const ParametricMeshData<D3> &data);
 
 template ResourcePool ResourcePool_Create<D2>(ResourceType rtype, u32 maxVertices, u32 maxIndices);
 template ResourcePool ResourcePool_Create<D3>(ResourceType rtype, u32 maxVertices, u32 maxIndices);
@@ -2016,23 +2025,23 @@ template void ResourcePool_Destroy<D3>(ResourcePool pool);
 template void ResourcePool_Release<D2>(ResourcePool pool);
 template void ResourcePool_Release<D3>(ResourcePool pool);
 
-template StaticMeshData<D2> Mesh_GetDataStatic(Resource handle);
-template StaticMeshData<D3> Mesh_GetDataStatic(Resource handle);
+template StaticMeshData<D2> Mesh_GetDataStatic(StaticMesh handle);
+template StaticMeshData<D3> Mesh_GetDataStatic(StaticMesh handle);
 
-template ParametricMeshData<D2> Mesh_GetDataParametric(Resource handle);
-template ParametricMeshData<D3> Mesh_GetDataParametric(Resource handle);
+template ParametricMeshData<D2> Mesh_GetDataParametric(ParametricMesh handle);
+template ParametricMeshData<D3> Mesh_GetDataParametric(ParametricMesh handle);
 
-template ParametricShape Mesh_GetParametricShape<D2>(Resource handle);
-template ParametricShape Mesh_GetParametricShape<D3>(Resource handle);
+template ParametricShape Mesh_GetParametricShape<D2>(ParametricMesh handle);
+template ParametricShape Mesh_GetParametricShape<D3>(ParametricMesh handle);
 
-template const MaterialData<D2> &Material_GetData(Resource handle);
-template const MaterialData<D3> &Material_GetData(Resource handle);
+template const MaterialData<D2> &Material_GetData(Material handle);
+template const MaterialData<D3> &Material_GetData(Material handle);
 
-template GltfHandles Gltf_Register(ResourcePool meshPool, GltfData<D2> &resources);
-template GltfHandles Gltf_Register(ResourcePool meshPool, GltfData<D3> &resources);
+template GltfHandles Gltf_Register(StaticMeshPool meshPool, GltfData<D2> &resources);
+template GltfHandles Gltf_Register(StaticMeshPool meshPool, GltfData<D3> &resources);
 
-template TKit::Span<const u32> ResourcePool_GetIds<D2>(ResourceType rtype);
-template TKit::Span<const u32> ResourcePool_GetIds<D3>(ResourceType rtype);
+template TKit::Span<const ResourcePoolId> ResourcePool_GetIds<D2>(ResourceType rtype);
+template TKit::Span<const ResourcePoolId> ResourcePool_GetIds<D3>(ResourceType rtype);
 
 template u32 ResourcePool_GetResourceCount<D2>(ResourcePool pool);
 template u32 ResourcePool_GetResourceCount<D3>(ResourcePool pool);
@@ -2052,13 +2061,13 @@ template u32 Resources_GetDistinctBatchDrawCount<D3>();
 template MeshRange Mesh_GetRange<D2>(Resource handle);
 template MeshRange Mesh_GetRange<D3>(Resource handle);
 
-template Resource Mesh_GetBounds<D2>(Resource mesh);
-template Resource Mesh_GetBounds<D3>(Resource mesh);
+template Bounds Mesh_GetBounds<D2>(Resource mesh);
+template Bounds Mesh_GetBounds<D3>(Resource mesh);
 
 template const DefaultResources &Resources_CreateDefault<D2>(const DefaultResourcesOptions &opts);
 template const DefaultResources &Resources_CreateDefault<D3>(const DefaultResourcesOptions &opts);
 
-template const BoundsData<D2> &Bounds_GetData(Resource bounds);
-template const BoundsData<D3> &Bounds_GetData(Resource bounds);
+template const BoundsData<D2> &Bounds_GetData(Bounds bounds);
+template const BoundsData<D3> &Bounds_GetData(Bounds bounds);
 
 } // namespace Onyx

@@ -68,52 +68,52 @@ ONYX_NO_DISCARD Result<> Audio_SetMasterProcessor(AudioProcessorCallback &&cbk);
 f32 Audio_GetVolume();
 void Audio_SetVolume(f32 volume);
 
-ONYX_NO_DISCARD Result<Resource> Audio_Create(const AudioData &data, AudioFlags flags = 0);
+ONYX_NO_DISCARD Result<Audio> Audio_Create(const AudioData &data, AudioFlags flags = 0);
 // audio stream path
-ONYX_NO_DISCARD Result<Resource> Audio_Create(const TKit::TierPath &filepath, AudioFlags flags = 0);
-ONYX_NO_DISCARD Result<Resource> Audio_Create(AudioSourceCallback &&sourceCallback, CustomAudioSpecs &&specs = {});
+ONYX_NO_DISCARD Result<Audio> Audio_Create(const TKit::TierPath &filepath, AudioFlags flags = 0);
+ONYX_NO_DISCARD Result<Audio> Audio_Create(AudioSourceCallback &&sourceCallback, CustomAudioSpecs &&specs = {});
 
-void Audio_Destroy(Resource audio);
+void Audio_Destroy(Audio audio);
 
 ONYX_NO_DISCARD Result<> Audio_Play(const TKit::TierPath &filepath);
 
-ONYX_NO_DISCARD Result<> Audio_Play(Resource audio);
-ONYX_NO_DISCARD Result<> Audio_PlayFrom(Resource audio, u64 frame);
-ONYX_NO_DISCARD inline Result<> Audio_PlayFromBeginning(const Resource audio)
+ONYX_NO_DISCARD Result<> Audio_Play(Audio audio);
+ONYX_NO_DISCARD Result<> Audio_PlayFrom(Audio audio, u64 frame);
+ONYX_NO_DISCARD inline Result<> Audio_PlayFromBeginning(const Audio audio)
 {
     return Audio_PlayFrom(audio, 0);
 }
 
-ONYX_NO_DISCARD Result<> Audio_Stop(Resource audio);
+ONYX_NO_DISCARD Result<> Audio_Stop(Audio audio);
 
-f32 Audio_GetVolume(Resource audio);
-f32 Audio_GetPitch(Resource audio);
-f32 Audio_GetPan(Resource audio);
+f32 Audio_GetVolume(Audio audio);
+f32 Audio_GetPitch(Audio audio);
+f32 Audio_GetPan(Audio audio);
 
-void Audio_SetVolume(Resource audio, f32 volume);
-void Audio_SetPitch(Resource audio, f32 pitch);
-void Audio_SetPan(Resource audio, f32 pan);
+void Audio_SetVolume(Audio audio, f32 volume);
+void Audio_SetPitch(Audio audio, f32 pitch);
+void Audio_SetPan(Audio audio, f32 pan);
 
-bool Audio_IsPlaying(Resource audio);
-bool Audio_IsLooping(Resource audio);
-void Audio_EnableLooping(Resource audio, bool loop = true);
+bool Audio_IsPlaying(Audio audio);
+bool Audio_IsLooping(Audio audio);
+void Audio_EnableLooping(Audio audio, bool loop = true);
 
-ONYX_NO_DISCARD Result<> Audio_SetAudioThreadEndCallback(Resource audio, AudioEndCallback &&cbk);
-ONYX_NO_DISCARD Result<> Audio_SetMainThreadEndCallback(Resource audio, AudioEndCallback &&cbk);
+ONYX_NO_DISCARD Result<> Audio_SetAudioThreadEndCallback(Audio audio, AudioEndCallback &&cbk);
+ONYX_NO_DISCARD Result<> Audio_SetMainThreadEndCallback(Audio audio, AudioEndCallback &&cbk);
 
-ONYX_NO_DISCARD Result<> Audio_SetProcessorCallback(Resource audio, AudioProcessorCallback &&cbk);
+ONYX_NO_DISCARD Result<> Audio_SetProcessorCallback(Audio audio, AudioProcessorCallback &&cbk);
 
-u64 Audio_GetFrameCount(Resource audio);
-ONYX_NO_DISCARD Result<> Audio_SeekFrame(Resource audio, u64 frame);
+u64 Audio_GetFrameCount(Audio audio);
+ONYX_NO_DISCARD Result<> Audio_SeekFrame(Audio audio, u64 frame);
 
 ONYX_NO_DISCARD Result<AudioData> Audio_LoadData(const TKit::TierPath &filepath);
 void Audio_UnloadData(const AudioData &data);
 
-template <Dimension D> f32v<D> Audio_GetPosition(Resource audio);
-template <Dimension D> f32v<D> Audio_GetVelocity(Resource audio);
+template <Dimension D> f32v<D> Audio_GetPosition(Audio audio);
+template <Dimension D> f32v<D> Audio_GetVelocity(Audio audio);
 
-template <Dimension D> void Audio_SetPosition(Resource audio, const f32v<D> &position);
-template <Dimension D> void Audio_SetVelocity(Resource audio, const f32v<D> &velocity);
+template <Dimension D> void Audio_SetPosition(Audio audio, const f32v<D> &position);
+template <Dimension D> void Audio_SetVelocity(Audio audio, const f32v<D> &velocity);
 
 bool Listener_IsEnabled(u32 index);
 void Listener_Enable(u32 index, bool enable = true);

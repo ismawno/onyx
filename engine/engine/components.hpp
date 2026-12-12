@@ -38,15 +38,15 @@ template <Dimension D> struct TransformComponent
 template <Dimension D> struct StaticMeshComponent
 {
     TKIT_YAML_SERIALIZE_DECLARE(StaticMeshComponent)
-    Onyx::Resource Mesh = Onyx::NullHandle;
+    Onyx::StaticMesh Mesh = Onyx::NullHandle;
     Onyx::Color Color = Onyx::Color_White;
-    StaticMesh Type = StaticMesh_None;
+    Engine::StaticMesh Type = StaticMesh_None;
 };
 template <Dimension D> struct ContextComponent
 {
     TKIT_YAML_SERIALIZE_DECLARE(ContextComponent)
     // using RenderContext here is ambiguous
-    Handle Context = NullHandle;
+    Engine::Context Context = NullHandle;
 };
 
 template <Dimension D>

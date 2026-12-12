@@ -10,7 +10,7 @@ bool Initialize();
 void Terminate();
 void Run();
 
-constexpr Handle NullHandle = TKit::Limits<Handle>::Max();
+constexpr Handle NullHandle = TKit::NullHandle<u32>;
 
 struct ProjectSettings
 {

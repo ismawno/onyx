@@ -503,7 +503,7 @@ static void platform_KeyCallback(const Graph::Window window, Graph::Key key, con
     platform_UpdateKeyModifiers(io, window);
 
     if (key < Graph::Key_Count)
-        pdata->KeyOwnerWindows[key] = (action == Graph::InputAction_Press) ? window : Graph::NullHandle;
+        pdata->KeyOwnerWindows[key] = (action == Graph::InputAction_Press) ? window : Graph::Window{Graph::NullHandle};
 
     key = platform_TranslateUntranslatedKey(key, scancode);
     const ImGuiKey imkey = platform_KeyToImGuiKey(key);
@@ -613,7 +613,7 @@ static void platform_UpdateMonitors()
         if (Math::ApproachesZero(scale))
             continue;
         monitor.DpiScale = scale;
-        monitor.PlatformHandle = rcast<void *>(usz(mon)); // Monitor handles are plain integers
+        monitor.PlatformHandle = rcast<void *>(usz(mon.Value)); // Monitor handles are plain integers
 
         if (!updated_monitors)
             pio.Monitors.resize(0);
@@ -1262,7 +1262,7 @@ static void renderer_UpdateTexture(ImTextureData *tex, const u32 imageCount)
         bckTex->Set = renderer_AddTexture(bckTex->Image);
 
         // Store identifiers
-        tex->SetTexID(ImTextureID(bckTex->Set));
+        tex->SetTexID(ImTextureID(bckTex->Set.Value));
         if (Graph::IsValidationEnabled())
         {
             const TKit::StackString tname = TKit::StackString::Format("onyx-imgui-texture-id-{:#x}", tex->GetTexID());

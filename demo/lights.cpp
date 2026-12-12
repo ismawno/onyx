@@ -29,10 +29,10 @@ int main()
     Onyx::Initialize(specs);
     Onyx::Resources_CreateDefault();
 
-    const Onyx::Resource lit2 = Onyx::Material_Register<D2>();
-    const Onyx::Resource unlit2 = Onyx::Material_Register<D2>({.Occluder = true});
+    const Onyx::Material lit2 = Onyx::Material_Register<D2>();
+    const Onyx::Material unlit2 = Onyx::Material_Register<D2>({.Occluder = true});
 
-    const Onyx::Resource mat3 = Onyx::Material_Register<D3>();
+    const Onyx::Material mat3 = Onyx::Material_Register<D3>();
 
     Onyx::Resources_Sync(Onyx::SyncFlag_Materials);
 

@@ -18,9 +18,9 @@ template <Dimension D> Scene EditorProject::CreateDefaultScene()
     EditorScene &scene = Scenes[sc];
     const Viewport vp = scene.CreateViewport(EDITOR_DEFAULT_RESOLUTION);
     EditorViewport &viewport = scene.Viewports[vp];
-    scene.CreateCamera<D>();
+    const Camera cam = scene.CreateCamera<D>();
 
-    const View rv = scene.CreateView<D>(viewport, 0);
+    const View rv = scene.CreateView<D>(viewport, cam);
     const Context rc = scene.CreateContext<D>();
 
     const EditorView<D> &view = viewport.GetViews<D>()[rv];

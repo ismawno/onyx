@@ -6,15 +6,15 @@
 #include "onyx/gui.hpp"
 #include "tkit/container/ecs.hpp"
 
-#define EDITOR_DIMENSION_GETTER(type, varname)                                                                         \
-    template <Dimension D> const TKit::TierHive<type> &Get##varname() const                                            \
+#define EDITOR_DIMENSION_GETTER(type, id, varname)                                                                     \
+    template <Dimension D> const TKit::TierHive<type, id> &Get##varname() const                                        \
     {                                                                                                                  \
         if constexpr (D == D2)                                                                                         \
             return varname##2;                                                                                         \
         else                                                                                                           \
             return varname##3;                                                                                         \
     }                                                                                                                  \
-    template <Dimension D> TKit::TierHive<type> &Get##varname()                                                        \
+    template <Dimension D> TKit::TierHive<type, id> &Get##varname()                                                    \
     {                                                                                                                  \
         if constexpr (D == D2)                                                                                         \
             return varname##2;                                                                                         \
@@ -26,7 +26,7 @@
 
 namespace Engine
 {
-using Camera = Handle;
+using Camera = TypedHandle<struct CameraTag>;
 
 template <Dimension D> struct EditorCamera
 {
@@ -67,8 +67,8 @@ struct EditorViewport
     const Onyx::GuiWindow *Window = nullptr;
     Onyx::RenderTexture *Target = nullptr;
 
-    TKit::TierHive<EditorView<D2>> Views2{};
-    TKit::TierHive<EditorView<D3>> Views3{};
+    TKit::TierHive<EditorView<D2>, View> Views2{};
+    TKit::TierHive<EditorView<D3>, View> Views3{};
 
     f32v2 Position{0.f};
     f32v2 Size{0.f};
@@ -76,7 +76,7 @@ struct EditorViewport
     f32 Aspect = 0.f;
     bool Visible = true;
 
-    EDITOR_DIMENSION_GETTER(EditorView<D>, Views)
+    EDITOR_DIMENSION_GETTER(EditorView<D>, View, Views)
 };
 
 struct EditorScene
@@ -88,13 +88,13 @@ struct EditorScene
     Entity SelectedEntity = TKit::NullEntity;
 
     // TODO(Isma): If viewports are created/destroyed on play, we need to be able to restore that!
-    TKit::TierHive<EditorViewport> Viewports{};
+    TKit::TierHive<EditorViewport, Viewport> Viewports{};
 
-    TKit::TierHive<EditorCamera<D2>> Cameras2{};
-    TKit::TierHive<EditorCamera<D3>> Cameras3{};
+    TKit::TierHive<EditorCamera<D2>, Camera> Cameras2{};
+    TKit::TierHive<EditorCamera<D3>, Camera> Cameras3{};
 
-    TKit::TierHive<EditorContext<D2>> Contexts2{};
-    TKit::TierHive<EditorContext<D3>> Contexts3{};
+    TKit::TierHive<EditorContext<D2>, Context> Contexts2{};
+    TKit::TierHive<EditorContext<D3>, Context> Contexts3{};
 
     u32 Dim = D2;
 
@@ -182,7 +182,7 @@ struct EditorScene
         return Dim == 0;
     }
 
-    EDITOR_DIMENSION_GETTER(EditorCamera<D>, Cameras)
-    EDITOR_DIMENSION_GETTER(EditorContext<D>, Contexts)
+    EDITOR_DIMENSION_GETTER(EditorCamera<D>, Camera, Cameras)
+    EDITOR_DIMENSION_GETTER(EditorContext<D>, Context, Contexts)
 };
 } // namespace Engine

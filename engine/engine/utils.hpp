@@ -63,36 +63,36 @@ template <typename T, u32 N> class CircularStack
     u32 m_Size = 0;
 };
 
-struct NameArray
+template <typename Id> struct NameArray
 {
     TKit::StackArray<TKit::StackString> Names{};
-    TKit::TierArray<u32> Ids{};
+    TKit::TierArray<Id> Ids{};
 
-    u32 GetId(const u32 idx) const
+    Id GetId(const u32 idx) const
     {
-        return idx < Ids.GetSize() ? Ids[idx] : TKIT_U32_MAX;
+        return idx < Ids.GetSize() ? Ids[idx] : Id{};
     }
 };
 
-template <typename T> NameArray CreateNameArray(const TKit::TierHive<T> &elements)
+template <typename T, typename Id> NameArray<Id> CreateNameArray(const TKit::TierHive<T, Id> &elements)
 {
-    NameArray array{};
+    NameArray<Id> array{};
     array.Names.Reserve(elements.GetSize());
     array.Ids.Reserve(elements.GetSize());
 
-    elements.IterateByInsertionOrder([&](const u32 id, const T &element) {
+    elements.IterateByInsertionOrder([&](const Id id, const T &element) {
         array.Names.Append(element.Name);
         array.Ids.Append(id);
     });
     return array;
 }
 
-template <typename T> TKit::StackArray<u32> CreateIdArray(const TKit::TierHive<T> &elements)
+template <typename T, typename Id> TKit::StackArray<Id> CreateIdArray(const TKit::TierHive<T, Id> &elements)
 {
-    TKit::StackArray<u32> ids{};
+    TKit::StackArray<Id> ids{};
     ids.Reserve(elements.GetSize());
 
-    elements.IterateByInsertionOrder([&](const u32 id) { ids.Append(id); });
+    elements.IterateByInsertionOrder([&](const Id id) { ids.Append(id); });
     return ids;
 }
 

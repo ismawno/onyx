@@ -15,7 +15,7 @@ using namespace OnyxTest;
 ONYX_TEST(resources, materials_read_back,
           .Description = "A registered material reads back unchanged, and updates replace it")
 {
-    const Onyx::Resource m2 = Onyx::Material_Register<D2>({.ColorFactor = Onyx::Color_Cyan, .Occluder = true});
+    const Onyx::Material m2 = Onyx::Material_Register<D2>({.ColorFactor = Onyx::Color_Cyan, .Occluder = true});
     REQUIRE(Onyx::IsResourceValid<D2>(m2, Onyx::Resource_Material));
     CHECK(Onyx::Material_GetData<D2>(m2).Occluder);
     CHECK_THAT(Onyx::Material_GetData<D2>(m2).ColorFactor.rgba, IsNear(Onyx::Color_Cyan.rgba, 1e-6f));
@@ -24,7 +24,7 @@ ONYX_TEST(resources, materials_read_back,
     CHECK(!Onyx::Material_GetData<D2>(m2).Occluder);
     CHECK_THAT(Onyx::Material_GetData<D2>(m2).ColorFactor.rgba, IsNear(Onyx::Color_Red.rgba, 1e-6f));
 
-    const Onyx::Resource m3 = Onyx::Material_Register<D3>();
+    const Onyx::Material m3 = Onyx::Material_Register<D3>();
     REQUIRE(Onyx::IsResourceValid<D3>(m3, Onyx::Resource_Material));
     Onyx::Resources_Sync(Onyx::SyncFlag_Materials);
     Onyx::Material_Destroy<D3>(m3);
@@ -35,9 +35,9 @@ ONYX_TEST(resources, static_meshes_read_back,
           .Description = "A mesh registered in a pool reads back with the same vertices and indices")
 {
     const Onyx::StaticMeshData<D2> data = Onyx::Mesh_CreateRegularPolygonData<D2>(6);
-    const Onyx::ResourcePool pool =
+    const Onyx::StaticMeshPool pool =
         Onyx::ResourcePool_Create<D2>(Onyx::Resource_StaticMesh, data.Vertices.GetSize(), data.Indices.GetSize());
-    const Onyx::Resource mesh = Onyx::ResourcePool_RegisterMesh<D2>(pool, data);
+    const Onyx::StaticMesh mesh = Onyx::ResourcePool_RegisterMesh<D2>(pool, data);
     Onyx::Resources_Sync(Onyx::SyncFlag_StaticMeshes);
     REQUIRE(Onyx::IsResourceValid<D2>(mesh, Onyx::Resource_StaticMesh));
     CHECK((Onyx::ResourcePool_GetResourceCount<D2>(pool)) == 1u);
@@ -57,9 +57,9 @@ ONYX_TEST(resources, pools_fill_up_to_their_maximum,
     const Onyx::StaticMeshData<D2> data = Onyx::Mesh_CreateRegularPolygonData<D2>(5);
     const u32 vcount = data.Vertices.GetSize();
     const u32 icount = data.Indices.GetSize();
-    const Onyx::ResourcePool pool = Onyx::ResourcePool_Create<D2>(Onyx::Resource_StaticMesh, 3 * vcount, 3 * icount);
-    Onyx::Resource meshes[3];
-    for (Onyx::Resource &mesh : meshes)
+    const Onyx::StaticMeshPool pool = Onyx::ResourcePool_Create<D2>(Onyx::Resource_StaticMesh, 3 * vcount, 3 * icount);
+    Onyx::StaticMesh meshes[3];
+    for (Onyx::StaticMesh &mesh : meshes)
         mesh = Onyx::ResourcePool_RegisterMesh<D2>(pool, data);
     Onyx::Resources_Sync(Onyx::SyncFlag_StaticMeshes);
     CHECK((Onyx::ResourcePool_GetResourceCount<D2>(pool)) == 3u);
@@ -93,11 +93,11 @@ ONYX_TEST(resources, pools_hold_up_to_max_mesh_ids,
         const Onyx::StaticMeshData<D2> data = Onyx::Mesh_CreateTriangleData<D2>();
         const u32 vcount = data.Vertices.GetSize();
         const u32 icount = data.Indices.GetSize();
-        const Onyx::ResourcePool pool = Onyx::ResourcePool_Create<D2>(
+        const Onyx::StaticMeshPool pool = Onyx::ResourcePool_Create<D2>(
             Onyx::Resource_StaticMesh, ONYX_MAX_MESH_IDS_PER_POOL * vcount, ONYX_MAX_MESH_IDS_PER_POOL * icount);
 
         u32 invalid = 0;
-        Onyx::Resource last = Onyx::NullHandle;
+        Onyx::StaticMesh last = Onyx::NullHandle;
         for (u32 i = 0; i < ONYX_MAX_MESH_IDS_PER_POOL; ++i)
         {
             last = Onyx::ResourcePool_RegisterMesh<D2>(pool, data);
@@ -106,7 +106,7 @@ ONYX_TEST(resources, pools_hold_up_to_max_mesh_ids,
         Onyx::Resources_Sync(Onyx::SyncFlag_StaticMeshes);
         CHECK_MSG(invalid == 0, "{} of {} meshes are not valid", invalid, ONYX_MAX_MESH_IDS_PER_POOL);
         CHECK((Onyx::ResourcePool_GetResourceCount<D2>(pool)) == u32(ONYX_MAX_MESH_IDS_PER_POOL));
-        CHECK(Onyx::Handle_GetResourceId(last) == u32(ONYX_MAX_MESH_IDS_PER_POOL - 1));
+        CHECK(Onyx::Handle_GetResourceId(last) == Onyx::ResourceId{ONYX_MAX_MESH_IDS_PER_POOL - 1});
         const Onyx::MeshRange range = Onyx::Mesh_GetRange<D2>(last);
         CHECK(range.VertexOffset + range.VertexCount == ONYX_MAX_MESH_IDS_PER_POOL * vcount);
         Onyx::ResourcePool_Destroy<D2>(pool);
@@ -142,7 +142,7 @@ ONYX_TEST(resources, default_pools_take_their_sizes_from_the_options,
         const Onyx::MeshRange torus = Onyx::Mesh_GetRange<D3>(r3.Torus);
         CHECK(torus.VertexOffset + torus.VertexCount == o3.MaxVerticesParametricPool);
         CHECK(torus.IndexOffset + torus.IndexCount == o3.MaxIndicesParametricPool);
-        for (const Onyx::Resource mesh : {r3.Triangle, r3.Quad, r3.Box, r3.Sphere, r3.Cylinder})
+        for (const Onyx::StaticMesh mesh : {r3.Triangle, r3.Quad, r3.Box, r3.Sphere, r3.Cylinder})
             CHECK(Onyx::IsResourceValid<D3>(mesh, Onyx::Resource_StaticMesh));
         Onyx::Window *win = OpenTestWindow();
         Frame(2);
@@ -155,7 +155,7 @@ ONYX_TEST(resources, dynamic_meshes_register_and_destroy,
           .Description = "Dynamic meshes are counted while they live and freed on destroy")
 {
     const u32 before = Onyx::DynamicMesh_GetCount<D2>();
-    const Onyx::Resource mesh = Onyx::DynamicMesh_Register<D2>();
+    const Onyx::DynamicMesh mesh = Onyx::DynamicMesh_Register<D2>();
     CHECK(Onyx::IsResourceValid<D2>(mesh, Onyx::Resource_DynamicMesh));
     CHECK((Onyx::DynamicMesh_GetCount<D2>()) == (before + 1));
     Onyx::DynamicMesh_Destroy<D2>(mesh);
@@ -170,17 +170,17 @@ ONYX_TEST(resources, dynamic_meshes_fill_up_to_max_mesh_ids,
         const auto fill = [&]<Onyx::Dimension D>() {
             const u32 before = Onyx::DynamicMesh_GetCount<D>();
             REQUIRE(before <= u32(ONYX_MAX_MESH_IDS_PER_POOL));
-            Array<Onyx::Resource> meshes{};
+            Array<Onyx::DynamicMesh> meshes{};
             for (u32 i = before; i < ONYX_MAX_MESH_IDS_PER_POOL; ++i)
                 meshes.Append(Onyx::DynamicMesh_Register<D>());
             CHECK_MSG((Onyx::DynamicMesh_GetCount<D>()) == u32(ONYX_MAX_MESH_IDS_PER_POOL),
                       "{}D: {} dynamic meshes registered, expected {}", u8(D), Onyx::DynamicMesh_GetCount<D>(),
                       ONYX_MAX_MESH_IDS_PER_POOL);
             u32 invalid = 0;
-            for (const Onyx::Resource mesh : meshes)
+            for (const Onyx::DynamicMesh mesh : meshes)
                 invalid += !Onyx::IsResourceValid<D>(mesh, Onyx::Resource_DynamicMesh);
             CHECK_MSG(invalid == 0, "{}D: {} dynamic meshes are not valid", u8(D), invalid);
-            for (const Onyx::Resource mesh : meshes)
+            for (const Onyx::DynamicMesh mesh : meshes)
                 Onyx::DynamicMesh_Destroy<D>(mesh);
             CHECK((Onyx::DynamicMesh_GetCount<D>()) == before);
         };
@@ -203,11 +203,11 @@ ONYX_TEST(resources, images_textures_and_samplers_live_and_die,
     data.Format = Graph::Format_R8G8B8A8_SRGB;
     CHECK(data.ComputeSize() == usz(16));
 
-    const Onyx::Resource image = Onyx::Image_Create(data);
+    const Onyx::Image image = Onyx::Image_Create(data);
     REQUIRE(Onyx::IsResourceValid(image, Onyx::Resource_Image));
-    const Onyx::Resource texture = Onyx::Texture_Create(image);
+    const Onyx::Texture texture = Onyx::Texture_Create(image);
     REQUIRE(Onyx::IsResourceValid(texture, Onyx::Resource_Texture));
-    const Onyx::Resource sampler = Onyx::Sampler_Create({.MagFilter = Graph::Filter_Nearest});
+    const Onyx::Sampler sampler = Onyx::Sampler_Create({.MagFilter = Graph::Filter_Nearest});
     REQUIRE(Onyx::IsResourceValid(sampler, Onyx::Resource_Sampler));
     Onyx::Resources_Sync(Onyx::SyncFlag_Images | Onyx::SyncFlag_Textures | Onyx::SyncFlag_Samplers);
     Frame(1);
@@ -225,7 +225,7 @@ ONYX_TEST(resources, images_textures_and_samplers_live_and_die,
 ONYX_TEST(resources, default_font_covers_printable_ascii,
           .Description = "The default font has a glyph for every printable ASCII character, each pointing back to it")
 {
-    const Onyx::Resource font = Onyx::Resources_GetDefault().Font;
+    const Onyx::Font font = Onyx::Resources_GetDefault().Font;
     REQUIRE(Onyx::IsResourceValid(font, Onyx::Resource_Font));
     u32 missing = 0;
     for (Onyx::CodePoint c = 32; c < 127; ++c)
@@ -235,7 +235,7 @@ ONYX_TEST(resources, default_font_covers_printable_ascii,
             ++missing;
             continue;
         }
-        const Onyx::Resource glyph = Onyx::Font_GetGlyph(font, c);
+        const Onyx::GlyphMesh glyph = Onyx::Font_GetGlyph(font, c);
         CHECK_MSG(Onyx::Glyph_GetFont(glyph) == font, "Glyph {} belongs to another font", c);
     }
     CHECK_MSG(missing == 0, "{} printable ASCII characters have no glyph", missing);
@@ -291,9 +291,9 @@ ONYX_TEST(resources, obj_files_load,
     CHECK(data.Indices.GetSize() == 6u);
     CHECK((data.Vertices.GetSize() >= 4 && data.Vertices.GetSize() <= 6));
 
-    const Onyx::ResourcePool pool =
+    const Onyx::StaticMeshPool pool =
         Onyx::ResourcePool_Create<D3>(Onyx::Resource_StaticMesh, data.Vertices.GetSize(), data.Indices.GetSize());
-    const Onyx::Resource mesh = Onyx::ResourcePool_RegisterMesh<D3>(pool, data);
+    const Onyx::StaticMesh mesh = Onyx::ResourcePool_RegisterMesh<D3>(pool, data);
     Onyx::Resources_Sync(Onyx::SyncFlag_StaticMeshes);
     CHECK(Onyx::IsResourceValid<D3>(mesh, Onyx::Resource_StaticMesh));
     Onyx::ResourcePool_Destroy<D3>(pool);

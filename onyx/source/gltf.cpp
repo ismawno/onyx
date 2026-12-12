@@ -171,8 +171,8 @@ Result<GltfData<D>> Gltf_LoadDataFromFile(const TKit::TierPath &filepath, const 
 
             if (albedoIdx >= 0)
             {
-                matData.Sampler = Resource(model.textures[albedoIdx].sampler);
-                matData.Texture = Resource(model.textures[albedoIdx].source);
+                matData.Sampler = Sampler(model.textures[albedoIdx].sampler);
+                matData.Texture = Texture(model.textures[albedoIdx].source);
             }
 
             data.Materials.Append(matData);
@@ -199,35 +199,35 @@ Result<GltfData<D>> Gltf_LoadDataFromFile(const TKit::TierPath &filepath, const 
 
             if (albedoIdx >= 0)
             {
-                matData.Samplers[TextureSlot_Albedo] = Resource(model.textures[albedoIdx].sampler);
-                matData.Textures[TextureSlot_Albedo] = Resource(model.textures[albedoIdx].source);
+                matData.Samplers[TextureSlot_Albedo] = Sampler(model.textures[albedoIdx].sampler);
+                matData.Textures[TextureSlot_Albedo] = Texture(model.textures[albedoIdx].source);
             }
 
             const i32 mrIdx = pbr.metallicRoughnessTexture.index;
             if (mrIdx >= 0)
             {
-                matData.Samplers[TextureSlot_MetallicRoughness] = Resource(model.textures[mrIdx].sampler);
-                matData.Textures[TextureSlot_MetallicRoughness] = Resource(model.textures[mrIdx].source);
+                matData.Samplers[TextureSlot_MetallicRoughness] = Sampler(model.textures[mrIdx].sampler);
+                matData.Textures[TextureSlot_MetallicRoughness] = Texture(model.textures[mrIdx].source);
             }
 
             const i32 normalIdx = mat.normalTexture.index;
             if (normalIdx >= 0)
             {
-                matData.Samplers[TextureSlot_Normal] = Resource(model.textures[normalIdx].sampler);
-                matData.Textures[TextureSlot_Normal] = Resource(model.textures[normalIdx].source);
+                matData.Samplers[TextureSlot_Normal] = Sampler(model.textures[normalIdx].sampler);
+                matData.Textures[TextureSlot_Normal] = Texture(model.textures[normalIdx].source);
             }
 
             const i32 occlusionIdx = mat.occlusionTexture.index;
             if (occlusionIdx >= 0)
             {
-                matData.Samplers[TextureSlot_Occlusion] = Resource(model.textures[occlusionIdx].sampler);
-                matData.Textures[TextureSlot_Occlusion] = Resource(model.textures[occlusionIdx].source);
+                matData.Samplers[TextureSlot_Occlusion] = Sampler(model.textures[occlusionIdx].sampler);
+                matData.Textures[TextureSlot_Occlusion] = Texture(model.textures[occlusionIdx].source);
             }
 
             if (emissiveIdx >= 0)
             {
-                matData.Samplers[TextureSlot_Emissive] = Resource(model.textures[emissiveIdx].sampler);
-                matData.Textures[TextureSlot_Emissive] = Resource(model.textures[emissiveIdx].source);
+                matData.Samplers[TextureSlot_Emissive] = Sampler(model.textures[emissiveIdx].sampler);
+                matData.Textures[TextureSlot_Emissive] = Texture(model.textures[emissiveIdx].source);
             }
 
             data.Materials.Append(matData);

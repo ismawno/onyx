@@ -159,15 +159,15 @@ struct LayoutShape
     {
         return {handle, radius, Math::ApproachesZero(radius) ? LayoutShape_Rectangle : LayoutShape_RoundedRectangle};
     }
-    static constexpr LayoutShape Glyph(const Resource handle)
+    static constexpr LayoutShape Glyph(const GlyphMesh handle)
     {
         return {handle, 0.f, LayoutShape_Glyph};
     }
-    static constexpr LayoutShape Static(const Resource handle)
+    static constexpr LayoutShape Static(const StaticMesh handle)
     {
         return {handle, 0.f, LayoutShape_Static};
     }
-    static constexpr LayoutShape Dynamic(const Resource handle)
+    static constexpr LayoutShape Dynamic(const DynamicMesh handle)
     {
         return {handle, 0.f, LayoutShape_Dynamic};
     }
@@ -288,9 +288,9 @@ struct LayoutElement
 
     f32v4 Padding; // left right bottom top
 
-    Resource Font;
-    Resource Texture;
-    Resource Material;
+    Font Font;
+    Texture Texture;
+    Material Material;
     f32v2 TexOffset;
     f32v2 TexScale;
     f32 CornerRadius;
@@ -344,8 +344,8 @@ struct LayoutDrawInfo
     f32 OutlineWidth;
     u32 Unicode;
     Resource Handle;
-    Resource Texture;
-    Resource Material;
+    Texture Texture;
+    Material Material;
     f32v2 TexOffset;
     f32v2 TexScale;
     u32 Depth;
@@ -367,8 +367,8 @@ struct LayoutPanelParameters
 
     LayoutShape Shape = LayoutShape::Rectangle();
     LayoutFloatingParameters Floating{};
-    Resource Texture = NullHandle;
-    Resource Material = NullHandle;
+    Texture Texture = NullHandle;
+    Material Material = NullHandle;
 
     f32v2 TexOffset{0.f};
     f32v2 TexScale{1.f};
@@ -389,9 +389,9 @@ struct LayoutTextParameters
     f32 OutlineWidth = 0.f;
     f32v2 MinSize{0.f};
     vec2<LayoutOffset> Offset{LayoutOffset::Fixed(0.f)};
-    Resource Font = NullHandle;
-    Resource Texture = NullHandle;
-    Resource Material = NullHandle;
+    Font Font = NullHandle;
+    Texture Texture = NullHandle;
+    Material Material = NullHandle;
 
     f32v2 TexOffset{0.f};
     f32v2 TexScale{1.f};
@@ -404,9 +404,9 @@ using LayoutUnicodeParameters = LayoutTextParameters;
 struct LayoutSpecs
 {
     vec2<Alignment> RootAlignment{Alignment_Canonical};
-    Resource RectangleMesh = NullHandle;
-    Resource RoundedRectangleMesh = NullHandle;
-    Resource Font = NullHandle;
+    StaticMesh RectangleMesh = NullHandle;
+    ParametricMesh RoundedRectangleMesh = NullHandle;
+    Font Font = NullHandle;
 };
 
 class Layout

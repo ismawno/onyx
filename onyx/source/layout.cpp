@@ -252,7 +252,7 @@ LayoutId Layout::Unicode(const LayoutId id, const CodePoint code, const LayoutUn
     elm.Shape.Type = LayoutShape_Unicode;
 
     const FontInfo &finfo = Font_GetInfo(elm.Font);
-    const Resource glyph = Font_GetGlyph(elm.Font, code);
+    const GlyphMesh glyph = Font_GetGlyph(elm.Font, code);
     const GlyphData &gdata = Glyph_GetData(glyph);
     const f32 fs = params.FontSize;
 
@@ -860,7 +860,7 @@ void Layout::Reset()
 void Layout::applySpecDefaults()
 {
     const DefaultResources &def = Resources_GetDefault();
-    const auto assign = [&](Resource &res, const Resource fallback) {
+    const auto assign = [&]<typename H>(H &res, const H fallback) {
         if (res == NullHandle)
             res = fallback;
     };

@@ -43,7 +43,7 @@ template <Dimension D> IRenderContext<D>::~IRenderContext()
                 for (InstanceHostBuffer &buffer : mgroup.Buffers)
                     buffer.Data.Destroy();
 
-    for (const Resource handle : m_ImmediateDynamicMeshes)
+    for (const Onyx::DynamicMesh handle : m_ImmediateDynamicMeshes)
         DynamicMesh_Destroy<D>(handle);
 
     delete m_InstanceData;
@@ -89,7 +89,7 @@ template <Dimension D> void IRenderContext<D>::Flush()
 
 #ifdef TKIT_ENABLE_ENSURE
 template <Dimension D>
-void checkSampler(const Resource sampler, const Resource material = NullHandle,
+void checkSampler(const Onyx::Sampler sampler, const Onyx::Material material = NullHandle,
                   const TextureSlot slot = TextureSlot_Count)
 {
     TKIT_COMPILER_WARNING_IGNORE_PUSH()
@@ -121,7 +121,8 @@ void checkSampler(const Resource sampler, const Resource material = NullHandle,
     TKIT_COMPILER_WARNING_IGNORE_POP()
 }
 template <Dimension D>
-void checkTexture(const Resource tex, const Resource material = NullHandle, const TextureSlot slot = TextureSlot_Count)
+void checkTexture(const Onyx::Texture tex, const Onyx::Material material = NullHandle,
+                  const TextureSlot slot = TextureSlot_Count)
 {
     TKIT_COMPILER_WARNING_IGNORE_PUSH()
     TKIT_MSVC_WARNING_IGNORE(4127)
@@ -151,7 +152,7 @@ void checkTexture(const Resource tex, const Resource material = NullHandle, cons
     }
     TKIT_COMPILER_WARNING_IGNORE_POP()
 }
-template <Dimension D> void checkMaterial(const Resource material)
+template <Dimension D> void checkMaterial(const Onyx::Material material)
 {
     TKIT_ENSURE(
         Handle_IsResourceNull(material) || IsResourceValid<D>(material, Resource_Material),
@@ -245,8 +246,8 @@ static void fillInstanceData(InstanceData<D> &instanceData, const ContextState<D
 #endif
     const bool flat = (state.RenderState & FillMode_Mask) == FillMode_Flat;
     instanceData.Rect = state.Rect;
-    instanceData.MatOrSamplerTex =
-        flat ? Resources_CombineSamplerTexIntoId(state.Sampler, state.Texture) : Handle_GetResourceId(state.Material);
+    instanceData.MatOrSamplerTex = flat ? Resources_CombineSamplerTexIntoId(state.Sampler, state.Texture)
+                                        : Handle_GetResourceId(state.Material).Value;
     instanceData.TexOffset = PackHalf2x16(state.TexOffset);
     instanceData.TexScale = PackHalf2x16(state.TexScale);
     instanceData.FillColor = state.FillColor.ToLinear().Pack();
@@ -268,12 +269,12 @@ static InstanceData<D> createInstanceData(const ContextState<D> &state, const f3
 
 template <Dimension D>
 static StaticInstanceData<D> createStaticInstanceData(const ContextState<D> &state, const f32m<D> &transform,
-                                                      const Resource bounds, const u32 depthCounter)
+                                                      const Onyx::Bounds bounds, const u32 depthCounter)
 {
     StaticInstanceData<D> instanceData;
     instanceData.Data = createInstanceData(state, transform, depthCounter);
     instanceData.Alignment = packAlignment<D>(state.Alignment);
-    instanceData.BoundsId = Handle_GetResourceId(bounds);
+    instanceData.BoundsId = Handle_GetResourceId(bounds).Value;
     return instanceData;
 }
 
@@ -305,13 +306,13 @@ static CircleInstanceData<D> createCircleInstanceData(const ContextState<D> &sta
 
 template <Dimension D>
 static ParametricInstanceData<D> createParametricInstanceData(const ContextState<D> &state, const f32m<D> &transform,
-                                                              const Resource bounds, const ParametricShape shape,
+                                                              const Onyx::Bounds bounds, const ParametricShape shape,
                                                               const InstanceParameters &params, const u32 depthCounter)
 {
     ParametricInstanceData<D> instanceData;
     instanceData.Data = createInstanceData(state, transform, depthCounter);
     instanceData.Alignment = packAlignment<D>(state.Alignment);
-    instanceData.BoundsId = Handle_GetResourceId(bounds);
+    instanceData.BoundsId = Handle_GetResourceId(bounds).Value;
     instanceData.Shape = shape;
     instanceData.Parameters = params;
     return instanceData;
@@ -441,7 +442,7 @@ template <Dimension D> void IRenderContext<D>::addCircleData(const f32m<D> &tran
     addInstanceData(buffer, idata);
 }
 
-template <Dimension D> void IRenderContext<D>::addStaticData(const Resource mesh, const f32m<D> &transform)
+template <Dimension D> void IRenderContext<D>::addStaticData(const Onyx::StaticMesh mesh, const f32m<D> &transform)
 {
     if (noRender(m_State.RenderState))
         return;
@@ -454,14 +455,14 @@ template <Dimension D> void IRenderContext<D>::addStaticData(const Resource mesh
         createStaticInstanceData(m_State, transform, Mesh_GetBounds<D>(mesh), ++DepthCounter);
 
     InstancePoolGroup &pgroup = m_InstanceData->Meshes[PooledMesh_Static].TryInsert(m_State.RenderState);
-    InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid];
+    InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid.Value];
 
     pgroup.Registry.RegisterId(pid);
     mgroup.Registry.RegisterId(mid);
 
-    addInstanceData(mgroup.Buffers[mid], idata);
+    addInstanceData(mgroup.Buffers[mid.Value], idata);
 }
-template <Dimension D> void IRenderContext<D>::addDynamicData(const Resource mesh, const f32m<D> &transform)
+template <Dimension D> void IRenderContext<D>::addDynamicData(const Onyx::DynamicMesh mesh, const f32m<D> &transform)
 {
     if (noRender(m_State.RenderState))
         return;
@@ -473,10 +474,10 @@ template <Dimension D> void IRenderContext<D>::addDynamicData(const Resource mes
 
     InstanceMeshGroup &mgroup = m_InstanceData->DynamicMeshes.TryInsert(m_State.RenderState);
     mgroup.Registry.RegisterId(mid);
-    addInstanceData(mgroup.Buffers[mid], idata);
+    addInstanceData(mgroup.Buffers[mid.Value], idata);
 }
 template <Dimension D>
-void IRenderContext<D>::addParametricData(const Resource mesh, const f32m<D> &transform,
+void IRenderContext<D>::addParametricData(const Onyx::ParametricMesh mesh, const f32m<D> &transform,
                                           const InstanceParameters &params)
 {
     if (noRender(m_State.RenderState))
@@ -492,17 +493,17 @@ void IRenderContext<D>::addParametricData(const Resource mesh, const f32m<D> &tr
         createParametricInstanceData(m_State, transform, Mesh_GetBounds<D>(mesh), shape, params, ++DepthCounter);
 
     InstancePoolGroup &pgroup = m_InstanceData->Meshes[PooledMesh_Parametric].TryInsert(m_State.RenderState);
-    InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid];
+    InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid.Value];
 
     pgroup.Registry.RegisterId(pid);
     mgroup.Registry.RegisterId(mid);
 
-    addInstanceData(mgroup.Buffers[mid], idata);
+    addInstanceData(mgroup.Buffers[mid.Value], idata);
 }
 
 struct Character
 {
-    Resource Glyph;
+    Onyx::GlyphMesh Glyph;
     f32 Advance;
 };
 
@@ -532,7 +533,7 @@ void IRenderContext<D>::addGlyphData(TKit::StringView text, const f32m<D> &trans
     const Alignment alg0 = m_State.Alignment[0] == Alignment_None ? Alignment_Left : m_State.Alignment[0];
     const Alignment alg1 = m_State.Alignment[1] == Alignment_None ? Alignment_Top : m_State.Alignment[1];
 
-    const Resource font = m_State.Font;
+    const Onyx::Font font = m_State.Font;
     const FontInfo &finfo = Font_GetInfo(font);
     const ResourcePoolId pid = Handle_GetResourcePoolId(font);
 
@@ -563,7 +564,7 @@ void IRenderContext<D>::addGlyphData(TKit::StringView text, const f32m<D> &trans
             line.Width = 0.f;
             return;
         }
-        const Resource glyph = Font_GetGlyph(font, info.Code);
+        const Onyx::GlyphMesh glyph = Font_GetGlyph(font, info.Code);
         chars.Append(glyph, info.Advance);
 
         ++line.End;
@@ -608,13 +609,13 @@ void IRenderContext<D>::addGlyphData(TKit::StringView text, const f32m<D> &trans
         for (u32 i = ln.Start; i < ln.End; ++i)
         {
             updateTransform();
-            const Resource glyph = chars[i].Glyph;
+            const Onyx::GlyphMesh glyph = chars[i].Glyph;
             const ResourceId gid = Handle_GetResourceId(glyph);
 
-            InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid];
+            InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid.Value];
 
             mgroup.Registry.RegisterId(gid);
-            addInstanceData(mgroup.Buffers[gid], instanceData);
+            addInstanceData(mgroup.Buffers[gid.Value], instanceData);
             pos[0] += chars[i].Advance;
         }
         pos[1] -= dy;
@@ -622,7 +623,7 @@ void IRenderContext<D>::addGlyphData(TKit::StringView text, const f32m<D> &trans
 }
 
 template <Dimension D>
-void IRenderContext<D>::addGlyphData(const Resource glyph, const f32 unitRange, const f32m<D> &transform)
+void IRenderContext<D>::addGlyphData(const Onyx::GlyphMesh glyph, const f32 unitRange, const f32m<D> &transform)
 {
     const GlyphInstanceData<D> idata = createGlyphInstanceData(m_State, transform, unitRange, DepthCounter);
 
@@ -630,14 +631,14 @@ void IRenderContext<D>::addGlyphData(const Resource glyph, const f32 unitRange, 
     const ResourceId gid = Handle_GetResourceId(glyph);
 
     InstancePoolGroup &pgroup = m_InstanceData->Meshes[PooledMesh_Glyph].TryInsert(m_State.RenderState);
-    InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid];
+    InstanceMeshGroup &mgroup = pgroup.ResourceGroups[pid.Value];
 
     pgroup.Registry.RegisterId(pid);
     mgroup.Registry.RegisterId(gid);
 
-    addInstanceData(mgroup.Buffers[gid], idata);
+    addInstanceData(mgroup.Buffers[gid.Value], idata);
 }
-template <Dimension D> void IRenderContext<D>::addGlyphData(const Resource glyph, const f32m<D> &transform)
+template <Dimension D> void IRenderContext<D>::addGlyphData(const Onyx::GlyphMesh glyph, const f32m<D> &transform)
 {
     TKIT_ASSERT(m_State.Sampler != NullHandle,
                 "[ONYX][CONTEXT] To draw text, a valid sampler must be provided first with the Font() method");
@@ -646,7 +647,7 @@ template <Dimension D> void IRenderContext<D>::addGlyphData(const Resource glyph
     ONYX_CHECK_RESOURCE_IS_VALID_WITH_DIM(m_State.Sampler, Resource_Sampler, D);
 
     ++DepthCounter;
-    const Resource font = Glyph_GetFont(glyph);
+    const Onyx::Font font = Glyph_GetFont(glyph);
     const FontInfo &finfo = Font_GetInfo(font);
 
     const Alignment al0 = m_State.Alignment[0];
@@ -761,7 +762,7 @@ void IRenderContext<D>::LayoutElement(const LayoutDrawInfo &element, u32 *depthC
     case LayoutShape_Dynamic:
         translateLayoutElement(element, depthCounter3D);
         scaleLayoutElement(element);
-        DynamicMesh(element.Handle);
+        DynamicMesh(Onyx::DynamicMesh{element.Handle});
         break;
 
     case LayoutShape_RoundedRectangle:

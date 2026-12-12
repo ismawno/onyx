@@ -33,40 +33,40 @@ template <Dimension D> struct SpecificDefaultResources;
 
 template <> struct SpecificDefaultResources<D2>
 {
-    ResourcePool StaticPool = NullHandle;
-    ResourcePool ParametricPool = NullHandle;
+    StaticMeshPool StaticPool = NullHandle;
+    ParametricMeshPool ParametricPool = NullHandle;
 
-    Resource Triangle = NullHandle;
-    Resource Quad = NullHandle;
+    StaticMesh Triangle = NullHandle;
+    StaticMesh Quad = NullHandle;
 
-    Resource Stadium = NullHandle;
-    Resource RoundedRect = NullHandle;
+    ParametricMesh Stadium = NullHandle;
+    ParametricMesh RoundedRect = NullHandle;
 };
 
 template <> struct SpecificDefaultResources<D3>
 {
-    ResourcePool StaticPool = NullHandle;
-    ResourcePool ParametricPool = NullHandle;
+    StaticMeshPool StaticPool = NullHandle;
+    ParametricMeshPool ParametricPool = NullHandle;
 
-    Resource Triangle = NullHandle;
-    Resource Quad = NullHandle;
-    Resource Box = NullHandle;
-    Resource Sphere = NullHandle;
-    Resource Cylinder = NullHandle;
+    StaticMesh Triangle = NullHandle;
+    StaticMesh Quad = NullHandle;
+    StaticMesh Box = NullHandle;
+    StaticMesh Sphere = NullHandle;
+    StaticMesh Cylinder = NullHandle;
 
-    Resource Stadium = NullHandle;
-    Resource RoundedRect = NullHandle;
-    Resource Capsule = NullHandle;
-    Resource RoundedBox = NullHandle;
-    Resource Torus = NullHandle;
+    ParametricMesh Stadium = NullHandle;
+    ParametricMesh RoundedRect = NullHandle;
+    ParametricMesh Capsule = NullHandle;
+    ParametricMesh RoundedBox = NullHandle;
+    ParametricMesh Torus = NullHandle;
 };
 
 struct DefaultResources
 {
-    ResourcePool FontPool = NullHandle;
+    FontPool FontPool = NullHandle;
 
-    Resource Font = NullHandle;
-    Resource Sampler = NullHandle;
+    Font Font = NullHandle;
+    Sampler Sampler = NullHandle;
 
     SpecificDefaultResources<D2> Resources2;
     SpecificDefaultResources<D3> Resources3;
@@ -91,8 +91,8 @@ template <Dimension D> struct SpecificDefaultResourcesOptions;
 
 template <> struct SpecificDefaultResourcesOptions<D2>
 {
-    ResourcePool StaticPool = NullHandle;
-    ResourcePool ParametricPool = NullHandle;
+    StaticMeshPool StaticPool = NullHandle;
+    ParametricMeshPool ParametricPool = NullHandle;
 
     StaticMeshData<D2> TriangleData = Mesh_CreateTriangleData<D2>();
     StaticMeshData<D2> QuadData = Mesh_CreateQuadData<D2>();
@@ -108,8 +108,8 @@ template <> struct SpecificDefaultResourcesOptions<D2>
 };
 template <> struct SpecificDefaultResourcesOptions<D3>
 {
-    ResourcePool StaticPool = NullHandle;
-    ResourcePool ParametricPool = NullHandle;
+    StaticMeshPool StaticPool = NullHandle;
+    ParametricMeshPool ParametricPool = NullHandle;
 
     StaticMeshData<D3> TriangleData = Mesh_CreateTriangleData<D3>();
     StaticMeshData<D3> QuadData = Mesh_CreateQuadData<D3>();
@@ -147,8 +147,8 @@ struct DefaultResourcesOptions
         FontOpts.CharSet.Load(CodePoint_Cross);
     }
 #endif
-    ResourcePool FontPool = NullHandle;
-    Resource DefaultFont = NullHandle; // If null, will load default font if enabled
+    FontPool FontPool = NullHandle;
+    Font DefaultFont = NullHandle; // If null, will load default font if enabled
 
     u32 MaxVerticesFontPool = ONYX_POSSIBLE_FONT_POOL_VERTICES;
     u32 MaxIndicesFontPool = ONYX_POSSIBLE_FONT_POOL_INDICES;
@@ -181,78 +181,79 @@ namespace Onyx
 // upon creation. onyx resource handles however are already bound and ready to use directly, by attaching the
 // texture/sampler handle to a material or a context directly
 
-Resource Sampler_Create(const SamplerData &data = {});
+Sampler Sampler_Create(const SamplerData &data = {});
 // requires a call to Sync() for materials in case any of them referenced the sampler
-void Sampler_Destroy(Resource sampler);
+void Sampler_Destroy(Sampler sampler);
 //
-void Sampler_Update(Resource sampler, const SamplerData &data);
-void Sampler_Release(Resource sampler);
+void Sampler_Update(Sampler sampler, const SamplerData &data);
+void Sampler_Release(Sampler sampler);
 
-Resource Image_Create(const ImageData &data);
-void Image_Destroy(Resource image);
-void Image_Release(Resource image);
-void Image_Update(Resource image, const ImageData &data);
+Image Image_Create(const ImageData &data);
+void Image_Destroy(Image image);
+void Image_Release(Image image);
+void Image_Update(Image image, const ImageData &data);
 
 // TODO(Isma): Add options for the texture: mips, array layers, etc
 // if view is u32 max, a new view is created from the image
-Resource Texture_Create(Resource image, u32 viewIndex = TKIT_U32_MAX);
+Texture Texture_Create(Image image, u32 viewIndex = TKIT_U32_MAX);
 
 // requires a call to Sync() for materials in case any of them referenced the texture
-void Texture_Destroy(Resource texture);
-void Texture_Update(Resource texture, Resource image, u32 viewIndex = TKIT_U32_MAX);
-void Texture_Release(Resource texture);
+void Texture_Destroy(Texture texture);
+void Texture_Update(Texture texture, Image image, u32 viewIndex = TKIT_U32_MAX);
+void Texture_Release(Texture texture);
 
-template <Dimension D> const BoundsData<D> &Bounds_GetData(Resource bounds);
+template <Dimension D> const BoundsData<D> &Bounds_GetData(Bounds bounds);
 
 template <Dimension D> ResourcePool ResourcePool_Create(ResourceType rtype, u32 maxVertices, u32 maxIndices);
 template <Dimension D> void ResourcePool_Destroy(ResourcePool pool);
 template <Dimension D> void ResourcePool_Release(ResourcePool pool);
-template <Dimension D> Resource ResourcePool_RegisterMesh(ResourcePool pool, const StaticMeshData<D> &data);
-template <Dimension D> Resource ResourcePool_RegisterMesh(ResourcePool pool, const ParametricMeshData<D> &data);
+template <Dimension D> StaticMesh ResourcePool_RegisterMesh(StaticMeshPool pool, const StaticMeshData<D> &data);
+template <Dimension D>
+ParametricMesh ResourcePool_RegisterMesh(ParametricMeshPool pool, const ParametricMeshData<D> &data);
 template <Dimension D> u32 ResourcePool_GetResourceCount(ResourcePool pool);
 
-ResourcePool FontPool_Create(u32 maxVertices, u32 maxIndices);
-void FontPool_Destroy(ResourcePool pool);
-void FontPool_Release(ResourcePool pool);
-Resource FontPool_RegisterFont(ResourcePool pool, const FontData &data);
-u32 FontPool_GetFontCount(ResourcePool pool);
-u32 FontPool_GetGlyphCount(ResourcePool pool);
+FontPool FontPool_Create(u32 maxVertices, u32 maxIndices);
+void FontPool_Destroy(FontPool pool);
+void FontPool_Release(FontPool pool);
+Font FontPool_RegisterFont(FontPool pool, const FontData &data);
+u32 FontPool_GetFontCount(FontPool pool);
+u32 FontPool_GetGlyphCount(FontPool pool);
 // no way to update fonts bc they are amalgamated withing their pool. would require the new font to be the exact same
 // size as the old one, which is not pragmatic at all
 
-template <Dimension D> void Mesh_Update(Resource mesh, const StaticMeshData<D> &data);
-template <Dimension D> void Mesh_Update(Resource mesh, const ParametricMeshData<D> &data);
+template <Dimension D> void Mesh_Update(StaticMesh mesh, const StaticMeshData<D> &data);
+template <Dimension D> void Mesh_Update(ParametricMesh mesh, const ParametricMeshData<D> &data);
 template <Dimension D> MeshRange Mesh_GetRange(Resource mesh);
-template <Dimension D> Resource Mesh_GetBounds(Resource mesh);
+template <Dimension D> Bounds Mesh_GetBounds(Resource mesh);
 
-template <Dimension D> StaticMeshData<D> Mesh_GetDataStatic(Resource statMesh);
-template <Dimension D> ParametricMeshData<D> Mesh_GetDataParametric(Resource paramMesh);
-template <Dimension D> ParametricShape Mesh_GetParametricShape(Resource paramMesh);
+template <Dimension D> StaticMeshData<D> Mesh_GetDataStatic(StaticMesh statMesh);
+template <Dimension D> ParametricMeshData<D> Mesh_GetDataParametric(ParametricMesh paramMesh);
+template <Dimension D> ParametricShape Mesh_GetParametricShape(ParametricMesh paramMesh);
 
-template <Dimension D> Resource DynamicMesh_Register();
-template <Dimension D> void DynamicMesh_Destroy(Resource mesh);
-template <Dimension D> DynamicMeshData<D> &DynamicMesh_GetData(Resource mesh);
+template <Dimension D> DynamicMesh DynamicMesh_Register();
+template <Dimension D> void DynamicMesh_Destroy(DynamicMesh mesh);
+template <Dimension D> DynamicMeshData<D> &DynamicMesh_GetData(DynamicMesh mesh);
 template <Dimension D> u32 DynamicMesh_GetCount();
 
-template <Dimension D> Resource Material_Register(const MaterialData<D> &data = {});
-template <Dimension D> void Material_Update(Resource material, const MaterialData<D> &data);
-template <Dimension D> void Material_Destroy(Resource material);
-template <Dimension D> const MaterialData<D> &Material_GetData(Resource material);
+template <Dimension D> Material Material_Register(const MaterialData<D> &data = {});
+template <Dimension D> void Material_Update(Material material, const MaterialData<D> &data);
+template <Dimension D> void Material_Destroy(Material material);
+template <Dimension D> const MaterialData<D> &Material_GetData(Material material);
 
-template <Dimension D> GltfHandles Gltf_Register(ResourcePool meshPool, GltfData<D> &data);
+template <Dimension D> GltfHandles Gltf_Register(StaticMeshPool meshPool, GltfData<D> &data);
 
-const FontInfo &Font_GetInfo(Resource font);
-Resource Font_GetAtlas(Resource font);
-Resource Font_GetGlyph(Resource font, CodePoint codePoint);
-inline bool Font_HasGlyph(const Resource font, const CodePoint codePoint)
+const FontInfo &Font_GetInfo(Font font);
+Texture Font_GetAtlas(Font font);
+GlyphMesh Font_GetGlyph(Font font, CodePoint codePoint);
+inline bool Font_HasGlyph(const Font font, const CodePoint codePoint)
 {
     return Font_GetGlyph(font, codePoint) != NullHandle;
 }
-MeshRange Font_GetRange(Resource font);
+MeshRange Font_GetRange(Font font);
 
-Resource Glyph_GetFont(Resource glyph);
-const GlyphData &Glyph_GetData(Resource glyph);
-MeshRange Glyph_GetRange(Resource glyph);
+Font Glyph_GetFont(GlyphMesh glyph);
+const GlyphData &Glyph_GetData(GlyphMesh glyph);
+MeshRange Glyph_GetRange(GlyphMesh glyph);
 
 template <Dimension D> const DefaultResources &Resources_CreateDefault(const DefaultResourcesOptions &opts = {});
 const DefaultResources &Resources_CreateDefault(const DefaultResourcesOptions &opts = {});
@@ -262,7 +263,7 @@ template <Dimension D> bool IsResourceValid(Resource handle, ResourceType rtype 
 template <Dimension D> bool IsResourcePoolValid(Handle handle, ResourceType rtype = Resource_None);
 
 bool IsResourceValid(Resource handle, ResourceType rtype = Resource_None);
-bool IsResourcePoolValid(ResourcePool handle, ResourceType rtype = Resource_None);
+bool IsResourcePoolValid(Handle handle, ResourceType rtype = Resource_None);
 
 void Resources_Sync(SyncFlags flags);
 

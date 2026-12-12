@@ -175,10 +175,10 @@ template <Dimension D> struct ContextState
     f32v2 TexOffset{0.f};
     f32v2 TexScale{1.f};
 
-    Resource Material = NullHandle;
-    Resource Sampler = NullHandle;
-    Resource Texture = NullHandle;
-    Resource Font = NullHandle;
+    Onyx::Material Material = NullHandle;
+    Onyx::Sampler Sampler = NullHandle;
+    Onyx::Texture Texture = NullHandle;
+    Onyx::Font Font = NullHandle;
     vec<Alignment, D> Alignment{Alignment_None};
     RenderState RenderState = FillMode_Flat;
 };
@@ -316,25 +316,25 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
             Onyx::Transform<D>::ScaleIntrinsic(m_State.Transform, 1, y);
     }
 
-    void Material(const Resource material)
+    void Material(const Onyx::Material material)
     {
         m_State.Material = material;
     }
 
-    void Font(const Resource font)
+    void Font(const Onyx::Font font)
     {
         m_State.Font = font;
     }
-    void Sampler(const Resource sampler)
+    void Sampler(const Onyx::Sampler sampler)
     {
         m_State.Sampler = sampler;
     }
 
-    void Texture(const Resource tex)
+    void Texture(const Onyx::Texture tex)
     {
         m_State.Texture = tex;
     }
-    void Texture(const Resource tex, const f32v2 &offset, const f32v2 &scale = f32v2{1.f})
+    void Texture(const Onyx::Texture tex, const f32v2 &offset, const f32v2 &scale = f32v2{1.f})
     {
         m_State.Texture = tex;
         TextureCoordinates(offset, scale);
@@ -345,33 +345,33 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
         m_State.TexScale = scale;
     }
 
-    void Image(const Resource tex)
+    void Image(const Onyx::Texture tex)
     {
-        const Resource oldTex = m_State.Texture;
+        const Onyx::Texture oldTex = m_State.Texture;
         Texture(tex);
         Quad();
         Texture(oldTex);
     }
-    void Image(const Resource tex, const f32v2 &offset, const f32v2 &scale = f32v2{1.f})
+    void Image(const Onyx::Texture tex, const f32v2 &offset, const f32v2 &scale = f32v2{1.f})
     {
-        const Resource oldTex = m_State.Texture;
+        const Onyx::Texture oldTex = m_State.Texture;
         const f32v2 oldOffset = m_State.TexOffset;
         const f32v2 oldScale = m_State.TexScale;
         Texture(tex, offset, scale);
         Quad();
         Texture(oldTex, oldOffset, oldScale);
     }
-    void Image(const Resource tex, const f32m<D> &transform, const TransformMode mode = Transform_Extrinsic)
+    void Image(const Onyx::Texture tex, const f32m<D> &transform, const TransformMode mode = Transform_Extrinsic)
     {
-        const Resource oldTex = m_State.Texture;
+        const Onyx::Texture oldTex = m_State.Texture;
         Texture(tex);
         Quad(transform, mode);
         Texture(oldTex);
     }
-    void Image(const Resource tex, const f32m<D> &transform, const f32v2 &offset, const f32v2 &scale = f32v2{1.f},
+    void Image(const Onyx::Texture tex, const f32m<D> &transform, const f32v2 &offset, const f32v2 &scale = f32v2{1.f},
                const TransformMode mode = Transform_Extrinsic)
     {
-        const Resource oldTex = m_State.Texture;
+        const Onyx::Texture oldTex = m_State.Texture;
         const f32v2 oldOffset = m_State.TexOffset;
         const f32v2 oldScale = m_State.TexScale;
         Texture(tex, offset, scale);
@@ -379,21 +379,23 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
         Texture(oldTex, oldOffset, oldScale);
     }
 
-    void StaticMesh(const Resource mesh)
+    void StaticMesh(const Onyx::StaticMesh mesh)
     {
         addStaticData(mesh, m_State.Transform);
     }
-    void StaticMesh(const Resource mesh, const f32m<D> &transform, const TransformMode mode = Transform_Extrinsic)
+    void StaticMesh(const Onyx::StaticMesh mesh, const f32m<D> &transform,
+                    const TransformMode mode = Transform_Extrinsic)
     {
         addStaticData(mesh,
                       mode == Transform_Extrinsic ? (transform * m_State.Transform) : (m_State.Transform * transform));
     }
 
-    void DynamicMesh(const Resource mesh)
+    void DynamicMesh(const Onyx::DynamicMesh mesh)
     {
         addDynamicData(mesh, m_State.Transform);
     }
-    void DynamicMesh(const Resource mesh, const f32m<D> &transform, const TransformMode mode = Transform_Extrinsic)
+    void DynamicMesh(const Onyx::DynamicMesh mesh, const f32m<D> &transform,
+                     const TransformMode mode = Transform_Extrinsic)
     {
         addDynamicData(mesh,
                        mode == Transform_Extrinsic ? (transform * m_State.Transform) : (m_State.Transform * transform));
@@ -436,11 +438,11 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
         StaticMesh(m_DefaultResources.GetResources<D>().Quad, transform, mode);
     }
 
-    void ParametricMesh(const Resource mesh, const InstanceParameters &params)
+    void ParametricMesh(const Onyx::ParametricMesh mesh, const InstanceParameters &params)
     {
         addParametricData(mesh, m_State.Transform, params);
     }
-    void ParametricMesh(const Resource mesh, const InstanceParameters &params, const f32m<D> &transform,
+    void ParametricMesh(const Onyx::ParametricMesh mesh, const InstanceParameters &params, const f32m<D> &transform,
                         const TransformMode mode = Transform_Extrinsic)
     {
         addParametricData(
@@ -448,7 +450,7 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
             params);
     }
 
-    template <typename T> void ParametricMesh(const Resource mesh, const T &params)
+    template <typename T> void ParametricMesh(const Onyx::ParametricMesh mesh, const T &params)
     {
         if constexpr (std::is_same_v<T, StadiumParameters>)
             ParametricMesh(mesh, InstanceParameters{.Stadium = params});
@@ -464,7 +466,7 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
             static_assert(false, "[ONYX][CONTEXT] Type T is not a valid instance parameters type");
     }
     template <typename T>
-    void ParametricMesh(const Resource mesh, const T &params, const f32m<D> &transform,
+    void ParametricMesh(const Onyx::ParametricMesh mesh, const T &params, const f32m<D> &transform,
                         const TransformMode mode = Transform_Extrinsic)
     {
         if constexpr (std::is_same_v<T, StadiumParameters>)
@@ -512,11 +514,11 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
                       params);
     }
 
-    void Glyph(const Resource glyph)
+    void Glyph(const Onyx::GlyphMesh glyph)
     {
         addGlyphData(glyph, m_State.Transform);
     }
-    void Glyph(const Resource glyph, const f32m<D> &transform, const TransformMode mode = Transform_Extrinsic)
+    void Glyph(const Onyx::GlyphMesh glyph, const f32m<D> &transform, const TransformMode mode = Transform_Extrinsic)
     {
         addGlyphData(glyph,
                      mode == Transform_Extrinsic ? (transform * m_State.Transform) : (m_State.Transform * transform));
@@ -565,8 +567,8 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
         Pop();
     }
 
-    void Line(Resource staticMesh, const f32v<D> &start, const f32v<D> &end, f32 thickness = 0.1f);
-    void Axes(Resource staticMesh, const AxesParameters &params = {});
+    void Line(Resource mesh, const f32v<D> &start, const f32v<D> &end, f32 thickness = 0.1f);
+    void Axes(Resource mesh, const AxesParameters &params = {});
 
     void Line(const f32v<D> &start, const f32v<D> &end, f32 thickness = 0.1f)
     {
@@ -639,7 +641,7 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
     }
 
 #ifdef ONYX_ENABLE_HOOKS
-    void VertexHook(const Resource hook)
+    void VertexHook(const Onyx::Hook hook)
     {
         m_State.RenderState &= ~VertexHook_Mask;
         if (hook != Graph::NullHandle)
@@ -647,10 +649,10 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
             ONYX_CHECK_RESOURCE_HANDLE(hook, Resource_VertexHook);
             TKIT_ASSERT(Hook_GetStage<D>(hook) == HookStage_Vertex,
                         "[ONYX][CONTEXT] The hook handle {:#010x} does not point to a vertex hook", hook);
-            m_State.RenderState |= (Handle_GetResourceId(hook) + 1) << VertexHook_Offset;
+            m_State.RenderState |= (Handle_GetResourceId(hook).Value + 1) << VertexHook_Offset;
         }
     }
-    void FragmentHook(const Resource hook)
+    void FragmentHook(const Onyx::Hook hook)
     {
         m_State.RenderState &= ~FragmentHook_Mask;
         if (hook != Graph::NullHandle)
@@ -658,7 +660,7 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
             ONYX_CHECK_RESOURCE_HANDLE(hook, Resource_FragmentHook);
             TKIT_ASSERT(Hook_GetStage<D>(hook) == HookStage_Fragment,
                         "[ONYX][CONTEXT] The hook handle {:#010x} does not point to a fragment hook", hook);
-            m_State.RenderState |= (Handle_GetResourceId(hook) + 1) << FragmentHook_Offset;
+            m_State.RenderState |= (Handle_GetResourceId(hook).Value + 1) << FragmentHook_Offset;
         }
     }
     void HookInstanceData(const void *data, const u32 size)
@@ -806,23 +808,23 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
 
     template <typename T> void addInstanceData(InstanceHostBuffer &buffer, const T &data);
     void addCircleData(const f32m<D> &transform, const CircleParameters &params);
-    void addStaticData(Resource mesh, const f32m<D> &transform);
-    void addParametricData(Resource mesh, const f32m<D> &transform, const InstanceParameters &params);
+    void addStaticData(Onyx::StaticMesh mesh, const f32m<D> &transform);
+    void addParametricData(Onyx::ParametricMesh mesh, const f32m<D> &transform, const InstanceParameters &params);
 
     void addGlyphData(TKit::StringView text, const f32m<D> &transform, const ContextTextParameters &params);
     void addGlyphData(TKit::StringView text, const f32m<D> &transform);
-    void addGlyphData(Resource glyph, f32 unitRange, const f32m<D> &transform);
-    void addGlyphData(Resource glyph, const f32m<D> &transform);
+    void addGlyphData(Onyx::GlyphMesh glyph, f32 unitRange, const f32m<D> &transform);
+    void addGlyphData(Onyx::GlyphMesh glyph, const f32m<D> &transform);
 
-    void addDynamicData(Resource mesh, const f32m<D> &transform);
+    void addDynamicData(Onyx::DynamicMesh mesh, const f32m<D> &transform);
 #ifdef TKIT_ENABLE_ENSURE
-    void checkMaterial(Resource material);
+    void checkMaterial(Onyx::Material material);
 #endif
 
     void translateLayoutElement(const LayoutDrawInfo &info, u32 *depth);
     void scaleLayoutElement(const LayoutDrawInfo &info);
 
-    Resource getDynamicMeshHandle(const DynamicMeshData<D> &data)
+    Onyx::DynamicMesh getDynamicMeshHandle(const DynamicMeshData<D> &data)
     {
         TKIT_ASSERT(!m_ImmediateDynamicMeshes.IsEmpty(),
                     "[ONYX][CONTEXT] Trying to draw an immediate dynamic mesh but initial capacity for immediate "
@@ -832,12 +834,12 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
                     "[ONYX][CONTEXT] The maximum amount of {} immediate dynamic meshes has been exceeded! Consider "
                     "increasing the parameter immediateDynamicMeshCapacity at context creation",
                     m_ImmediateDynamicMeshes.GetSize());
-        const Resource handle = m_ImmediateDynamicMeshes[m_DynamicMeshCounter++];
+        const Onyx::DynamicMesh handle = m_ImmediateDynamicMeshes[m_DynamicMeshCounter++];
         DynamicMesh_GetData<D>(handle) = data;
         return handle;
     }
 
-    template <typename... Args> Resource getDynamicMeshHandle(Args &&...args)
+    template <typename... Args> Onyx::DynamicMesh getDynamicMeshHandle(Args &&...args)
     {
         const DynamicMeshData<D> data = DynamicMesh_CreateData<D>(std::forward<Args>(args)...);
         return getDynamicMeshHandle(data);
@@ -859,7 +861,7 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
     // if something is gonna be done about this DONT FORGET THE SPOT LIGHTS AT THE END OF THIS FILE
     TKit::TierArray<PointLightParameters<D>> m_PointLightData{};
     TKit::TierArray<DirectionalLightParameters<D>> m_DirectionalLightData{};
-    TKit::TierArray<Resource> m_ImmediateDynamicMeshes{};
+    TKit::TierArray<Onyx::DynamicMesh> m_ImmediateDynamicMeshes{};
 
     Color m_AmbientLight = Color{Color_White, 0.4f};
     u32 m_DynamicMeshCounter = 0;

@@ -67,23 +67,22 @@ struct HookShader
 
 using HookShaderCombination = ten<HookShader, RenderPass_Count, Geometry_Count>;
 
-template <Dimension D> Resource Hook_FromSource(HookStage stage, TKit::StringView source, const HookSpecs &specs = {});
+template <Dimension D> Hook Hook_FromSource(HookStage stage, TKit::StringView source, const HookSpecs &specs = {});
 template <Dimension D>
-ONYX_NO_DISCARD Result<Resource> Hook_FromFile(HookStage stage, const TKit::TierPath &filepath,
-                                               const HookSpecs &specs = {});
+ONYX_NO_DISCARD Result<Hook> Hook_FromFile(HookStage stage, const TKit::TierPath &filepath,
+                                           const HookSpecs &specs = {});
 
-template <Dimension D> void Hook_UpdateFromSource(Resource hook, TKit::StringView source, const HookSpecs &specs = {});
+template <Dimension D> void Hook_UpdateFromSource(Hook hook, TKit::StringView source, const HookSpecs &specs = {});
 template <Dimension D>
-ONYX_NO_DISCARD Result<> Hook_UpdateFromFile(Resource hook, const TKit::TierPath &filepath,
-                                             const HookSpecs &specs = {});
+ONYX_NO_DISCARD Result<> Hook_UpdateFromFile(Hook hook, const TKit::TierPath &filepath, const HookSpecs &specs = {});
 
-template <Dimension D> void Hook_Destroy(Resource hook);
-template <Dimension D> HookStage Hook_GetStage(Resource hook);
+template <Dimension D> void Hook_Destroy(Hook hook);
+template <Dimension D> HookStage Hook_GetStage(Hook hook);
 
 using HookPrecompileOptions = ten<bool, RenderPass_Count, Geometry_Count>;
 
-template <Dimension D> ONYX_NO_DISCARD Result<> Hook_Precompile(Resource hook, const HookPrecompileOptions &opts);
-template <Dimension D> ONYX_NO_DISCARD Result<> Hook_Precompile(const Resource hook)
+template <Dimension D> ONYX_NO_DISCARD Result<> Hook_Precompile(Hook hook, const HookPrecompileOptions &opts);
+template <Dimension D> ONYX_NO_DISCARD Result<> Hook_Precompile(const Hook hook)
 {
     HookPrecompileOptions opts;
     for (bool &b : opts)
@@ -91,7 +90,7 @@ template <Dimension D> ONYX_NO_DISCARD Result<> Hook_Precompile(const Resource h
     return Hook_Precompile<D>(hook, opts);
 }
 template <Dimension D>
-ONYX_NO_DISCARD Result<> Hook_Precompile(const Resource hook, const RenderPass rpass, const Geometry geo)
+ONYX_NO_DISCARD Result<> Hook_Precompile(const Hook hook, const RenderPass rpass, const Geometry geo)
 {
     HookPrecompileOptions opts{};
     opts[rpass][geo] = true;

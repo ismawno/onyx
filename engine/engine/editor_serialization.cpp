@@ -25,9 +25,9 @@
     type varname;                                                                                                      \
     EDITOR_TRY_READ(varname, __VA_ARGS__)
 
-#define EDITOR_TRY_READ_INDICES_IDS(indName, idName, node)                                                             \
+#define EDITOR_TRY_READ_INDICES_IDS(indName, idName, node, idType)                                                     \
     EDITOR_TRY_READ_DECLARE(TKit::StackArray<u32>, indName, node, "Indices");                                          \
-    EDITOR_TRY_READ_DECLARE(TKit::StackArray<u32>, idName, node, "Ids");                                               \
+    EDITOR_TRY_READ_DECLARE(TKit::StackArray<idType>, idName, node, "Ids");                                            \
     TKIT_RETURN_IF_FAILED(checkHiveLayout(indName, idName, node));
 
 namespace Engine
@@ -77,7 +77,7 @@ template <Dimension D> static void serializeCamera(const EditorCamera<D> &cam, Y
 template <Dimension D> static void serializeCameras(const EditorScene &scene, const char *name, YamlNode root)
 {
     YamlNode cameras = root[name];
-    const TKit::TierHive<EditorCamera<D>> &cams = scene.GetCameras<D>();
+    const TKit::TierHive<EditorCamera<D>, Camera> &cams = scene.GetCameras<D>();
     cameras["Indices"] << cams.GetIndices();
     cameras["Ids"] << cams.GetIds();
     for (const EditorCamera<D> &cam : cams)
@@ -115,7 +115,7 @@ static void serializeContext(const EditorContext<D> &rc, const EditorScene &scen
 template <Dimension D> static void serializeContexts(const EditorScene &scene, const char *name, YamlNode root)
 {
     YamlNode contexts = root[name];
-    const TKit::TierHive<EditorContext<D>> &rcs = scene.GetContexts<D>();
+    const TKit::TierHive<EditorContext<D>, Context> &rcs = scene.GetContexts<D>();
     contexts["Indices"] << rcs.GetIndices();
     contexts["Ids"] << rcs.GetIds();
     for (const EditorContext<D> &rc : rcs)
@@ -141,7 +141,7 @@ template <Dimension D> static void serializeView(const EditorView<D> &rv, YamlNo
     if (scene)
     {
         YamlNode targetOf = node["Target Of"];
-        const TKit::TierHive<EditorContext<D>> &ctxs = scene->GetContexts<D>();
+        const TKit::TierHive<EditorContext<D>, Context> &ctxs = scene->GetContexts<D>();
         for (const EditorContext<D> &ctx : ctxs)
             if (ctx.Handle->HasTarget(rv.Handle))
                 targetOf.Append(ctx.Id);
@@ -152,7 +152,7 @@ template <Dimension D>
 static void serializeViews(const EditorViewport &viewport, const char *name, YamlNode root, const EditorScene *scene)
 {
     YamlNode views = root[name];
-    const TKit::TierHive<EditorView<D>> &rviews = viewport.GetViews<D>();
+    const TKit::TierHive<EditorView<D>, View> &rviews = viewport.GetViews<D>();
     views["Indices"] << rviews.GetIndices();
     views["Ids"] << rviews.GetIds();
     for (const EditorView<D> &rv : rviews)
@@ -278,7 +278,7 @@ template <Dimension D>
 ONYX_NO_DISCARD static Result<Camera> deserializeCamera(EditorScene &scene, const ConstYamlNode node)
 {
     // we create it first so if this fails, scene doesnt attempt to destroy a null cam
-    TKit::TierHive<EditorCamera<D>> &cams = scene.GetCameras<D>();
+    TKit::TierHive<EditorCamera<D>, Camera> &cams = scene.GetCameras<D>();
     TKit::TierAllocator *tier = TKit::GetTier();
 
     const Camera cam = cams.Insert();
@@ -308,8 +308,8 @@ ONYX_NO_DISCARD static Result<> deserializeCameras(EditorScene &scene, const cha
 
     const ConstYamlNode cameras = root[name];
 
-    EDITOR_TRY_READ_INDICES_IDS(indices, ids, cameras);
-    scene.GetCameras<D>() = TKit::TierHive<EditorCamera<D>>{indices, ids};
+    EDITOR_TRY_READ_INDICES_IDS(indices, ids, cameras, Camera);
+    scene.GetCameras<D>() = TKit::TierHive<EditorCamera<D>, Camera>{indices, ids};
     for (const ConstYamlNode node : cameras["Cameras"])
     {
         TKIT_RETURN_IF_FAILED(deserializeCamera<D>(scene, node));
@@ -330,13 +330,13 @@ template <Dimension D> ONYX_NO_DISCARD static Result<View> deserializeView(Edito
     EDITOR_TRY_READ_DECLARE(Onyx::SizingPolicy, scPol, node, "Scissor sizing");
     EDITOR_TRY_READ_DECLARE(TKit::TierString, rname, node, "Name");
 
-    ONYX_RETURN_ERROR_IF(cam >= scene.GetCameras<D>().GetSize(), Error_DeserializationFailed,
+    ONYX_RETURN_ERROR_IF(cam.Value >= scene.GetCameras<D>().GetSize(), Error_DeserializationFailed,
                          "[ONYX][EDITOR] Failed to load scene: View '{}' at '{}' uses {}D camera "
                          "index {}, but the scene only has {} {}D cameras",
                          rname, TKit::YamlGeneratePath(node), u32(D), cam, scene.GetCameras<D>().GetSize(), u32(D));
 
     EditorViewport &viewport = scene.Viewports[vpId];
-    TKit::TierHive<EditorView<D>> &rviews = viewport.GetViews<D>();
+    TKit::TierHive<EditorView<D>, View> &rviews = viewport.GetViews<D>();
     const View rv = rviews.Insert();
     TKIT_ASSERT(rv == rvId,
                 "[ONYX][EDITOR] Render view recorded id ({}) differs from the one assigned at creation ({})", rvId, rv);
@@ -358,7 +358,7 @@ template <Dimension D> ONYX_NO_DISCARD static Result<View> deserializeView(Edito
     if (node.HasChild("Target Of"))
     {
         const ConstYamlNode targetOf = node["Target Of"];
-        const TKit::TierHive<EditorContext<D>> &ctxs = scene.GetContexts<D>();
+        const TKit::TierHive<EditorContext<D>, Context> &ctxs = scene.GetContexts<D>();
         for (const ConstYamlNode of : targetOf)
         {
             EDITOR_TRY_READ_DECLARE(Context, rc, of);
@@ -378,10 +378,10 @@ ONYX_NO_DISCARD static Result<> deserializeViews(EditorScene &scene, EditorViewp
         return Result<>::Ok();
 
     const ConstYamlNode views = root[name];
-    EDITOR_TRY_READ_INDICES_IDS(indices, ids, views);
+    EDITOR_TRY_READ_INDICES_IDS(indices, ids, views, View);
 
-    TKit::TierHive<EditorView<D>> &rviews = viewport.GetViews<D>();
-    rviews = TKit::TierHive<EditorView<D>>{indices, ids};
+    TKit::TierHive<EditorView<D>, View> &rviews = viewport.GetViews<D>();
+    rviews = TKit::TierHive<EditorView<D>, View>{indices, ids};
 
     if (views.HasChild("Views"))
         for (const ConstYamlNode node : views["Views"])
@@ -425,9 +425,9 @@ ONYX_NO_DISCARD static Result<> deserializeViewports(EditorScene &scene, const C
         return Result<>::Ok();
 
     const ConstYamlNode viewports = root["Viewports"];
-    EDITOR_TRY_READ_INDICES_IDS(indices, ids, viewports);
+    EDITOR_TRY_READ_INDICES_IDS(indices, ids, viewports, Viewport);
 
-    scene.Viewports = TKit::TierHive<EditorViewport>{indices, ids};
+    scene.Viewports = TKit::TierHive<EditorViewport, Viewport>{indices, ids};
     if (viewports.HasChild("Viewports"))
         for (const ConstYamlNode node : viewports["Viewports"])
         {
@@ -439,7 +439,7 @@ ONYX_NO_DISCARD static Result<> deserializeViewports(EditorScene &scene, const C
 template <Dimension D>
 ONYX_NO_DISCARD static Result<Context> deserializeContext(EditorScene &scene, const ConstYamlNode node)
 {
-    TKit::TierHive<EditorContext<D>> &ctxs = scene.GetContexts<D>();
+    TKit::TierHive<EditorContext<D>, Context> &ctxs = scene.GetContexts<D>();
     const Context rc = ctxs.Insert();
     EditorContext<D> &ctx = ctxs[rc];
 
@@ -499,9 +499,9 @@ ONYX_NO_DISCARD static Result<> deserializeContexts(EditorScene &scene, const ch
         return Result<>::Ok();
 
     const ConstYamlNode contexts = root[name];
-    EDITOR_TRY_READ_INDICES_IDS(indices, ids, contexts);
+    EDITOR_TRY_READ_INDICES_IDS(indices, ids, contexts, Context);
 
-    scene.GetContexts<D>() = TKit::TierHive<EditorContext<D>>{indices, ids};
+    scene.GetContexts<D>() = TKit::TierHive<EditorContext<D>, Context>{indices, ids};
     if (contexts.HasChild("Contexts"))
         for (const ConstYamlNode node : contexts["Contexts"])
         {
@@ -548,7 +548,7 @@ ONYX_NO_DISCARD static Result<> deserializeEntities(EditorScene &scene, const Co
     TKit::Registry &r = scene.Registry;
     const ConstYamlNode entities = root["Entities"];
 
-    EDITOR_TRY_READ_INDICES_IDS(entIdxs, entIds, entities);
+    EDITOR_TRY_READ_INDICES_IDS(entIdxs, entIds, entities, Entity);
 
     r.EstablishEntityIndicesAndIds(entIdxs, entIds);
     for (const ConstYamlNode entity : entities["Entities"])
@@ -732,9 +732,9 @@ Result<EditorProject> EditorProject::Deserialize(const TKit::TierPath &ppath)
 
     const ConstYamlNode scenes = root["Scenes"];
 
-    EDITOR_TRY_READ_INDICES_IDS(indices, ids, scenes);
+    EDITOR_TRY_READ_INDICES_IDS(indices, ids, scenes, Scene);
 
-    project.Scenes = TKit::TierHive<EditorScene>{indices, ids};
+    project.Scenes = TKit::TierHive<EditorScene, Scene>{indices, ids};
 
     EDITOR_TRY_READ(project.ActiveScene, scenes, "Active");
     EDITOR_TRY_READ(project.Settings, root, "Settings");

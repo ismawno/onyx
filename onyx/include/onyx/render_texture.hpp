@@ -10,7 +10,7 @@ struct FrontEndImage
 {
     Graph::Image Image;
     Graph::Tracker Tracker{};
-    Resource Texture;
+    Texture Texture;
 };
 
 struct RenderTextureSpecs
@@ -76,7 +76,7 @@ class RenderTexture final : public RenderTarget
      */
     bool ReadPixels(u8 *data) const;
 
-    operator u32() const
+    operator Texture() const
     {
         return m_Handle;
     }
@@ -94,7 +94,7 @@ class RenderTexture final : public RenderTarget
 
     void drainWork() const;
 
-    Resource m_Handle;
+    Texture m_Handle;
     f32v2 m_Size;
     f32v2 m_ContentScale;
 

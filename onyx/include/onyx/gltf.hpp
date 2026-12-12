@@ -20,10 +20,10 @@ struct SamplerData
 };
 struct GltfHandles
 {
-    TKit::TierArray<Resource> StaticMeshes{};
-    TKit::TierArray<Resource> Materials{};
-    TKit::TierArray<Resource> Samplers{};
-    TKit::TierArray<Resource> Textures{};
+    TKit::TierArray<StaticMesh> StaticMeshes{};
+    TKit::TierArray<Material> Materials{};
+    TKit::TierArray<Sampler> Samplers{};
+    TKit::TierArray<Texture> Textures{};
 };
 
 template <Dimension D> struct GltfData

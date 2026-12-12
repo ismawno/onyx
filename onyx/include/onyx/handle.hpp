@@ -2,7 +2,7 @@
 
 #include "onyx/alias.hpp"
 #include "onyx/definitions.hpp"
-#include "tkit/utils/limits.hpp"
+#include "tkit/utils/handle.hpp"
 #include "tkit/utils/debug.hpp"
 
 // TODO(Isma): Hide these checks
@@ -106,21 +106,48 @@ namespace Onyx
 // the same goes for pools (there can be pool handles or pool ids). a resource handle stores a combination of handle
 // type, pool id and resource id. pool id is always null for some resources
 
-using Handle = u<ONYX_RESOURCE_WIDTH>;
-
+// every handle type is its own type, so that passing one where another is expected does not compile. all of them
+// convert to and from the untyped `Handle`, which compares against `NullHandle`. `Resource` and `ResourcePool` are that
+// same untyped handle, and are reserved for the few places that deal with any kind of resource or pool (broad checks,
+// mostly)
+using Handle = TKit::BaseHandle<u<ONYX_RESOURCE_WIDTH>>;
 using Resource = Handle;
 using ResourcePool = Handle;
+constexpr Handle NullHandle = TKit::NullHandle<u<ONYX_RESOURCE_WIDTH>>;
 
-using ResourceId = Handle;
-using ResourcePoolId = Handle;
+template <typename Tag> using TypedHandle = TKit::Handle<Tag, u<ONYX_RESOURCE_WIDTH>>;
 
-constexpr Handle NullHandle = TKit::Limits<Handle>::Max();
+using StaticMesh = TypedHandle<struct StaticMeshTag>;
+using ParametricMesh = TypedHandle<struct ParametricMeshTag>;
+using GlyphMesh = TypedHandle<struct GlyphMeshTag>;
+using DynamicMesh = TypedHandle<struct DynamicMeshTag>;
+using Font = TypedHandle<struct FontTag>;
+using Material = TypedHandle<struct MaterialTag>;
+using Bounds = TypedHandle<struct BoundsTag>;
+using Sampler = TypedHandle<struct SamplerTag>;
+using Image = TypedHandle<struct ImageTag>;
+using Texture = TypedHandle<struct TextureTag>;
+#ifdef ONYX_ENABLE_AUDIO
+using Audio = TypedHandle<struct AudioTag>;
+#endif
+#ifdef ONYX_ENABLE_HOOKS
+// both vertex and fragment hooks
+using Hook = TypedHandle<struct HookTag>;
+#endif
 
-constexpr Resource NullResource = ONYX_NULL_RESOURCE;
-constexpr ResourcePool NullResourcePool = ONYX_NULL_RESOURCE_POOL;
+using StaticMeshPool = TypedHandle<struct StaticMeshPoolTag>;
+using ParametricMeshPool = TypedHandle<struct ParametricMeshPoolTag>;
+using FontPool = TypedHandle<struct FontPoolTag>;
 
-constexpr ResourceId NullResourceId = ONYX_NULL_RESOURCE_ID;
-constexpr ResourcePoolId NullResourcePoolId = ONYX_NULL_RESOURCE_POOL_ID;
+// the ids every resource and resource pool hive is indexed with
+using ResourceId = TypedHandle<struct ResourceIdTag>;
+using ResourcePoolId = TypedHandle<struct ResourcePoolIdTag>;
+
+constexpr Handle NullResource{ONYX_NULL_RESOURCE};
+constexpr Handle NullResourcePool{ONYX_NULL_RESOURCE_POOL};
+
+constexpr ResourceId NullResourceId{ONYX_NULL_RESOURCE_ID};
+constexpr ResourcePoolId NullResourcePoolId{ONYX_NULL_RESOURCE_POOL_ID};
 
 enum ResourceType : u8
 {
@@ -168,7 +195,7 @@ constexpr bool Resource_HasPool(const ResourceType rtype)
 
 constexpr u32 Handle_GetResourceTypeAsInteger(const Handle handle)
 {
-    return (handle & ONYX_RESOURCE_TYPE_MASK) >> ONYX_RESOURCE_TYPE_SHIFT;
+    return (handle.Value & ONYX_RESOURCE_TYPE_MASK) >> ONYX_RESOURCE_TYPE_SHIFT;
 }
 
 constexpr ResourceType Handle_GetResourceType(const Handle handle)
@@ -176,63 +203,65 @@ constexpr ResourceType Handle_GetResourceType(const Handle handle)
     return ResourceType(Handle_GetResourceTypeAsInteger(handle));
 }
 
-constexpr bool Handle_IsResourceNull(const Resource handle)
+constexpr bool Handle_IsResourceNull(const Handle handle)
 {
-    return (handle & ONYX_RESOURCE_ID_MASK) == NullResource;
+    return (handle.Value & ONYX_RESOURCE_ID_MASK) == NullResource.Value;
 }
 constexpr bool Handle_IsResourcePoolNull(const Handle handle)
 {
-    return (handle & ONYX_RESOURCE_POOL_ID_MASK) == NullResourcePool;
+    return (handle.Value & ONYX_RESOURCE_POOL_ID_MASK) == NullResourcePool.Value;
 }
 
 // this one is a bit niche
 constexpr bool Handle_IsResourcePoolIdNull(const ResourcePoolId poolId)
 {
-    return ((poolId << ONYX_RESOURCE_POOL_SHIFT) & ONYX_RESOURCE_POOL_ID_MASK) == NullResourcePool;
+    return ((poolId.Value << ONYX_RESOURCE_POOL_SHIFT) & ONYX_RESOURCE_POOL_ID_MASK) == NullResourcePool.Value;
 }
 
-constexpr ResourceId Handle_GetResourceId(const Resource handle)
+constexpr ResourceId Handle_GetResourceId(const Handle handle)
 {
-    return handle & ONYX_RESOURCE_ID_MASK;
+    return ResourceId{handle.Value & ONYX_RESOURCE_ID_MASK};
 }
 constexpr ResourcePoolId Handle_GetResourcePoolId(const Handle handle)
 {
-    return (handle & ONYX_RESOURCE_POOL_ID_MASK) >> ONYX_RESOURCE_POOL_SHIFT;
+    return ResourcePoolId{(handle.Value & ONYX_RESOURCE_POOL_ID_MASK) >> ONYX_RESOURCE_POOL_SHIFT};
 }
 
-constexpr ResourcePool Handle_GetResourcePool(const Resource handle)
+constexpr ResourcePool Handle_GetResourcePool(const Handle handle)
 {
-    return (handle & ONYX_RESOURCE_POOL_MASK) | NullResource;
+    return Handle{(handle.Value & ONYX_RESOURCE_POOL_MASK) | NullResource.Value};
 }
 
-constexpr Resource Handle_CreateForResource(const ResourceType rtype, const u32 resourceId,
-                                            const u32 poolId = ONYX_POSSIBLE_RESOURCE_POOLS)
+constexpr Resource Handle_CreateForResource(const ResourceType rtype, const ResourceId resourceId,
+                                            const ResourcePoolId poolId = ResourcePoolId{ONYX_POSSIBLE_RESOURCE_POOLS})
 {
     TKIT_ASSERT(rtype < Resource_Count,
                 "[ONYX][RESOURCES] Cannot create a resource handle with an invalid resource type");
-    TKIT_ASSERT(resourceId <= ONYX_POSSIBLE_RESOURCE_IDS,
+    TKIT_ASSERT(resourceId.Value <= ONYX_POSSIBLE_RESOURCE_IDS,
                 "[ONYX][RESOURCES] Cannot create a resource handle with a resource id ({}) "
                 "that exceeds the maximum bits allocated "
                 "for it, as it would break the handle. Resource type: {}",
                 resourceId, ToString(rtype));
-    TKIT_ASSERT(poolId <= ONYX_POSSIBLE_RESOURCE_POOLS,
+    TKIT_ASSERT(poolId.Value <= ONYX_POSSIBLE_RESOURCE_POOLS,
                 "[ONYX][RESOURCES] Cannot create a resource handle with a pool id ({}) that exceeds the maximum bits "
                 "allocated "
                 "for it, as it would break the handle. Resource type: {}",
                 poolId, ToString(rtype));
-    return (u32(rtype) << ONYX_RESOURCE_TYPE_SHIFT) | (poolId << ONYX_RESOURCE_POOL_SHIFT) | resourceId;
+    return Handle{(u32(rtype) << ONYX_RESOURCE_TYPE_SHIFT) | (poolId.Value << ONYX_RESOURCE_POOL_SHIFT) |
+                  resourceId.Value};
 }
 
-constexpr ResourcePool Handle_CreateForResourcePool(const ResourceType rtype, const u32 poolId)
+constexpr ResourcePool Handle_CreateForResourcePool(const ResourceType rtype, const ResourcePoolId poolId)
 {
     TKIT_ASSERT(Resource_HasPool(rtype),
                 "[ONYX][RESOURCES] Cannot create a resource handle with an invalid resource type");
-    TKIT_ASSERT(poolId <= ONYX_POSSIBLE_RESOURCE_POOLS,
+    TKIT_ASSERT(poolId.Value <= ONYX_POSSIBLE_RESOURCE_POOLS,
                 "[ONYX][RESOURCES] Cannot create a resource handle with a pool id ({}) that exceeds the maximum bits "
                 "allocated "
                 "for it, as it would break the handle. Resource type: {}",
                 poolId, ToString(rtype));
-    return (u32(rtype) << ONYX_RESOURCE_TYPE_SHIFT) | (poolId << ONYX_RESOURCE_POOL_SHIFT) | NullResource;
+    return Handle{(u32(rtype) << ONYX_RESOURCE_TYPE_SHIFT) | (poolId.Value << ONYX_RESOURCE_POOL_SHIFT) |
+                  NullResource.Value};
 }
 // namespace Resources
 

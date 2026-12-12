@@ -22,10 +22,10 @@ struct Blip
     u32 Length = 0;
 };
 
-static Onyx::Resource createBlip(Blip &blip, const f32 seconds, const Onyx::AudioFlags flags = 0)
+static Onyx::Audio createBlip(Blip &blip, const f32 seconds, const Onyx::AudioFlags flags = 0)
 {
     blip.Length = u32(seconds * f32(Onyx::Audio_GetSampleRate()));
-    const Onyx::Resource source = ONYX_CHECK_RESULT(Onyx::Audio_Create(
+    const Onyx::Audio source = ONYX_CHECK_RESULT(Onyx::Audio_Create(
         [&blip](f32 *out, const u32 frameCount, const u32 channels) -> u32 {
             const u32 cursor = blip.Cursor.load(std::memory_order_relaxed);
             const u32 count = cursor >= blip.Length ? 0 : Math::Min(frameCount, blip.Length - cursor);
@@ -74,7 +74,7 @@ ONYX_TEST(audio, settings_read_back,
 {
     REQUIRE_AUDIO();
     Blip blip{};
-    const Onyx::Resource source = createBlip(blip, 0.2f);
+    const Onyx::Audio source = createBlip(blip, 0.2f);
     Onyx::Audio_SetVolume(source, 0.25f);
     Onyx::Audio_SetPitch(source, 1.5f);
     Onyx::Audio_SetPan(source, -0.5f);
@@ -95,7 +95,7 @@ ONYX_TEST(audio, playing_follows_play_and_stop,
 {
     REQUIRE_AUDIO();
     Blip blip{};
-    const Onyx::Resource source = createBlip(blip, 5.f);
+    const Onyx::Audio source = createBlip(blip, 5.f);
     CHECK(!Onyx::Audio_IsPlaying(source));
     CHECK(Onyx::Audio_PlayFromBeginning(source));
     CHECK(Onyx::Audio_IsPlaying(source));
@@ -110,7 +110,7 @@ ONYX_TEST(audio, short_sounds_end_on_their_own,
 {
     REQUIRE_AUDIO();
     Blip blip{};
-    const Onyx::Resource source = createBlip(blip, 0.15f);
+    const Onyx::Audio source = createBlip(blip, 0.15f);
     CHECK(Onyx::Audio_PlayFromBeginning(source));
     const bool ended = waitSeconds(2.f, [&] { return !Onyx::Audio_IsPlaying(source); });
     CHECK_MSG(ended, "Still playing 2 s after a 0.15 s sound started ({} of {} frames produced)", blip.Cursor.load(),
@@ -126,7 +126,7 @@ ONYX_TEST(audio, end_callbacks_run_on_the_audio_thread,
 {
     REQUIRE_AUDIO();
     Blip blip{};
-    const Onyx::Resource source = createBlip(blip, 0.1f);
+    const Onyx::Audio source = createBlip(blip, 0.1f);
     std::atomic<u32> ends{0};
     std::atomic<bool> onMainThread{false};
     const std::thread::id main = std::this_thread::get_id();
@@ -149,7 +149,7 @@ ONYX_TEST(audio, end_callbacks_reach_the_main_thread,
 {
     REQUIRE_AUDIO();
     Blip blip{};
-    const Onyx::Resource source = createBlip(blip, 0.1f);
+    const Onyx::Audio source = createBlip(blip, 0.1f);
     u32 ends = 0;
     bool onMainThread = false;
     const std::thread::id main = std::this_thread::get_id();
@@ -170,7 +170,7 @@ ONYX_TEST(audio, looping_sounds_keep_playing,
 {
     REQUIRE_AUDIO();
     Blip blip{};
-    const Onyx::Resource source = createBlip(blip, 0.05f, Onyx::AudioFlag_Loop);
+    const Onyx::Audio source = createBlip(blip, 0.05f, Onyx::AudioFlag_Loop);
     CHECK(Onyx::Audio_PlayFromBeginning(source));
     waitSeconds(0.5f, [] { return false; });
     CHECK(Onyx::Audio_IsPlaying(source));
@@ -183,7 +183,7 @@ ONYX_TEST(audio, spatial_positions_read_back,
 {
     REQUIRE_AUDIO();
     Blip blip{};
-    const Onyx::Resource source = createBlip(blip, 1.f, Onyx::AudioFlag_Spatialization);
+    const Onyx::Audio source = createBlip(blip, 1.f, Onyx::AudioFlag_Spatialization);
     Onyx::Audio_SetPosition<D3>(source, f32v3{1.f, 2.f, 3.f});
     CHECK_THAT(Onyx::Audio_GetPosition<D3>(source), IsNear(f32v3(1.f, 2.f, 3.f), 1e-5f));
     Onyx::Audio_SetPosition<D2>(source, f32v2{-4.f, 5.f});
@@ -222,7 +222,7 @@ static Array<u8> makeWav(const u32 frames, const u32 rate)
 
 // a source that streams the file. Audio_Create also takes any callable as a source of its own, so it is given Onyx's
 // own path type by name: a Path of another allocation (alias.hpp) would fit both overloads
-static Onyx::Result<Onyx::Resource> streamFrom(const Path &path)
+static Onyx::Result<Onyx::Audio> streamFrom(const Path &path)
 {
     const TKit::TierPath file{path};
     return Onyx::Audio_Create(file);

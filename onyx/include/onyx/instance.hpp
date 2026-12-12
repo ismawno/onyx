@@ -242,16 +242,16 @@ struct InstanceHostBuffer
 // they need to be created. but state does not. so instead, we should acommodate for all combinations, which is a bit
 // weird and wasteful as well. not as wasteful as this, because we arent allocating for max pools and meshes, only for
 // all render state possible combinations, but it increases complexity a lot
-template <u32 MaxIds> struct ActiveHandleIdRegistry
+template <typename Id, u32 MaxIds> struct ActiveHandleIdRegistry
 {
-    TKit::StaticArray<u32, MaxIds> Ids{};
+    TKit::StaticArray<Id, MaxIds> Ids{};
     TKit::StaticBitSet<MaxIds> RegisteredIds{MaxIds};
 
-    void RegisterId(const u32 id)
+    void RegisterId(const Id id)
     {
-        if (!RegisteredIds[id])
+        if (!RegisteredIds[id.Value])
         {
-            RegisteredIds.Set(id);
+            RegisteredIds.Set(id.Value);
             Ids.Append(id);
         }
     }
@@ -272,12 +272,12 @@ template <u32 MaxIds> struct ActiveHandleIdRegistry
 struct InstanceMeshGroup
 {
     TKit::FixedArray<InstanceHostBuffer, ONYX_MAX_MESH_IDS_PER_POOL> Buffers{};
-    ActiveHandleIdRegistry<ONYX_MAX_MESH_IDS_PER_POOL> Registry{};
+    ActiveHandleIdRegistry<ResourceId, ONYX_MAX_MESH_IDS_PER_POOL> Registry{};
 
     void Clear()
     {
         for (const ResourceId mid : Registry.Ids)
-            Buffers[mid].Instances = 0;
+            Buffers[mid.Value].Instances = 0;
         Registry.Clear();
     }
 
@@ -296,12 +296,12 @@ struct InstanceMeshGroup
 struct InstancePoolGroup
 {
     TKit::FixedArray<InstanceMeshGroup, ONYX_POSSIBLE_RESOURCE_POOLS> ResourceGroups{};
-    ActiveHandleIdRegistry<ONYX_POSSIBLE_RESOURCE_POOLS> Registry{};
+    ActiveHandleIdRegistry<ResourcePoolId, ONYX_POSSIBLE_RESOURCE_POOLS> Registry{};
 
     void Clear()
     {
         for (const ResourcePoolId pid : Registry.Ids)
-            ResourceGroups[pid].Clear();
+            ResourceGroups[pid.Value].Clear();
         Registry.Clear();
     }
 

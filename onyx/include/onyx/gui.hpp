@@ -1452,9 +1452,9 @@ struct ScrollParameterSpecs
 
 struct PickerData
 {
-    Resource PickerQuadDynMesh;
-    Resource HueBarDynMesh;
-    Resource AlphaBarDynMesh;
+    DynamicMesh PickerQuadDynMesh;
+    DynamicMesh HueBarDynMesh;
+    DynamicMesh AlphaBarDynMesh;
     f32v2 CirclePos{0.f};
     f32v3 Hsv{0.f};
     f32v3 Rgb{0.f};
@@ -2013,7 +2013,7 @@ class Gui
         TextIcon(icon, TextMode_Unbounded, str, std::forward<Args>(args)...);
     }
 
-    void Image(const Resource texture, const LySz2 &size, const f32v2 &offset = f32v2{0.f},
+    void Image(const Texture texture, const LySz2 &size, const f32v2 &offset = f32v2{0.f},
                const f32v2 &scale = f32v2{1.f})
     {
         m_Active->GetActiveLayout()->Panel(LyPnPar{.FillColor = Color_White,
@@ -2023,7 +2023,7 @@ class Gui
                                                    .TexOffset = offset,
                                                    .TexScale = scale});
     }
-    LayoutId Image(const LayoutId id, const Resource texture, const LySz2 &size, const f32v2 &offset = f32v2{0.f},
+    LayoutId Image(const LayoutId id, const Texture texture, const LySz2 &size, const f32v2 &offset = f32v2{0.f},
                    const f32v2 &scale = f32v2{1.f})
     {
         m_LastItem = {};
@@ -2036,12 +2036,12 @@ class Gui
         return m_LastItem.Id;
     }
 
-    void Image(const Resource texture, const f32v2 &size, const f32v2 &offset = f32v2{0.f},
+    void Image(const Texture texture, const f32v2 &size, const f32v2 &offset = f32v2{0.f},
                const f32v2 &scale = f32v2{1.f})
     {
         Image(texture, sfix(size), offset, scale);
     }
-    LayoutId Image(const LayoutId id, const Resource texture, const f32v2 &size, const f32v2 &offset = f32v2{0.f},
+    LayoutId Image(const LayoutId id, const Texture texture, const f32v2 &size, const f32v2 &offset = f32v2{0.f},
                    const f32v2 &scale = f32v2{1.f})
     {
         return Image(id, texture, sfix(size), offset, scale);
@@ -2359,7 +2359,7 @@ class Gui
     /// STYLE PUBLIC
     /////////////////////////////////////////////
 
-    void PushFont(const Resource font)
+    void PushFont(const Font font)
     {
         m_FontStack.Append(font);
     }
@@ -3193,7 +3193,7 @@ class Gui
 
     TKit::TierArray<ColorBackup> m_ColorStack{};
     TKit::TierArray<StyleBackup> m_StyleStack{};
-    TKit::TierArray<Resource> m_FontStack{};
+    TKit::TierArray<Font> m_FontStack{};
 
     /////////////////////////////////////////////
     /// END STYLE PRIVATE
@@ -3242,7 +3242,7 @@ class Gui
     /////////////////////////////////////////////
 
     Camera<D2> m_Camera;
-    TKit::FixedArray<Resource, ONYX_GUI_REGISTERED_DYNAMIC_MESHES> m_DynamicMeshes{};
+    TKit::FixedArray<DynamicMesh, ONYX_GUI_REGISTERED_DYNAMIC_MESHES> m_DynamicMeshes{};
     u32 m_DynamicMeshIndex = 0;
 
     /////////////////////////////////////////////
@@ -3403,7 +3403,7 @@ class Gui
     {
         return LayoutShape::Circle();
     }
-    static constexpr LayoutShape dynamic(const Resource handle)
+    static constexpr LayoutShape dynamic(const DynamicMesh handle)
     {
         return LayoutShape::Dynamic(handle);
     }

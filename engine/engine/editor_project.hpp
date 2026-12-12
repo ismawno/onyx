@@ -13,7 +13,7 @@ struct EditorProject
     TKit::TierPath Path{};
     ProjectSettings Settings{};
 
-    TKit::TierHive<EditorScene> Scenes{};
+    TKit::TierHive<EditorScene, Scene> Scenes{};
     Scene ActiveScene = NullHandle;
 
     Scene CreateScene(const EditorScene &scene = {});

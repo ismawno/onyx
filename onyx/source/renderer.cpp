@@ -2821,8 +2821,8 @@ template <Dimension D> static void transfer([[maybe_unused]] const TransferInfo 
             const InstanceMeshGroup *mgroup = pair.First;
             for (const ResourceId mid : mgroup->Registry.Ids)
             {
-                const Resource handle = Handle_CreateForResource(Resource_DynamicMesh, mid);
-                copyInstanceData(Geometry_Dynamic, state, mgroup->Buffers[mid], pair.Second, handle);
+                const DynamicMesh handle = Handle_CreateForResource(Resource_DynamicMesh, mid);
+                copyInstanceData(Geometry_Dynamic, state, mgroup->Buffers[mid.Value], pair.Second, handle);
                 ++memRangeSpan.End;
             }
         }
@@ -2845,11 +2845,11 @@ template <Dimension D> static void transfer([[maybe_unused]] const TransferInfo 
                 const InstancePoolGroup *pgroup = pair.First;
                 for (const ResourcePoolId pid : pgroup->Registry.Ids)
                 {
-                    const InstanceMeshGroup &mgroup = pgroup->ResourceGroups[pid];
+                    const InstanceMeshGroup &mgroup = pgroup->ResourceGroups[pid.Value];
                     for (const ResourceId mid : mgroup.Registry.Ids)
                     {
                         const Resource handle = Handle_CreateForResource(getResourceType(geo), mid, pid);
-                        copyInstanceData(geo, state, mgroup.Buffers[mid], pair.Second, handle);
+                        copyInstanceData(geo, state, mgroup.Buffers[mid.Value], pair.Second, handle);
                         ++memRangeSpan.End;
                     }
                 }
@@ -3165,7 +3165,7 @@ static void recordPipelineRuns(const Graph::CommandBuffer cmd, const RenderPass 
                             ONYX_CHECK_RESOURCE_POOL_IS_VALID_WITH_DIM(range.MeshHandle, getResourceType(geo), D);
                             ONYX_CHECK_RESOURCE_IS_VALID_WITH_DIM(range.MeshHandle, getResourceType(geo), D);
 
-                            const u32 pid = Handle_GetResourcePoolId(range.MeshHandle);
+                            const u32 pid = Handle_GetResourcePoolId(range.MeshHandle).Value;
                             counts[pid]++;
                         });
 
@@ -3180,7 +3180,7 @@ static void recordPipelineRuns(const Graph::CommandBuffer cmd, const RenderPass 
                         cmds.Resize(totalCount);
 
                         forEachRange([&](const InstanceRange &range) {
-                            const u32 pid = Handle_GetResourcePoolId(range.MeshHandle);
+                            const u32 pid = Handle_GetResourcePoolId(range.MeshHandle).Value;
                             cmds[starts[pid]++] = createMeshCommand<D>(range);
                         });
                         const usz cmdSize = cmds.GetBytes();
@@ -3190,7 +3190,7 @@ static void recordPipelineRuns(const Graph::CommandBuffer cmd, const RenderPass 
                         for (u32 pid = 0; pid < ONYX_POSSIBLE_RESOURCE_POOLS; ++pid)
                             if (counts[pid] != 0)
                             {
-                                bindMeshBuffers<D>(cmd, Handle_CreateForResourcePool(rtype, pid));
+                                bindMeshBuffers<D>(cmd, Handle_CreateForResourcePool(rtype, ResourcePoolId{pid}));
                                 const usz offset =
                                     drawBuffer.Offset + start * sizeof(Graph::DrawIndexedIndirectCommand);
                                 Graph::Command_DrawIndexedIndirect(cmd, drawBuffer.Buffer, counts[pid], offset);

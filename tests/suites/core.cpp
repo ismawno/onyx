@@ -45,15 +45,15 @@ ONYX_TEST(core, default_resources_are_valid,
     CHECK(Onyx::IsResourceValid(res.Font, Onyx::Resource_Font));
 #endif
     const auto &r2 = res.Resources2;
-    for (const Onyx::Resource mesh : {r2.Triangle, r2.Quad})
+    for (const Onyx::StaticMesh mesh : {r2.Triangle, r2.Quad})
         CHECK(Onyx::IsResourceValid<D2>(mesh, Onyx::Resource_StaticMesh));
-    for (const Onyx::Resource mesh : {r2.Stadium, r2.RoundedRect})
+    for (const Onyx::ParametricMesh mesh : {r2.Stadium, r2.RoundedRect})
         CHECK(Onyx::IsResourceValid<D2>(mesh, Onyx::Resource_ParametricMesh));
 
     const auto &r3 = res.Resources3;
-    for (const Onyx::Resource mesh : {r3.Triangle, r3.Quad, r3.Box, r3.Sphere, r3.Cylinder})
+    for (const Onyx::StaticMesh mesh : {r3.Triangle, r3.Quad, r3.Box, r3.Sphere, r3.Cylinder})
         CHECK(Onyx::IsResourceValid<D3>(mesh, Onyx::Resource_StaticMesh));
-    for (const Onyx::Resource mesh : {r3.Stadium, r3.RoundedRect, r3.Capsule, r3.RoundedBox, r3.Torus})
+    for (const Onyx::ParametricMesh mesh : {r3.Stadium, r3.RoundedRect, r3.Capsule, r3.RoundedBox, r3.Torus})
         CHECK(Onyx::IsResourceValid<D3>(mesh, Onyx::Resource_ParametricMesh));
 }
 
