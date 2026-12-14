@@ -1,7 +1,6 @@
 #pragma once
 
-#include "engine.hpp"
-#include "onyx/handle.hpp"
+#include "identity.hpp"
 #include "onyx/transform.hpp"
 #include "onyx/color.hpp"
 #include "tkit/container/ecs.hpp"
@@ -12,7 +11,7 @@ using TKit::ComponentId;
 using TKit::Entity;
 using TKit::NullEntity;
 
-enum StaticMesh : u8
+enum StaticMeshType : u8
 {
     StaticMesh_Triangle,
     StaticMesh_Quad,
@@ -38,15 +37,14 @@ template <Dimension D> struct TransformComponent
 template <Dimension D> struct StaticMeshComponent
 {
     TKIT_YAML_SERIALIZE_DECLARE(StaticMeshComponent)
-    Onyx::StaticMesh Mesh = Onyx::NullHandle;
+    Identity<Onyx::StaticMesh> Mesh = NullIdentity;
     Onyx::Color Color = Onyx::Color_White;
-    Engine::StaticMesh Type = StaticMesh_None;
+    StaticMeshType Type = StaticMesh_None;
 };
 template <Dimension D> struct ContextComponent
 {
     TKIT_YAML_SERIALIZE_DECLARE(ContextComponent)
-    // using RenderContext here is ambiguous
-    Engine::Context Context = NullHandle;
+    Identity<Context> Context = NullIdentity;
 };
 
 template <Dimension D>

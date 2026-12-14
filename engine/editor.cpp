@@ -1,5 +1,5 @@
 #include "components.hpp"
-#include "editor_project.hpp"
+#include "project.hpp"
 #include "editor_undo_redo.hpp"
 #include "editor_console.hpp"
 #include "onyx/resources.hpp"
@@ -12,6 +12,10 @@
 
 namespace Engine
 {
+bool Initialize();
+void Run();
+void Terminate();
+
 using OptYamlTree = TKit::Optional<YamlTree>;
 struct Labels
 {
@@ -34,11 +38,36 @@ struct Editor
     Console Console{};
     UndoRedo UndoRedo{};
 
-    EditorProject Project{};
+    Project Project{};
 };
 
 static TKit::Storage<Labels> s_Labels{};
 static TKit::Storage<Editor> s_Editor{};
+
+SceneData &getScene()
+{
+    return s_Editor->Project.CurrentScene;
+}
+ViewportData &getViewport(const Viewport vp)
+{
+    return getScene().Viewports[vp];
+}
+TKit::Registry &getRegistry()
+{
+    return getScene().Registry;
+}
+template <Dimension D> EditorCamera<D> &getCamera(const Camera cam)
+{
+    return getScene().GetCameras<D>()[cam];
+}
+template <Dimension D> ViewData<D> &getView(const Viewport vp, const View rv)
+{
+    return getViewport(vp).GetViews<D>()[rv];
+}
+template <Dimension D> ContextData<D> &getContext(const Context ctx)
+{
+    return getScene().GetContexts<D>()[ctx];
+}
 
 static Onyx::Window *createMainWindow()
 {
@@ -84,7 +113,7 @@ static Onyx::Gui *createMainGui(Onyx::Window *win, const TKit::TierPath &deseria
 
 struct ProjectLauncherResult
 {
-    EditorProject Project{};
+    Project Project{};
     bool Canceled = true;
 };
 
@@ -188,14 +217,13 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
 
         const bool exists = TKit::PathExists(ppath);
         const auto create = [&] {
-            res.Project.Name = info.NewProjectName;
             res.Project.Path = ppath;
             if (info.DefaultScene)
             {
                 if (info.StartDimension == D2)
-                    res.Project.ActiveScene = res.Project.CreateDefaultScene<D2>();
+                    res.Project.LoadDefaultScene<D2>("Scene");
                 else
-                    res.Project.ActiveScene = res.Project.CreateDefaultScene<D3>();
+                    res.Project.LoadDefaultScene<D3>("Scene");
             }
 
             const auto destroyProject = [&](const auto result) {
@@ -204,7 +232,7 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
                 info.LastError = result.GetError().ToString();
             };
 
-            const auto serRes = res.Project.Serialize(ppath);
+            const auto serRes = res.Project.Serialize();
             if (!serRes)
             {
                 destroyProject(serRes);
@@ -286,7 +314,7 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
 
             if (success)
             {
-                const auto desRes = EditorProject::Deserialize(ppath);
+                const auto desRes = Project::Deserialize(ppath);
                 if (checkResult(desRes) && checkResult(UpdateRecentProjects(ppath)))
                 {
                     res.Project = *desRes;
@@ -449,7 +477,7 @@ static ProjectLauncherResult runProjectLauncher()
 // TODO(Isma): Implement a way of selecting entities from the viewport
 // TODO(Isma): Implement guizmos
 
-static void setProject(const EditorProject &p)
+static void setProject(const Project &p)
 {
     s_Editor->Project.Destroy();
     s_Editor->UndoRedo.Clear();
@@ -529,106 +557,10 @@ static bool undoRedo_CheckBoxFlags(const Onyx::GuiLabel label, T *flags, const U
     return false;
 }
 
-static EditorScene *undoRedo_GetScene(const Scene sc)
-{
-    if (s_Editor->Project.Scenes.Contains(sc))
-        return &s_Editor->Project.Scenes[sc];
-    return nullptr;
-}
-
-static EditorViewport *undoRedo_GetViewport(const Scene sc, const Viewport vp)
-{
-    EditorScene *scene = undoRedo_GetScene(sc);
-    if (scene && scene->Viewports.Contains(vp))
-        return &scene->Viewports[vp];
-    return nullptr;
-}
-template <Dimension D> static EditorView<D> *undoRedo_GetView(const Scene sc, const Viewport vp, const View rv)
-{
-    EditorViewport *viewport = undoRedo_GetViewport(sc, vp);
-    if (viewport && viewport->GetViews<D>().Contains(rv))
-        return &viewport->GetViews<D>()[rv];
-    return nullptr;
-}
-template <Dimension D> static EditorCamera<D> *undoRedo_GetCamera(const Scene sc, const Camera cam)
-{
-    EditorScene *scene = undoRedo_GetScene(sc);
-    if (scene && scene->GetCameras<D>().Contains(cam))
-        return &scene->GetCameras<D>()[cam];
-    return nullptr;
-}
-template <Dimension D> static EditorContext<D> *undoRedo_GetContext(const Scene sc, const Context rc)
-{
-    EditorScene *scene = undoRedo_GetScene(sc);
-    if (scene && scene->GetContexts<D>().Contains(rc))
-        return &scene->GetContexts<D>()[rc];
-    return nullptr;
-}
-template <typename C> static C *undoRedo_GetComponent(const Scene sc, const Entity e)
-{
-    EditorScene *scene = undoRedo_GetScene(sc);
-    if (scene && scene->Registry.HasEntity(e))
-        return scene->Registry.GetComponent<C>(e);
-    return nullptr;
-}
-
-#define EDITOR_UR_ON_SCENE(sc, code)                                                                                   \
-    EditorScene *scene = undoRedo_GetScene(sc);                                                                        \
-    if (scene)                                                                                                         \
-    {                                                                                                                  \
-        code;                                                                                                          \
-    }
-
-#define EDITOR_UR_ON_VIEWPORT(sc, vp, code)                                                                            \
-    EditorScene *scene = undoRedo_GetScene(sc);                                                                        \
-    EditorViewport *viewport = undoRedo_GetViewport(sc, vp);                                                           \
-    if (scene && viewport)                                                                                             \
-    {                                                                                                                  \
-        code;                                                                                                          \
-    }
-
-#define EDITOR_UR_ON_VIEW(sc, vp, rv, code)                                                                            \
-    EditorView<D> *rView = undoRedo_GetView<D>(sc, vp, rv);                                                            \
-    if (rView)                                                                                                         \
-    {                                                                                                                  \
-        code;                                                                                                          \
-    }
-
-#define EDITOR_UR_ON_CAMERA(sc, cam, code)                                                                             \
-    EditorCamera<D> *camera = undoRedo_GetCamera<D>(sc, cam);                                                          \
-    if (camera)                                                                                                        \
-    {                                                                                                                  \
-        code;                                                                                                          \
-    }
-
-#define EDITOR_UR_ON_CONTEXT(sc, rc, code)                                                                             \
-    EditorContext<D> *ctx = undoRedo_GetContext<D>(sc, rc);                                                            \
-    if (ctx)                                                                                                           \
-    {                                                                                                                  \
-        code;                                                                                                          \
-    }
-
-#define EDITOR_UR_ON_TREE(func, tree, code1, code2, ...)                                                               \
-    func(__VA_ARGS__, {                                                                                                \
-        if (tree)                                                                                                      \
-        {                                                                                                              \
-            code1;                                                                                                     \
-        }                                                                                                              \
-        else                                                                                                           \
-        {                                                                                                              \
-            code2;                                                                                                     \
-        }                                                                                                              \
-    })
-
-#define EDITOR_UR_ON_SCENE_TREE(sc, tree, code1, code2) EDITOR_UR_ON_TREE(EDITOR_UR_ON_SCENE, tree, code1, code2, sc)
-#define EDITOR_UR_ON_VIEWPORT_TREE(sc, vp, tree, code1, code2)                                                         \
-    EDITOR_UR_ON_TREE(EDITOR_UR_ON_VIEWPORT, tree, code1, code2, sc, vp)
-
 template <typename C> static void undoRedo_Component(const Entity e, const C &prev, const C &curr)
 {
-    const Scene sc = s_Editor->Project.ActiveScene;
     const auto undoRedo = [=](const C &comp) {
-        C *actual = undoRedo_GetComponent<C>(sc, e);
+        C *actual = getRegistry().GetComponent<C>(e);
         if (actual)
             *actual = comp;
     };
@@ -636,9 +568,8 @@ template <typename C> static void undoRedo_Component(const Entity e, const C &pr
 }
 template <typename C> static void undoRedo_ComponentContinuous(const Entity e, const C &prev)
 {
-    const Scene sc = s_Editor->Project.ActiveScene;
     undoRedo_ContinuousWidget([=] {
-        C *comp = undoRedo_GetComponent<C>(sc, e);
+        C *comp = getRegistry().GetComponent<C>(e);
         if (comp)
             *comp = prev;
     });
@@ -651,7 +582,7 @@ static void drawEditorWindow()
     static ProjectLauncherDrawInfo launcherInfo{};
 
     gui->PushStyleVar(Onyx::GuiStyle_ContentAreaPadding, 0.f);
-    const bool opened = gui->BeginWindow({ids.EditorWindow, s_Editor->Project.Name}, Onyx::GuiWindowFlag_MenuBar);
+    const bool opened = gui->BeginWindow({ids.EditorWindow, s_Editor->Project.GetName()}, Onyx::GuiWindowFlag_MenuBar);
     gui->PopStyleVar();
     if (opened)
     {
@@ -693,7 +624,8 @@ static void drawEditorWindow()
                     if (res)
                     {
                         const TKit::TierPath &ppath = *res;
-                        ONYX_LOG_EXPRESSION_ERROR(s_Editor->Project.Serialize(ppath));
+                        s_Editor->Project.Path = ppath;
+                        ONYX_LOG_EXPRESSION_ERROR(s_Editor->Project.Serialize());
                         ONYX_LOG_EXPRESSION_ERROR(s_Editor->Gui->Serialize());
                     }
                 }
@@ -706,14 +638,14 @@ static void drawEditorWindow()
 }
 static void drawViewportWindow()
 {
-    TKit::TierHive<EditorViewport, Viewport> &vps = s_Editor->Project.GetActiveScene().Viewports;
+    SceneData &scene = getScene();
+    TKit::TierHive<ViewportData, Viewport> &vps = scene.Viewports;
     if (vps.IsEmpty())
         return;
 
     Onyx::Gui *gui = s_Editor->Gui;
-    const EditorScene &scene = s_Editor->Project.GetActiveScene();
     const auto drawViewportWindow = [&](const Viewport vp) {
-        EditorViewport &viewport = vps[vp];
+        ViewportData &viewport = vps[vp];
         if (gui->BeginWindow({vp.Value, viewport.Name}, &viewport.Visible, Onyx::GuiWindowFlag_MenuBar))
         {
             const char *warning = nullptr;
@@ -829,18 +761,19 @@ static void drawHierarchyWindow()
     const Labels &ids = *s_Labels;
     if (gui->BeginWindow(ids.Hierarchy))
     {
-        EditorScene &scene = s_Editor->Project.GetActiveScene();
-        const Scene sc = s_Editor->Project.ActiveScene;
-        TKit::Registry &r = scene.Registry;
-
-        const auto createEntity = [=](const OptYamlTree &tree = OptYamlTree::None()) {
-            EDITOR_UR_ON_SCENE_TREE(sc, tree, ONYX_CHECK_RESULT(scene->DeserializeEntity(*tree)),
-                                    scene->CreateEntity());
+        SceneData &scene = getScene();
+        TKit::Registry &r = getRegistry();
+        const auto createEntity = [](const OptYamlTree &tree = OptYamlTree::None()) {
+            if (tree)
+                ONYX_CHECK_RESULT(getScene().DeserializeEntity(*tree));
+            else
+                getScene().CreateEntity();
         };
-        const auto destroyEntity = [=](const Entity e) {
-            EditorScene *scene = undoRedo_GetScene(sc);
-            if (scene && scene->DestroyEntity(e) && e == scene->SelectedEntity)
-                scene->SelectedEntity = NullEntity;
+        const auto destroyEntity = [](const Entity e) {
+            SceneData &sc = getScene();
+            sc.DestroyEntity(e);
+            if (e == sc.SelectedEntity)
+                sc.SelectedEntity = NullEntity;
         };
         if (gui->Button("Add entity", Onyx::GuiButtonFlag_SpanFullWidth))
         {
@@ -852,7 +785,7 @@ static void drawHierarchyWindow()
         }
 
         r.IterateEntitiesByInsertionOrder([&](const Entity e) {
-            const NameComponent *nc = scene.Registry.GetComponent<NameComponent>(e);
+            const NameComponent *nc = r.GetComponent<NameComponent>(e);
             TKIT_ASSERT(nc, "[ONYX][EDITOR] All editor entities must have a name, but entity {} does not", e);
             gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
 
@@ -861,7 +794,7 @@ static void drawHierarchyWindow()
             if (gui->Button(Onyx::CodePoint_Cross))
             {
                 const YamlTree enttTree = scene.SerializeEntity(e);
-                scene.Registry.DestroyEntity(e);
+                r.DestroyEntity(e);
                 if (selected)
                     scene.SelectedEntity = NullEntity;
 
@@ -927,6 +860,10 @@ static void chooseComponent(const Entity e, const char *name, TKit::Registry &re
     gui->PopId();
 
     gui->EndPanel();
+}
+template <typename Id> static Identity<Id> identityFromBuiltin(const Id id)
+{
+    return Identity<Id>{id, Uuid{id.Value}};
 }
 static void displayComponents(const Entity e, const TKit::Registry &registry)
 {
@@ -1016,7 +953,7 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
             if (gui->DropDown("Shape", &statMesh->Type, "Triangle#Quad#Box#Sphere#Cylinder"))
                 undoRedo_Component(e, prev, *statMesh);
         }
-        statMesh->Mesh = defShapes[statMesh->Type];
+        statMesh->Mesh = identityFromBuiltin(defShapes[statMesh->Type]);
 
         gui->ColorEditor("Base color", &statMesh->Color);
         undoRedo_ComponentContinuous(e, prev);
@@ -1031,9 +968,7 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
         else
             gui->HorizontalSeparator("Render context 3D");
 
-        const EditorScene &scene = s_Editor->Project.GetActiveScene();
-        const TKit::TierHive<EditorContext<D>, Context> &ctxs = scene.GetContexts<D>();
-
+        const TKit::TierHive<ContextData<D>, Context> &ctxs = getScene().GetContexts<D>();
         if (!ctxs.IsEmpty())
         {
             const NameArray labels = CreateNameArray(ctxs);
@@ -1045,9 +980,10 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
                     break;
                 }
             if (gui->DropDown<TKit::StackString>("Context", &selected, labels.Names))
+            {
                 undoRedo_Component(e, prev, *rc);
-
-            rc->Context = labels.GetId(selected);
+                rc->Context = labels.GetIdentity(selected);
+            }
         }
         else
         {
@@ -1063,13 +999,12 @@ static void drawEntityWindow()
 {
     Onyx::Gui *gui = s_Editor->Gui;
     const Labels &ids = *s_Labels;
-    EditorScene &scene = s_Editor->Project.GetActiveScene();
+    SceneData &scene = getScene();
 
     const Entity e = scene.SelectedEntity;
     if (e != NullEntity && gui->BeginWindow(ids.Entity))
     {
-        TKit::Registry &r = scene.Registry;
-
+        TKit::Registry &r = getRegistry();
         const auto hasAllComponents = [&] {
             if (scene.HasBothDimensions())
                 return r.HasAllComponents(AllComponents{}, e);
@@ -1082,11 +1017,13 @@ static void drawEntityWindow()
         {
             const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
 
-            const StaticMeshComponent<D2> defSt2 = {defRes.Resources2.Quad, Onyx::Color_White, StaticMesh_Quad};
-            const StaticMeshComponent<D3> defSt3 = {defRes.Resources3.Quad, Onyx::Color_White, StaticMesh_Quad};
+            const StaticMeshComponent<D2> defSt2 = {identityFromBuiltin(defRes.Resources2.Quad), Onyx::Color_White,
+                                                    StaticMesh_Quad};
+            const StaticMeshComponent<D3> defSt3 = {identityFromBuiltin(defRes.Resources3.Quad), Onyx::Color_White,
+                                                    StaticMesh_Quad};
 
-            ContextComponent<D2> defCtx2 = {scene.Contexts2.IsEmpty() ? Context{NullHandle} : scene.Contexts2.GetId(0)};
-            ContextComponent<D3> defCtx3 = {scene.Contexts3.IsEmpty() ? Context{NullHandle} : scene.Contexts3.GetId(0)};
+            ContextComponent<D2> defCtx2 = {scene.Contexts2.IsEmpty() ? NullIdentity : scene.Contexts2.AtByIndex(0).Id};
+            ContextComponent<D3> defCtx3 = {scene.Contexts3.IsEmpty() ? NullIdentity : scene.Contexts3.AtByIndex(0).Id};
             if (scene.HasBothDimensions())
             {
                 chooseComponent<TransformComponent>(e, "Transform", r);
@@ -1222,7 +1159,7 @@ static bool drawListBox(ListBox &params)
     return result;
 }
 
-template <Dimension D> static void displayView(EditorView<D> &view)
+template <Dimension D> static void displayView(ViewData<D> &view)
 {
     Onyx::Gui *gui = s_Editor->Gui;
 
@@ -1231,14 +1168,12 @@ template <Dimension D> static void displayView(EditorView<D> &view)
 
     // Note(Isma): this is weak bc of id recycling. consider implementing a generation for ids. this only prevents
     // crashing/ub
-    const Scene sc = s_Editor->Project.ActiveScene;
-    const Viewport vp = view.Viewport;
-    const View rvId = view.Id;
+    const Identity<Viewport> vp = view.Viewport;
+    const Identity<View> rvId = view.Id;
 
     Onyx::RenderView<D> *rv = view.Handle;
-    EditorScene &scene = s_Editor->Project.GetActiveScene();
 
-    TKit::TierHive<EditorCamera<D>, Camera> &cams = scene.GetCameras<D>();
+    TKit::TierHive<EditorCamera<D>, Camera> &cams = getScene().GetCameras<D>();
     const NameArray labels = CreateNameArray(cams);
 
     u32 selected = TKIT_U32_MAX;
@@ -1254,30 +1189,27 @@ template <Dimension D> static void displayView(EditorView<D> &view)
     const u32 prev = selected;
     if (gui->DropDown<TKit::StackString>("Camera", &selected, labels.Names) && selected != prev)
     {
-        const Camera prevCam = labels.Ids[prev];
-        const Camera nextCam = labels.Ids[selected];
-        --cams[prevCam].RefCount;
-        ++cams[nextCam].RefCount;
-        rv->SetCamera(cams[nextCam].Handle);
+        const Identity<Camera> prevCam = labels.Ids[prev];
+        const Identity<Camera> nextCam = labels.Ids[selected];
+        --cams[prevCam.Id].RefCount;
+        ++cams[nextCam.Id].RefCount;
+        rv->SetCamera(cams[nextCam.Id].Handle);
 
         const auto undoRedo = [=](const Camera toSet) {
-            const Camera toRemove = prevCam == toSet ? nextCam : prevCam;
-            EditorView<D> *rView = undoRedo_GetView<D>(sc, vp, rvId);
-            EditorCamera<D> *ccam = undoRedo_GetCamera<D>(sc, toSet);
-            EditorCamera<D> *pcam = undoRedo_GetCamera<D>(sc, toRemove);
-            if (rView && ccam && pcam)
-            {
-                ++ccam->RefCount;
-                --pcam->RefCount;
-                rView->Handle->SetCamera(ccam->Handle);
-            }
+            const Camera toRemove = prevCam.Id == toSet ? nextCam.Id : prevCam.Id;
+            ViewData<D> &rView = getView<D>(vp.Id, rvId.Id);
+            EditorCamera<D> &ccam = getCamera<D>(toSet);
+            EditorCamera<D> &pcam = getCamera<D>(toRemove);
+            ++ccam.RefCount;
+            --pcam.RefCount;
+            rView.Handle->SetCamera(ccam.Handle);
         };
-        s_Editor->UndoRedo.Do(LambdaValueCommand{undoRedo, prevCam, nextCam});
+        s_Editor->UndoRedo.Do(LambdaValueCommand{undoRedo, prevCam.Id, nextCam.Id});
     }
 
     const Onyx::Color pClearColor = rv->ClearColor;
     gui->ColorEditor("Background color", &rv->ClearColor);
-    undoRedo_ContinuousWidget([=] { EDITOR_UR_ON_VIEW(sc, vp, rvId, rView->Handle->ClearColor = pClearColor); });
+    undoRedo_ContinuousWidget([=] { getView<D>(vp.Id, rvId.Id).Handle->ClearColor = pClearColor; });
 
     Onyx::RenderViewFlags flags = rv->GetFlags();
     gui->HorizontalSeparator("Viewport");
@@ -1292,11 +1224,11 @@ template <Dimension D> static void displayView(EditorView<D> &view)
 
     const auto undoRedo_Viewport = [&] {
         undoRedo_ContinuousWidget(
-            [=] { EDITOR_UR_ON_VIEW(sc, vp, rvId, rView->Handle->SetViewport(pviewport, Onyx::SizingPolicy_Fixed)); });
+            [=] { getView<D>(vp.Id, rvId.Id).Handle->SetViewport(pviewport, Onyx::SizingPolicy_Fixed); });
     };
     const auto undoRedo_Scissor = [&] {
         undoRedo_ContinuousWidget(
-            [=] { EDITOR_UR_ON_VIEW(sc, vp, rvId, rView->Handle->SetScissor(pscissor, Onyx::SizingPolicy_Fixed)); });
+            [=] { getView<D>(vp.Id, rvId.Id).Handle->SetScissor(pscissor, Onyx::SizingPolicy_Fixed); });
     };
 
     Onyx::SizingPolicy policy = rv->GetViewportSizing();
@@ -1305,9 +1237,7 @@ template <Dimension D> static void displayView(EditorView<D> &view)
         {
             setSizing(rv, policy);
             const auto undoRedo = [=](const Onyx::SizingPolicy policy) {
-                EditorView<D> *rView = undoRedo_GetView<D>(sc, vp, rvId);
-                if (rView)
-                    setSizing(rView->Handle, policy);
+                setSizing(getView<D>(vp.Id, rvId.Id).Handle, policy);
             };
             s_Editor->UndoRedo.Do(LambdaValueCommand{
                 undoRedo,
@@ -1328,13 +1258,11 @@ template <Dimension D> static void displayView(EditorView<D> &view)
         changed |= gui->HorizontalDrag("Size##Viewport", &viewport.Size, speed, 0.f, TKIT_F32_MAX);
         undoRedo_Viewport();
 
-        const f32v2 res = scene.Viewports[vp].Resolution;
+        const f32v2 res = getViewport(vp.Id).Resolution;
         if ((viewport.Position != f32v2{0.f} || viewport.Size != res) && gui->Button("Fill to parent"))
         {
             const auto undoRedo = [=](const Onyx::Viewport &viewport) {
-                EditorView<D> *rView = undoRedo_GetView<D>(sc, vp, rvId);
-                if (rView)
-                    rView->Handle->SetViewport(viewport);
+                getView<D>(vp.Id, rvId.Id).Handle->SetViewport(viewport);
             };
             const Onyx::Viewport current = {0.f, res, viewport.Depth};
             s_Editor->UndoRedo.Do(LambdaValueCommand{undoRedo, viewport, current});
@@ -1369,7 +1297,7 @@ template <Dimension D> static void displayView(EditorView<D> &view)
 
     const auto undoRedo_ViewFlags = [&](const char *name, const Onyx::RenderViewFlags bits) {
         const auto undoRedo = [=](const Onyx::RenderViewFlags flags) {
-            EDITOR_UR_ON_VIEW(sc, vp, rvId, rView->Handle->SetFlags(flags));
+            getView<D>(vp.Id, rvId.Id).Handle->SetFlags(flags);
         };
         return undoRedo_CheckBoxFlags(name, &flags, bits, undoRedo);
     };
@@ -1382,42 +1310,40 @@ template <Dimension D> static void displayView(EditorView<D> &view)
     if (changed)
         rv->SetFlags(flags);
 }
-template <Dimension D> static void displayViews(const char *name, EditorViewport &viewport)
+template <Dimension D> static void displayViews(const char *name, ViewportData &viewport)
 {
     Onyx::Gui *gui = s_Editor->Gui;
-    const Scene sc = s_Editor->Project.ActiveScene;
-    const Viewport vp = viewport.Id;
-    const auto createView = [=](const Camera cam, const OptYamlTree &tree = OptYamlTree::None()) {
-        EDITOR_UR_ON_VIEWPORT_TREE(sc, vp, tree, ONYX_CHECK_RESULT(scene->DeserializeView<D>(*tree)), {
-            if (scene->GetCameras<D>().Contains(cam))
-                scene->CreateView<D>(*viewport, cam);
-        });
+    const Identity<Viewport> vp = viewport.Id;
+    const auto createView = [=](const Identity<Camera> cam, const OptYamlTree &tree = OptYamlTree::None()) {
+        if (tree)
+            ONYX_CHECK_RESULT(getScene().DeserializeView<D>(*tree));
+        else
+            getScene().CreateView<D>(getViewport(vp.Id), NullEntity, cam);
     };
-    const auto destroyView = [=](const View rv) { EDITOR_UR_ON_VIEWPORT(sc, vp, scene->DestroyView<D>(vp, rv)); };
+    const auto destroyView = [=](const View rv) { getScene().DestroyView<D>(vp.Id, rv); };
 
-    EditorScene &scene = s_Editor->Project.GetActiveScene();
-    const auto createViewWithCamera = [&](const Camera cam) {
-        const View rv = scene.CreateView<D>(viewport, cam);
-        const auto undo = std::bind_front(destroyView, rv);
+    const auto createViewWithCamera = [&](const Identity<Camera> cam) {
+        const Identity<View> rv = getScene().CreateView<D>(viewport, NullEntity, cam);
+        const auto undo = std::bind_front(destroyView, rv.Id);
         const auto redo = std::bind_front(createView, cam);
         undoRedo_Lambda(undo, redo);
     };
     if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
-        TKit::TierHive<EditorView<D>, View> &views = viewport.GetViews<D>();
+        TKit::TierHive<ViewData<D>, View> &views = viewport.GetViews<D>();
         const NameArray labels = CreateNameArray(views);
 
-        TKit::TierHive<EditorCamera<D>, Camera> &cams = scene.GetCameras<D>();
+        TKit::TierHive<EditorCamera<D>, Camera> &cams = getScene().GetCameras<D>();
         if (gui->BeginPopup("Choose camera"))
         {
-            Camera camera = NullHandle;
+            Identity<Camera> camera = NullIdentity;
             cams.IterateByInsertionOrder([&](const EditorCamera<D> &cam) {
-                if (gui->Button({cam.Id.Value, cam.Name}, Onyx::GuiButtonFlag_SpanFullWidth))
+                if (gui->Button({cam.Id.Uuid.Value, cam.Name}, Onyx::GuiButtonFlag_SpanFullWidth))
                     camera = cam.Id;
             });
-            TKIT_ASSERT(camera != NullHandle);
+            TKIT_ASSERT(camera != NullIdentity);
 
-            if (cams.Contains(camera))
+            if (cams.Contains(camera.Id))
             {
                 createViewWithCamera(camera);
                 gui->CloseCurrentPopup();
@@ -1429,18 +1355,18 @@ template <Dimension D> static void displayViews(const char *name, EditorViewport
         ListBox lb{"Views", &selected, &labels.Names};
         lb.OnAdd = [&] {
             if (cams.GetSize() == 1)
-                createViewWithCamera(cams.GetValidIds()[0]);
+                createViewWithCamera(cams.AtByIndex(0).Id);
             else
                 gui->OpenPopup("Choose camera");
         };
         lb.OnRemove = [&] {
-            const View rv = labels.Ids[selected];
-            EditorView<D> &rview = views[rv];
+            const Identity<View> rv = labels.Ids[selected];
+            ViewData<D> &rview = views[rv.Id];
 
-            const YamlTree rvTree = scene.SerializeView(rview);
-            scene.DestroyView<D>(vp, rv);
-            const auto undo = std::bind_front(createView, Camera{NullHandle}, rvTree);
-            const auto redo = std::bind_front(destroyView, rv);
+            const YamlTree rvTree = getScene().SerializeView(rview);
+            getScene().DestroyView<D>(vp.Id, rv.Id);
+            const auto undo = std::bind_front(createView, NullIdentity, rvTree);
+            const auto redo = std::bind_front(destroyView, rv.Id);
             undoRedo_Lambda(undo, redo);
         };
 
@@ -1450,9 +1376,9 @@ template <Dimension D> static void displayViews(const char *name, EditorViewport
 
         drawListBox(lb);
 
-        const View selectedRv = labels.GetId(selected);
-        if (views.Contains(selectedRv))
-            displayView(views[selectedRv]);
+        const Identity<View> selectedRv = labels.GetIdentity(selected);
+        if (views.Contains(selectedRv.Id))
+            displayView(views[selectedRv.Id]);
         gui->PopTree();
     }
 }
@@ -1469,21 +1395,17 @@ template <Dimension D> static void displayCamera(EditorCamera<D> &cam)
     const Onyx::CameraMode prevMode = handle->Mode;
     gui->DropDown("Mode", &handle->Mode, elements);
 
-    const Scene sc = s_Editor->Project.ActiveScene;
-    const Camera camId = cam.Id;
-
+    const Identity<Camera> camId = cam.Id;
     const auto undoRedo_CamParams = [&](const auto &params) {
         using T = std::remove_cvref_t<decltype(params)>;
         undoRedo_ContinuousWidget([=] {
-            EDITOR_UR_ON_CAMERA(sc, camId, {
-                if constexpr (std::is_same_v<T, Onyx::PerspectiveParameters>)
-                {
-                    if constexpr (D == D3)
-                        camera->Handle->PerspParameters = params;
-                }
-                else
-                    camera->Handle->OrthoParameters = params;
-            })
+            if constexpr (std::is_same_v<T, Onyx::PerspectiveParameters>)
+            {
+                if constexpr (D == D3)
+                    getCamera<D>(camId.Id).Handle->PerspParameters = params;
+            }
+            else
+                getCamera<D>(camId.Id).Handle->OrthoParameters = params;
         });
     };
 
@@ -1503,9 +1425,8 @@ template <Dimension D> static void displayCamera(EditorCamera<D> &cam)
         }
     }
 
-    undoRedo_LambdaValue(prevMode, handle->Mode, [=](const Onyx::CameraMode mode) {
-        EDITOR_UR_ON_SCENE(sc, scene->GetCameras<D>()[camId].Handle->Mode = mode);
-    });
+    undoRedo_LambdaValue(prevMode, handle->Mode,
+                         [=](const Onyx::CameraMode mode) { getCamera<D>(camId.Id).Handle->Mode = mode; });
 
     if constexpr (D == D3)
         if (handle->Mode == Onyx::CameraMode_Perspective)
@@ -1529,76 +1450,72 @@ template <Dimension D> static void displayCameras(const char *name)
     Onyx::Gui *gui = s_Editor->Gui;
     if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
-        EditorScene &scene = s_Editor->Project.GetActiveScene();
-
-        TKit::TierHive<EditorCamera<D>, Camera> &cams = scene.GetCameras<D>();
+        TKit::TierHive<EditorCamera<D>, Camera> &cams = getScene().GetCameras<D>();
         const NameArray labels = CreateNameArray(cams);
 
         static u32 selected = TKIT_U32_MAX;
         ListBox lb{"Cameras", &selected, &labels.Names};
 
-        const Scene sc = s_Editor->Project.ActiveScene;
-        const auto createCamera = [=](const OptYamlTree &tree = OptYamlTree::None()) {
-            EDITOR_UR_ON_SCENE_TREE(sc, tree, ONYX_CHECK_RESULT(scene->DeserializeCamera<D>(*tree)),
-                                    scene->CreateCamera<D>());
+        const auto createCamera = [](const OptYamlTree &tree = OptYamlTree::None()) {
+            if (tree)
+                ONYX_CHECK_RESULT(getScene().DeserializeCamera<D>(*tree));
+            else
+                getScene().CreateCamera<D>();
         };
-        const auto destroyCamera = [=](const Camera cam) { EDITOR_UR_ON_SCENE(sc, scene->DestroyCamera<D>(cam)); };
+        const auto destroyCamera = [](const Camera cam) { getScene().DestroyCamera<D>(cam); };
 
         lb.OnAdd = [&] {
-            const Camera cam = scene.CreateCamera<D>();
-            const auto undo = std::bind_front(destroyCamera, cam);
+            const Identity<Camera> cam = getScene().CreateCamera<D>();
+            const auto undo = std::bind_front(destroyCamera, cam.Id);
             const auto redo = createCamera;
             undoRedo_Lambda(undo, redo);
         };
         lb.OnRemove = [&] {
-            const Camera cam = labels.Ids[selected];
-            EditorCamera<D> &camera = cams[cam];
-            const YamlTree camTree = scene.SerializeCamera(camera);
-            scene.DestroyCamera<D>(camera);
+            const Identity<Camera> cam = labels.Ids[selected];
+            EditorCamera<D> &camera = cams[cam.Id];
+            const YamlTree camTree = getScene().SerializeCamera(camera);
+            getScene().DestroyCamera<D>(camera);
 
             const auto undo = std::bind_front(createCamera, camTree);
-            const auto redo = std::bind_front(destroyCamera, cam);
+            const auto redo = std::bind_front(destroyCamera, cam.Id);
             undoRedo_Lambda(undo, redo);
         };
-        const Camera cam = labels.GetId(selected);
-        lb.CanRemove = cams.Contains(cam) && cams[cam].RefCount == 0;
+        const Identity<Camera> cam = labels.GetIdentity(selected);
+        lb.CanRemove = cams.Contains(cam.Id) && cams[cam.Id].RefCount == 0;
         lb.CannotRemoveTooltip =
             "A view is currently using this camera. Remove the view or change its camera to delete it";
         drawListBox(lb);
 
-        if (selected < cams.GetSize())
-            displayCamera(cams[cam]);
+        if (cams.Contains(cam.Id))
+            displayCamera(cams[cam.Id]);
         gui->PopTree();
     }
 }
 
-template <Dimension D> static void displayContext(EditorContext<D> &rctx)
+template <Dimension D> static void displayContext(ContextData<D> &rctx)
 {
     Onyx::Gui *gui = s_Editor->Gui;
 
     gui->HorizontalSeparator(rctx.Name);
     gui->InputText("Name", &rctx.Name, EDITOR_NAME_BUF_SIZE);
 
-    const Scene sc = s_Editor->Project.ActiveScene;
-    const Context rc = rctx.Id;
-    undoRedo_CheckBox("Axes", &rctx.DrawAxes,
-                      [=](const bool val) { EDITOR_UR_ON_CONTEXT(sc, rc, ctx->DrawAxes = val); });
+    const Identity<Context> rc = rctx.Id;
+    undoRedo_CheckBox("Axes", &rctx.DrawAxes, [=](const bool val) { getContext<D>(rc.Id).DrawAxes = val; });
     if (gui->PushTree("Targets"))
     {
         Onyx::RenderContext<D> *context = rctx.Handle;
-        const EditorScene &scene = s_Editor->Project.GetActiveScene();
-        for (const EditorViewport &vp : scene.Viewports)
+        for (const ViewportData &vp : getScene().Viewports)
         {
             gui->HorizontalSeparator(vp.Name);
-            const TKit::TierHive<EditorView<D>, View> &views = vp.GetViews<D>();
+            const TKit::TierHive<ViewData<D>, View> &views = vp.GetViews<D>();
             const TKit::StackArray<View> ids = CreateIdArray(views);
             for (const View rv : ids)
             {
-                const EditorView<D> &rview = views[rv];
+                const ViewData<D> &rview = views[rv];
                 gui->PushId(&rview);
                 undoRedo_CheckBoxFlags(
                     rview.Name, &context->ViewMask, rview.Handle->GetViewBit(),
-                    [=](const Onyx::ViewMask vmask) { EDITOR_UR_ON_CONTEXT(sc, rc, ctx->Handle->ViewMask = vmask); });
+                    [=](const Onyx::ViewMask vmask) { getContext<D>(rc.Id).Handle->ViewMask = vmask; });
                 gui->PopId();
             }
         }
@@ -1611,63 +1528,60 @@ template <Dimension D> static void displayContexts(const char *name)
     Onyx::Gui *gui = s_Editor->Gui;
     if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
-        EditorScene &scene = s_Editor->Project.GetActiveScene();
-
-        TKit::TierHive<EditorContext<D>, Context> &ctxs = scene.GetContexts<D>();
+        TKit::TierHive<ContextData<D>, Context> &ctxs = getScene().GetContexts<D>();
         const NameArray labels = CreateNameArray(ctxs);
 
         static u32 selected = TKIT_U32_MAX;
         ListBox lb{"Contexts", &selected, &labels.Names};
 
-        const Scene sc = s_Editor->Project.ActiveScene;
-        const auto createCtx = [=](const OptYamlTree &tree = OptYamlTree::None()) {
-            EDITOR_UR_ON_SCENE_TREE(sc, tree, ONYX_CHECK_RESULT(scene->DeserializeContext<D>(*tree)),
-                                    scene->CreateContext<D>());
+        const auto createCtx = [](const OptYamlTree &tree = OptYamlTree::None()) {
+            if (tree)
+                ONYX_CHECK_RESULT(getScene().DeserializeContext<D>(*tree));
+            else
+                getScene().CreateContext<D>();
         };
-        const auto destroyCtx = [=](const Context rc) { EDITOR_UR_ON_SCENE(sc, scene->DestroyContext<D>(rc)); };
+        const auto destroyCtx = [](const Context rc) { getScene().DestroyContext<D>(rc); };
 
         lb.OnAdd = [&] {
-            const Context rc = scene.CreateContext<D>();
-            const auto undo = std::bind_front(destroyCtx, rc);
+            const Identity<Context> rc = getScene().CreateContext<D>();
+            const auto undo = std::bind_front(destroyCtx, rc.Id);
             const auto redo = createCtx;
             undoRedo_Lambda(undo, redo);
         };
         lb.OnRemove = [&] {
-            const Context rc = labels.Ids[selected];
-            EditorContext<D> &ctx = ctxs[rc];
-            const YamlTree ctxTree = scene.SerializeContext(ctx);
-            scene.DestroyContext(ctx);
+            const Identity<Context> rc = labels.Ids[selected];
+            ContextData<D> &ctx = ctxs[rc.Id];
+            const YamlTree ctxTree = getScene().SerializeContext(ctx);
+            getScene().DestroyContext(ctx);
 
             const auto undo = std::bind_front(createCtx, ctxTree);
-            const auto redo = std::bind_front(destroyCtx, rc);
+            const auto redo = std::bind_front(destroyCtx, rc.Id);
             undoRedo_Lambda(undo, redo);
         };
 
         drawListBox(lb);
 
-        const Context selectedRc = labels.GetId(selected);
-        if (ctxs.Contains(selectedRc))
-            displayContext(ctxs[selectedRc]);
+        const Identity<Context> selectedRc = labels.GetIdentity(selected);
+        if (ctxs.Contains(selectedRc.Id))
+            displayContext(ctxs[selectedRc.Id]);
 
         gui->PopTree();
     }
 }
 
-static void displayViewport(EditorViewport &viewport)
+static void displayViewport(ViewportData &viewport)
 {
     Onyx::Gui *gui = s_Editor->Gui;
 
-    const Scene sc = s_Editor->Project.ActiveScene;
-    const Viewport vp = viewport.Id;
+    const Identity<Viewport> vp = viewport.Id;
 
     gui->HorizontalSeparator(viewport.Name);
     gui->InputText("Name", &viewport.Name, EDITOR_NAME_BUF_SIZE);
     gui->Text("Resolution: {}x{}", viewport.Resolution[0], viewport.Resolution[1]);
 
-    undoRedo_CheckBox("Visible", &viewport.Visible,
-                      [=](const bool val) { EDITOR_UR_ON_VIEWPORT(sc, vp, viewport->Visible = val); });
+    undoRedo_CheckBox("Visible", &viewport.Visible, [=](const bool val) { getViewport(vp.Id).Visible = val; });
 
-    const EditorScene &scene = s_Editor->Project.GetActiveScene();
+    const SceneData &scene = getScene();
     if (scene.HasDimension<D2>())
         displayViews<D2>(EDITOR_NAME_BY_DIM("2D", "Views"), viewport);
     if (scene.HasDimension<D3>())
@@ -1679,43 +1593,42 @@ static void displayViewports()
     Onyx::Gui *gui = s_Editor->Gui;
     if (gui->PushTree("Viewports", Onyx::GuiTreeFlag_DrawLines))
     {
-        EditorScene &scene = s_Editor->Project.GetActiveScene();
-
-        const NameArray labels = CreateNameArray(scene.Viewports);
+        const NameArray labels = CreateNameArray(getScene().Viewports);
         static u32 selected = TKIT_U32_MAX;
 
         ListBox lb{"Viewports", &selected, &labels.Names};
 
-        const Scene sc = s_Editor->Project.ActiveScene;
-        const auto createViewport = [=](const OptYamlTree &tree = OptYamlTree::None()) {
-            EDITOR_UR_ON_SCENE_TREE(sc, tree, ONYX_CHECK_RESULT(scene->DeserializeViewport(*tree)),
-                                    scene->CreateViewport(EDITOR_DEFAULT_RESOLUTION));
+        const auto createViewport = [](const OptYamlTree &tree = OptYamlTree::None()) {
+            if (tree)
+                ONYX_CHECK_RESULT(getScene().DeserializeViewport(*tree));
+            else
+                getScene().CreateViewport(EDITOR_DEFAULT_RESOLUTION);
         };
-        const auto destroyViewport = [=](const Viewport vp) { EDITOR_UR_ON_SCENE(sc, scene->DestroyViewport(vp)); };
+        const auto destroyViewport = [](const Viewport vp) { getScene().DestroyViewport(vp); };
 
         lb.OnAdd = [&] {
-            const Viewport vp = scene.CreateViewport(EDITOR_DEFAULT_RESOLUTION);
+            const Identity<Viewport> vp = getScene().CreateViewport(EDITOR_DEFAULT_RESOLUTION);
 
-            const auto undo = std::bind_front(destroyViewport, vp);
+            const auto undo = std::bind_front(destroyViewport, vp.Id);
             const auto redo = createViewport;
             undoRedo_Lambda(undo, redo);
         };
         lb.OnRemove = [&] {
-            const Viewport vp = labels.Ids[selected];
+            const Identity<Viewport> vp = labels.Ids[selected];
 
-            EditorViewport &viewport = scene.Viewports[vp];
-            const YamlTree serViewp = scene.SerializeViewport(viewport);
-            scene.DestroyViewport(viewport);
+            ViewportData &viewport = getScene().Viewports[vp.Id];
+            const YamlTree serViewp = getScene().SerializeViewport(viewport);
+            getScene().DestroyViewport(viewport);
 
             const auto undo = std::bind_front(createViewport, serViewp);
-            const auto redo = std::bind_front(destroyViewport, vp);
+            const auto redo = std::bind_front(destroyViewport, vp.Id);
             undoRedo_Lambda(undo, redo);
         };
         drawListBox(lb);
 
-        const Viewport selectedVp = labels.GetId(selected);
-        if (scene.Viewports.Contains(selectedVp))
-            displayViewport(scene.Viewports[selectedVp]);
+        const Identity<Viewport> selectedVp = labels.GetIdentity(selected);
+        if (getScene().Viewports.Contains(selectedVp.Id))
+            displayViewport(getViewport(selectedVp.Id));
         gui->PopTree();
     }
 }
@@ -1726,9 +1639,7 @@ static void drawSceneWindow()
     const Labels &ids = *s_Labels;
     if (gui->BeginWindow(ids.Scene))
     {
-        EditorScene &scene = s_Editor->Project.GetActiveScene();
-        const Scene sc = scene.Id;
-
+        SceneData &scene = getScene();
         if (scene.Viewports.IsEmpty())
         {
             gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
@@ -1741,7 +1652,7 @@ static void drawSceneWindow()
         gui->RadioButton("2D", &scene.Dim, D2);
         gui->RadioButton("3D", &scene.Dim, D3);
         gui->RadioButton("Both", &scene.Dim, 0);
-        undoRedo_LambdaValue(prevDim, scene.Dim, [=](const u32 dim) { EDITOR_UR_ON_SCENE(sc, scene->Dim = dim); });
+        undoRedo_LambdaValue(prevDim, scene.Dim, [](const u32 dim) { getScene().Dim = dim; });
         gui->PopPanel();
 
         displayViewports();
@@ -1761,7 +1672,7 @@ static void drawSceneWindow()
 }
 
 template <Dimension D>
-static Onyx::RenderView<D> *getHoveredView(const EditorViewport &viewport, f32v2 *outMpos = nullptr)
+static Onyx::RenderView<D> *getHoveredView(const ViewportData &viewport, f32v2 *outMpos = nullptr)
 {
     Onyx::Window *win = s_Editor->Window;
     const Onyx::RenderTexture *rt = viewport.Target;
@@ -1786,8 +1697,8 @@ static Onyx::RenderView<D> *getHoveredView(const EditorViewport &viewport, f32v2
 
 template <Dimension D> static void applyCameraMovement()
 {
-    EditorScene &scene = s_Editor->Project.GetActiveScene();
-    for (const EditorViewport &viewport : scene.Viewports)
+    SceneData &scene = getScene();
+    for (const ViewportData &viewport : scene.Viewports)
         if (viewport.Window && viewport.Window->IsHovered())
         {
             Onyx::RenderView<D> *rv = getHoveredView<D>(viewport);
@@ -1803,8 +1714,8 @@ template <Dimension D> static void applyCameraMovement()
 
 template <Dimension D> static void applyZoom(const f32 scroll)
 {
-    EditorScene &scene = s_Editor->Project.GetActiveScene();
-    for (const EditorViewport &viewport : scene.Viewports)
+    SceneData &scene = getScene();
+    for (const ViewportData &viewport : scene.Viewports)
         if (viewport.Window && viewport.Window->IsHovered())
         {
             f32v2 mpos;
@@ -1855,8 +1766,8 @@ static void handleEvents()
 
 template <Dimension D> static void drawAxes()
 {
-    EditorScene &scene = s_Editor->Project.GetActiveScene();
-    for (const EditorContext<D> &rc : scene.GetContexts<D>())
+    SceneData &scene = getScene();
+    for (const ContextData<D> &rc : scene.GetContexts<D>())
         if (rc.DrawAxes)
             rc.Handle->Axes();
 }
@@ -1881,7 +1792,7 @@ void Run()
         drawSceneWindow();
         drawViewportWindow();
 
-        const EditorScene &scene = s_Editor->Project.GetActiveScene();
+        const SceneData &scene = getScene();
         scene.FlushContexts();
         drawAxes<D2>();
         drawAxes<D3>();

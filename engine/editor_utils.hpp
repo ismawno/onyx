@@ -1,6 +1,6 @@
 #pragma once
 
-#include "alias.hpp"
+#include "identity.hpp"
 #include "tkit/utils/bit.hpp"
 #include "tkit/container/hive.hpp"
 #include "tkit/container/stack_array.hpp"
@@ -66,11 +66,11 @@ template <typename T, u32 N> class CircularStack
 template <typename Id> struct NameArray
 {
     TKit::StackArray<TKit::StackString> Names{};
-    TKit::TierArray<Id> Ids{};
+    TKit::TierArray<Identity<Id>> Ids{};
 
-    Id GetId(const u32 idx) const
+    Identity<Id> GetIdentity(const u32 idx) const
     {
-        return idx < Ids.GetSize() ? Ids[idx] : Id{};
+        return idx < Ids.GetSize() ? Ids[idx] : Identity<Id>{};
     }
 };
 
@@ -80,9 +80,9 @@ template <typename T, typename Id> NameArray<Id> CreateNameArray(const TKit::Tie
     array.Names.Reserve(elements.GetSize());
     array.Ids.Reserve(elements.GetSize());
 
-    elements.IterateByInsertionOrder([&](const Id id, const T &element) {
+    elements.IterateByInsertionOrder([&](const T &element) {
         array.Names.Append(element.Name);
-        array.Ids.Append(id);
+        array.Ids.Append(element.Id);
     });
     return array;
 }

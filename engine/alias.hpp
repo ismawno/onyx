@@ -21,15 +21,17 @@ using YamlTree = TKit::YamlTree;
 using ConstYamlNode = TKit::ConstYamlNode;
 using YamlNode = TKit::YamlNode;
 
-// every id type is its own type, so that passing one where another is expected does not compile. all of them convert
-// to and from the untyped `Handle`, which compares against `NullHandle`
 using Handle = TKit::BaseHandle<u32>;
 template <typename Tag> using TypedHandle = TKit::Handle<Tag, u32>;
 
-using Scene = TypedHandle<struct SceneTag>;
+constexpr Handle NullHandle = TKit::NullHandle<u32>;
+
 using Viewport = TypedHandle<struct ViewportTag>;
 using View = TypedHandle<struct ViewTag>;
 using Context = TypedHandle<struct ContextTag>;
+#ifdef ONYX_IS_EDITOR
+using Camera = TypedHandle<struct CameraTag>;
+#endif
 
 template <typename T = void> using Result = Onyx::Result<T>;
 using enum Onyx::ErrorCode;

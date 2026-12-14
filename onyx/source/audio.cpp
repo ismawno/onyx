@@ -43,7 +43,7 @@ struct ProcessorNode
     AudioProcessorCallback Fn = nullptr;
     u32 Channels;
 };
-struct AudioInfo
+struct AudioRecord
 {
     ma_audio_buffer Buffer;
     ma_sound Sound;
@@ -60,7 +60,7 @@ struct AudioResourceData
     ma_log Log;
     ProcessorNode MasterNode;
     AudioDeviceCallback DeviceCallback;
-    TKit::TierHive<AudioInfo *, ResourceId> Audios{};
+    TKit::TierHive<AudioRecord *, ResourceId> Audios{};
 };
 
 #ifndef ONYX_AUDIO_SPSC_QUEUE_CAPACITY
@@ -114,7 +114,7 @@ template <typename T> class SpscQueue
 };
 
 static TKit::Storage<AudioResourceData> s_Data{};
-static TKit::Storage<SpscQueue<AudioInfo *>> s_CallbackQueue{};
+static TKit::Storage<SpscQueue<AudioRecord *>> s_CallbackQueue{};
 static TKit::Storage<SpscQueue<AudioDeviceEvent>> s_DeviceQueue{};
 
 static bool s_Available = false;
@@ -267,7 +267,7 @@ void audio_Terminate()
     if (s_Healthy)
     {
         TKit::TierAllocator *tier = TKit::GetTier();
-        for (AudioInfo *audio : s_Data->Audios)
+        for (AudioRecord *audio : s_Data->Audios)
         {
             ma_sound_uninit(&audio->Sound);
             if (audio->Node.Fn)
@@ -300,7 +300,7 @@ bool audio_IsResourceIdValid(const ResourceId id)
 
 static void audio_DrainCallbackQueue()
 {
-    s_CallbackQueue->Drain([](AudioInfo *audio) {
+    s_CallbackQueue->Drain([](AudioRecord *audio) {
         TKIT_ASSERT(audio->EndCallback, "[ONYX][AUDIO] Consistency mismatch. Audio claims that has no "
                                         "callback, while attempting to execute its callback");
         audio->EndCallback();
@@ -386,7 +386,7 @@ Result<> Audio_SetMasterProcessor(AudioProcessorCallback &&cbk)
     return Result<>::Ok();
 }
 
-static AudioInfo *getAudio(const Audio handle)
+static AudioRecord *getAudio(const Audio handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Audio);
     return s_Data->Audios[Handle_GetResourceId(handle)];
@@ -404,7 +404,7 @@ void Audio_SetVolume(const f32 volume)
 Result<Audio> Audio_Create(const AudioData &data, const AudioFlags flags)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    AudioInfo *audio = tier->Create<AudioInfo>();
+    AudioRecord *audio = tier->Create<AudioRecord>();
 
     TKIT_ERROR_DEFER_SCOPE();
     TKIT_ERROR_DEFER(tier->Destroy(audio));
@@ -439,7 +439,7 @@ Result<Audio> Audio_Create(const TKit::TierPath &filepath, const AudioFlags flag
                                        "[ONYX][AUDIO] Expected an audio file at '{}', but found a directory");
 
     TKit::TierAllocator *tier = TKit::GetTier();
-    AudioInfo *audio = tier->Create<AudioInfo>();
+    AudioRecord *audio = tier->Create<AudioRecord>();
 
     TKIT_ERROR_DEFER_SCOPE();
     TKIT_ERROR_DEFER(tier->Destroy(audio));
@@ -467,7 +467,7 @@ Result<Audio> Audio_Create(const TKit::TierPath &filepath, const AudioFlags flag
 Result<Audio> Audio_Create(AudioSourceCallback &&sourceCallback, CustomAudioSpecs &&specs)
 {
     TKit::TierAllocator *tier = TKit::GetTier();
-    AudioInfo *audio = tier->Create<AudioInfo>();
+    AudioRecord *audio = tier->Create<AudioRecord>();
 
     TKIT_ERROR_DEFER_SCOPE();
     TKIT_ERROR_DEFER(tier->Destroy(audio));
@@ -507,7 +507,7 @@ void Audio_Destroy(const Audio handle)
 {
     ONYX_CHECK_RESOURCE_HANDLE(handle, Resource_Audio);
     const ResourceId id = Handle_GetResourceId(handle);
-    AudioInfo *audio = s_Data->Audios[id];
+    AudioRecord *audio = s_Data->Audios[id];
 
     ma_sound_uninit(&audio->Sound);
     audio_DrainCallbackQueue();
@@ -527,7 +527,7 @@ void Audio_Destroy(const Audio handle)
 
 Result<> Audio_PlayFrom(const Audio handle, const u64 frame)
 {
-    AudioInfo *audio = getAudio(handle);
+    AudioRecord *audio = getAudio(handle);
     CHECK_ERROR(ma_sound_seek_to_pcm_frame(&audio->Sound, frame), Error_AudioFail,
                 "[ONYX][AUDIO] Failed to seek audio with error code {} and frame {}", res, frame);
     CHECK_ERROR(ma_sound_start(&audio->Sound), Error_AudioFail,
@@ -538,7 +538,7 @@ Result<> Audio_PlayFrom(const Audio handle, const u64 frame)
 
 Result<> Audio_Play(const Audio handle)
 {
-    AudioInfo *audio = getAudio(handle);
+    AudioRecord *audio = getAudio(handle);
     if (ma_sound_at_end(&audio->Sound))
     {
         CHECK_ERROR(ma_sound_seek_to_pcm_frame(&audio->Sound, 0), Error_AudioFail,
@@ -597,19 +597,19 @@ void Audio_EnableLooping(const Audio handle, const bool loop)
 
 static void endImmediateTrampoline(void *userData, ma_sound *)
 {
-    AudioInfo *audio = static_cast<AudioInfo *>(userData);
+    AudioRecord *audio = static_cast<AudioRecord *>(userData);
     audio->EndCallback();
 }
 
 static void endDeferredTrampoline(void *userData, ma_sound *)
 {
-    AudioInfo *audio = static_cast<AudioInfo *>(userData);
+    AudioRecord *audio = static_cast<AudioRecord *>(userData);
     s_CallbackQueue->Push(audio);
 }
 
 Result<> Audio_SetAudioThreadEndCallback(const Audio handle, AudioEndCallback &&cbk)
 {
-    AudioInfo *audio = getAudio(handle);
+    AudioRecord *audio = getAudio(handle);
     audio->EndCallback = std::move(cbk);
 
     CHECK_ERROR(ma_sound_set_end_callback(&audio->Sound, audio->EndCallback ? endImmediateTrampoline : nullptr, audio),
@@ -619,7 +619,7 @@ Result<> Audio_SetAudioThreadEndCallback(const Audio handle, AudioEndCallback &&
 
 Result<> Audio_SetMainThreadEndCallback(const Audio handle, AudioEndCallback &&cbk)
 {
-    AudioInfo *audio = getAudio(handle);
+    AudioRecord *audio = getAudio(handle);
     audio->EndCallback = std::move(cbk);
 
     CHECK_ERROR(ma_sound_set_end_callback(&audio->Sound, audio->EndCallback ? endDeferredTrampoline : nullptr, audio),
@@ -629,7 +629,7 @@ Result<> Audio_SetMainThreadEndCallback(const Audio handle, AudioEndCallback &&c
 
 Result<> Audio_SetProcessorCallback(const Audio handle, AudioProcessorCallback &&cbk)
 {
-    AudioInfo *audio = getAudio(handle);
+    AudioRecord *audio = getAudio(handle);
     ProcessorNode &node = audio->Node;
 
     const auto setupRes = setupNode(std::move(cbk), node, &audio->Sound, &s_Data->Group);
@@ -691,9 +691,9 @@ void Audio_UnloadData(const AudioData &data)
     TKIT_ASSERT(index < ma_engine_get_listener_count(&s_Data->Engine),                                                 \
                 "[ONYX][AUDIO] Listener index {} is out of range", index)
 
-static AudioInfo *getSpatialAudio(const Audio handle)
+static AudioRecord *getSpatialAudio(const Audio handle)
 {
-    AudioInfo *audio = getAudio(handle);
+    AudioRecord *audio = getAudio(handle);
     TKIT_ASSERT(ma_sound_is_spatialization_enabled(&audio->Sound),
                 "[ONYX][AUDIO] Cannot use spatial properties on an audio created with AudioFlag_NoSpatialization");
     return audio;

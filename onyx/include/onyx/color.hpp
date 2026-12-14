@@ -5,6 +5,7 @@
 #include "tkit/container/tier_array.hpp"
 #include "tkit/container/span.hpp"
 #include "tkit/utils/debug.hpp"
+#include "tkit/serialization/yaml/container.hpp"
 
 namespace Onyx::Detail
 {
@@ -337,10 +338,11 @@ template <> struct TKit::YamlCodec<Onyx::Color>
     {
         if (node.IsScalar())
         {
-            const std::string str = node.Read<std::string>();
+            TKit::TierString str;
+            TKIT_RETURN_IF_FAILED(node.TryRead(str));
             if (str[0] == '#')
             {
-                const std::string hex = str.substr(1);
+                const TKit::TierString hex = str.SubString(1);
                 color = Onyx::Color::FromHexadecimal(hex);
                 return YamlReadResult::Ok();
             }
