@@ -46,17 +46,17 @@ Result<> Project::LoadScene(const Uuid id)
 template <Dimension D> void Project::LoadDefaultScene(const TKit::TierString &name)
 {
     LoadNewScene(name);
-    const Identity<Viewport> vp = CurrentScene.CreateViewport(EDITOR_DEFAULT_RESOLUTION);
-    ViewportData &viewport = CurrentScene.Viewports[vp.Id];
+    const Viewport vp = CurrentScene.CreateViewport(EDITOR_DEFAULT_RESOLUTION).Id;
+    ViewportData &viewport = CurrentScene.Viewports[vp];
     const Identity<Camera> cam = CurrentScene.CreateCamera<D>();
 
     // TODO(Isma): Create a camera entity!
-    const Identity<View> rv = CurrentScene.CreateView<D>(viewport, NullEntity, cam);
-    const Identity<Context> rc = CurrentScene.CreateContext<D>();
+    const View rv = CurrentScene.CreateView<D>(viewport, NullEntity, cam).Id;
+    const Context rc = CurrentScene.CreateContext<D>().Id;
 
-    const ViewData<D> &view = viewport.GetViews<D>()[rv.Id];
+    const ViewData<D> &view = viewport.GetViews<D>()[rv];
     view.Handle->ClearColor = Onyx::Color_Sky;
-    CurrentScene.GetContexts<D>()[rc.Id].Handle->AddTarget(view.Handle);
+    CurrentScene.GetContexts<D>()[rc].Handle->AddTarget(view.Handle);
 }
 
 template void Project::LoadDefaultScene<D2>(const TKit::TierString &name);
