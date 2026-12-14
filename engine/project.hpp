@@ -1,6 +1,7 @@
 #pragma once
 
 #include "scene.hpp"
+#include "assets.hpp"
 
 #define EDITOR_DEFAULT_RESOLUTION u32v2{1920, 1080}
 
@@ -24,6 +25,7 @@ struct Project
     ProjectSettings Settings{};
 
     SceneData CurrentScene{};
+    AssetRegistry Assets{};
 
     void LoadNewScene(const TKit::TierString &name);
     ONYX_NO_DISCARD Result<> LoadScene(Uuid id);

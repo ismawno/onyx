@@ -95,7 +95,7 @@ template <Dimension D> Identity<View> SceneData::CreateView(ViewportData &viewpo
     rview.Viewport = viewport.Id;
     rview.EditorCamera = cam;
     // TODO(Isma): here, supply the uuid by grabbing the Identity component
-    rview.EntityCamera.Id = e;
+    rview.EntityCamera = e;
 #ifdef ONYX_IS_EDITOR
     EditorCamera<D> &camera = GetCameras<D>()[cam.Id];
     ++camera.RefCount;
@@ -489,7 +489,6 @@ YamlTree SceneData::Serialize() const
 Result<> SceneData::Serialize(const TKit::TierPath &dir) const
 {
     IdentityScope idScope{{IdentityMode_Project}};
-
     const YamlTree tree = Serialize();
     const TKit::TierPath path = dir / TKit::StackString::Format("{}-{}.yaml", Name, Id);
     ONYX_CHECK_FILESYSTEM_ERROR(
@@ -938,10 +937,10 @@ ONYX_NO_DISCARD static Result<> resolveIds(const ConstYamlNode root, const char 
     return Result<>::Ok();
 }
 
-Result<SceneData> SceneData::Deserialize(const TKit::TierPath &path)
+Result<SceneData> SceneData::Deserialize(const TKit::TierPath &path, AssetRegistry &assets)
 {
     UuidMap umap{};
-    IdentityScope idScope{{IdentityMode_Project, &umap}};
+    IdentityScope idScope{{IdentityMode_Project, &umap, &assets}};
 
     ONYX_GENERATE_ERROR_FILE_NOT_FOUND(path, "[ONYX][ENGINE] Scene file '{}' does not exist",
                                        "[ONYX][ENGINE] Expected a scene file at '{}', but found a directory");

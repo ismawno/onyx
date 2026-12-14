@@ -11,17 +11,6 @@ using TKit::ComponentId;
 using TKit::Entity;
 using TKit::NullEntity;
 
-enum StaticMeshType : u8
-{
-    StaticMesh_Triangle,
-    StaticMesh_Quad,
-    StaticMesh_Box,
-    StaticMesh_Sphere,
-    StaticMesh_Cylinder,
-    StaticMesh_Custom,
-    StaticMesh_None,
-};
-
 struct NameComponent
 {
     TKIT_YAML_SERIALIZE_DECLARE(NameComponent)
@@ -39,7 +28,6 @@ template <Dimension D> struct StaticMeshComponent
     TKIT_YAML_SERIALIZE_DECLARE(StaticMeshComponent)
     Identity<Onyx::StaticMesh> Mesh = NullIdentity;
     Onyx::Color Color = Onyx::Color_White;
-    StaticMeshType Type = StaticMesh_None;
 };
 template <Dimension D> struct ContextComponent
 {

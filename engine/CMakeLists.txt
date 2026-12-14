@@ -1,13 +1,15 @@
 cmake_minimum_required(VERSION 3.16)
 project(onyx-engine)
 
-set(RUNTIME_SOURCES main.cpp runtime.cpp identity.cpp scene.cpp project.cpp)
+set(RUNTIME_SOURCES main.cpp runtime.cpp identity.cpp scene.cpp project.cpp
+                    assets.cpp)
 set(EDITOR_SOURCES
     main.cpp
     editor.cpp
     scene.cpp
     project.cpp
     identity.cpp
+    assets.cpp
     editor_console.cpp
     editor_undo_redo.cpp
     editor_utils.cpp)

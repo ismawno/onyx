@@ -5,9 +5,13 @@ namespace Engine
 {
 static u64 randomU64()
 {
-    // seeded once per thread from the OS, then fast
     thread_local std::mt19937_64 rng{std::random_device{}()};
-    return rng();
+    u64 val;
+    do
+    {
+        val = rng();
+    } while (val <= Uuid::BuiltinReserved || val == TKit::Limits<u64>::Max());
+    return val;
 }
 
 Uuid Uuid::Random()

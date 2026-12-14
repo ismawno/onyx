@@ -1,25 +1,55 @@
 #pragma once
 
-#include "alias.hpp"
+#include "core.hpp"
 #include "tkit/container/hash_map.hpp"
 
 namespace Engine
 {
+enum BuiltinResource : u8
+{
+    BuiltinResource_None,
+    BuiltinResource_Triangle2,
+    BuiltinResource_Quad2,
+    BuiltinResource_Triangle3,
+    BuiltinResource_Quad3,
+    BuiltinResource_Box,
+    BuiltinResource_Sphere,
+    BuiltinResource_Cylinder,
+    BuiltinResource_DefaultFont,
+};
+
 struct Uuid
 {
+    TKIT_YAML_SERIALIZE_IGNORE_BEGIN()
+    static constexpr u64 BuiltinReserved = 1024;
+    TKIT_YAML_SERIALIZE_IGNORE_END()
+
     TKIT_YAML_SERIALIZE_DECLARE(Uuid)
     constexpr Uuid() = default;
     constexpr explicit Uuid(const u64 id) : Value(id)
     {
+        TKIT_ASSERT(id != 0, "[ONYX][ENGINE] UUIDs cannot be zero!");
     }
 
+    // constexpr BuiltinResource GetBuiltin() const
+    // {
+    //     if (Value < BuiltinReserved)
+    //         return BuiltinResource(Value);
+    //     return BuiltinResource_None;
+    // }
+
     static Uuid Random();
+    static constexpr Uuid Builtin(const BuiltinResource br)
+    {
+        return Uuid{u64(br)};
+    }
+
     friend constexpr bool operator==(const Uuid &l, const Uuid &r)
     {
         return l.Value == r.Value;
     }
 
-    u64 Value;
+    u64 Value = TKit::Limits<u64>::Max();
 };
 
 } // namespace Engine
@@ -43,6 +73,7 @@ namespace Engine
 {
 constexpr Uuid NullUuid = Uuid{TKit::Limits<u64>::Max()};
 using UuidMap = TKit::TierHashMap<Uuid, Handle>;
+struct AssetRegistry;
 
 enum IdentityMode : u8
 {
@@ -54,6 +85,7 @@ struct IdentityContext
 {
     IdentityMode Mode = IdentityMode_Undo;
     const UuidMap *Map = nullptr;
+    AssetRegistry *Assets = nullptr;
 };
 
 inline thread_local IdentityContext t_IdentityContext{};
@@ -74,6 +106,14 @@ class IdentityScope
   private:
     IdentityContext m_Previous;
 };
+
+// TODO(Isma): This is a trap for generic handle types!! as Handle and Onyx::Resource are an alias. handle this somehow?
+template <typename HandleType> constexpr bool IsAssetHandle()
+{
+    return std::is_same_v<HandleType, Onyx::Resource> || std::is_same_v<HandleType, Onyx::StaticMesh> ||
+           std::is_same_v<HandleType, Onyx::Font> || std::is_same_v<HandleType, Onyx::Audio> ||
+           std::is_same_v<HandleType, Onyx::Hook>;
+}
 
 template <typename HandleType = Handle> struct Identity
 {
@@ -104,44 +144,3 @@ template <typename HandleType = Handle> struct Identity
 
 constexpr Identity NullIdentity{NullHandle, NullUuid};
 } // namespace Engine
-
-template <typename HandleType> struct fmt::formatter<Engine::Identity<HandleType>>
-{
-    constexpr auto parse(fmt::format_parse_context &ctx)
-    {
-        return ctx.begin();
-    }
-    auto format(const Engine::Identity<HandleType> &identity, fmt::format_context &ctx) const
-    {
-        return fmt::format_to(ctx.out(), "{:#018x} ({})", identity.Uuid.Value, identity.Id);
-    }
-};
-template <typename HandleType> struct TKit::YamlCodec<Engine::Identity<HandleType>>
-{
-    static void Encode(YamlNode &node, const Engine::Identity<HandleType> &id)
-    {
-        if (Engine::t_IdentityContext.Mode == Engine::IdentityMode_Project)
-            node << id.Uuid;
-        else
-        {
-            node["Uuid"] << id.Uuid;
-            node["Id"] << id.Id;
-        }
-    }
-    static YamlReadResult Decode(const ConstYamlNode &node, Engine::Identity<HandleType> &id)
-    {
-        if (Engine::t_IdentityContext.Mode == Engine::IdentityMode_Project)
-        {
-            TKIT_RETURN_IF_FAILED(node.TryRead(id.Uuid));
-            if (Engine::t_IdentityContext.Map)
-                id.Id = Engine::t_IdentityContext.Map->At(id.Uuid);
-
-            return YamlReadResult::Ok();
-        }
-        else
-        {
-            TKIT_RETURN_IF_FAILED(node["Uuid"].TryRead(id.Uuid));
-            return node["Id"].TryRead(id.Id);
-        }
-    }
-};

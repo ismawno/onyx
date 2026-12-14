@@ -1,6 +1,56 @@
 #pragma once
 
-#include "alias.hpp"
+#include "assets.hpp"
+
+template <typename HandleType> struct fmt::formatter<Engine::Identity<HandleType>>
+{
+    constexpr auto parse(fmt::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+    auto format(const Engine::Identity<HandleType> &identity, fmt::format_context &ctx) const
+    {
+        return fmt::format_to(ctx.out(), "{:#018x} ({})", identity.Uuid.Value, identity.Id);
+    }
+};
+template <typename HandleType> struct TKit::YamlCodec<Engine::Identity<HandleType>>
+{
+    static void Encode(YamlNode &node, const Engine::Identity<HandleType> &id)
+    {
+        if (Engine::t_IdentityContext.Mode == Engine::IdentityMode_Project)
+            node << id.Uuid;
+        else
+        {
+            node["Uuid"] << id.Uuid;
+            node["Id"] << id.Id;
+        }
+    }
+    static YamlReadResult Decode(const ConstYamlNode &node, Engine::Identity<HandleType> &id)
+    {
+        if (Engine::t_IdentityContext.Mode == Engine::IdentityMode_Project)
+        {
+            TKIT_RETURN_IF_FAILED(node.TryRead(id.Uuid));
+            if constexpr (Engine::IsAssetHandle<HandleType>())
+            {
+                if (Engine::t_IdentityContext.Assets)
+                    id.Id = Engine::t_IdentityContext.Assets->Load(id.Uuid).Id;
+            }
+            else
+            {
+                if (Engine::t_IdentityContext.Map)
+                    id.Id = Engine::t_IdentityContext.Map->At(id.Uuid);
+            }
+
+            return YamlReadResult::Ok();
+        }
+        else
+        {
+            TKIT_RETURN_IF_FAILED(node["Uuid"].TryRead(id.Uuid));
+            return node["Id"].TryRead(id.Id);
+        }
+    }
+};
+
 #include "tkit/serialization/yaml/codec.hpp"
 #include "tkit/serialization/yaml/container.hpp"
 #include "tkit/serialization/yaml/tensor.hpp"

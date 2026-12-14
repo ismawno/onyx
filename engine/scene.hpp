@@ -1,26 +1,10 @@
 #pragma once
 
-#include "alias.hpp"
+#include "core.hpp"
 #include "components.hpp"
 #include "onyx/onyx.hpp"
 #include "onyx/gui.hpp"
 #include "tkit/container/ecs.hpp"
-
-#define ENGINE_DIMENSION_GETTER(type, id, varname)                                                                     \
-    template <Dimension D> const TKit::TierHive<type, id> &Get##varname() const                                        \
-    {                                                                                                                  \
-        if constexpr (D == D2)                                                                                         \
-            return varname##2;                                                                                         \
-        else                                                                                                           \
-            return varname##3;                                                                                         \
-    }                                                                                                                  \
-    template <Dimension D> TKit::TierHive<type, id> &Get##varname()                                                    \
-    {                                                                                                                  \
-        if constexpr (D == D2)                                                                                         \
-            return varname##2;                                                                                         \
-        else                                                                                                           \
-            return varname##3;                                                                                         \
-    }
 
 #define EDITOR_DEFAULT_NAME(prefix, idx) TKit::TierString::Format(prefix " {}", idx)
 
@@ -42,7 +26,7 @@ template <Dimension D> struct ViewData
 {
     Identity<View> Id;
     Identity<Viewport> Viewport;
-    Identity<Entity> EntityCamera;
+    Entity EntityCamera;
     Onyx::RenderView<D> *Handle;
 
 #ifdef ONYX_IS_EDITOR
@@ -85,7 +69,7 @@ struct ViewportData
     bool Visible = true;
 #endif
 
-    ENGINE_DIMENSION_GETTER(ViewData<D>, View, Views)
+    ENGINE_DIMENSION_GETTER(Views)
 };
 
 struct SceneData
@@ -183,7 +167,7 @@ struct SceneData
     template <Dimension D> ONYX_NO_DISCARD Result<Identity<Camera>> DeserializeCamera(const YamlTree &tree);
     template <Dimension D> ONYX_NO_DISCARD Result<Identity<Context>> DeserializeContext(const YamlTree &tree);
     ONYX_NO_DISCARD static Result<SceneData> Deserialize(const YamlTree &tree);
-    ONYX_NO_DISCARD static Result<SceneData> Deserialize(const TKit::TierPath &path);
+    ONYX_NO_DISCARD static Result<SceneData> Deserialize(const TKit::TierPath &path, AssetRegistry &assets);
 
     template <Dimension D> void FlushContexts() const
     {
@@ -196,7 +180,7 @@ struct SceneData
         FlushContexts<D3>();
     }
 
-    ENGINE_DIMENSION_GETTER(EditorCamera<D>, Camera, Cameras)
-    ENGINE_DIMENSION_GETTER(ContextData<D>, Context, Contexts)
+    ENGINE_DIMENSION_GETTER(Cameras)
+    ENGINE_DIMENSION_GETTER(Contexts)
 };
 } // namespace Engine

@@ -31,7 +31,7 @@ Result<> Project::LoadScene(const Uuid id)
                 const auto res = std::from_chars(str.begin(), str.end(), candidate.Value);
                 if (res.ec == std::errc{} && candidate == id)
                 {
-                    const auto res = SceneData::Deserialize(path);
+                    const auto res = SceneData::Deserialize(path, Assets);
                     TKIT_RETURN_ON_ERROR(res);
                     CurrentScene = *res;
                     return Result<>::Ok();
@@ -142,6 +142,7 @@ Result<Project> Project::Deserialize(const TKit::TierPath &ppath)
 
     Project project{};
     project.Path = ppath;
+    project.Assets.RegisterBuiltins();
 
     const TKit::TierPath scenePath = project.GetScenesPath();
     const TKit::TierPath settingsPath = project.GetSettingsPath();

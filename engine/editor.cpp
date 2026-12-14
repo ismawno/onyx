@@ -218,6 +218,7 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
         const bool exists = TKit::PathExists(ppath);
         const auto create = [&] {
             res.Project.Path = ppath;
+            res.Project.Assets.RegisterBuiltins();
             if (info.DefaultScene)
             {
                 if (info.StartDimension == D2)
@@ -861,10 +862,6 @@ static void chooseComponent(const Entity e, const char *name, TKit::Registry &re
 
     gui->EndPanel();
 }
-template <typename Id> static Identity<Id> identityFromBuiltin(const Id id)
-{
-    return Identity<Id>{id, Uuid{id.Value}};
-}
 static void displayComponents(const Entity e, const TKit::Registry &registry)
 {
     Onyx::Gui *gui = s_Editor->Gui;
@@ -940,20 +937,44 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
         defShapes.Reserve(5);
         defShapes.Append(defRes.GetResources<D>().Triangle);
         defShapes.Append(defRes.GetResources<D>().Quad);
+
+        u32 selected = TKIT_U32_MAX;
+        const Uuid currentId = statMesh->Mesh.Uuid;
+
+        TKit::StackArray<TKit::TierString> names{};
+        TKit::StackArray<Uuid> uuids{};
+
+        AssetRegistry &assets = s_Editor->Project.Assets;
+        names.Reserve(assets.Entries.GetSize());
+        uuids.Reserve(assets.Entries.GetSize());
+
+        const auto buildPossibleMeshes = [&](const Dimension dim) {
+            for (const auto &[id, entry] : assets.Entries)
+                if (entry.Type == AssetType_StaticMesh && entry.Dim == dim)
+                {
+                    if (currentId == id)
+                        selected = names.GetSize();
+                    names.Append(entry.Name);
+                }
+        };
         if constexpr (D == D2)
         {
-            if (gui->DropDown("Shape", &statMesh->Type, "Triangle#Quad"))
+            buildPossibleMeshes(D2);
+            if (gui->DropDown<TKit::TierString>("Shape", &selected, names))
+            {
+                statMesh->Mesh = assets.Load(uuids[selected]);
                 undoRedo_Component(e, prev, *statMesh);
+            }
         }
         else
         {
-            defShapes.Append(defRes.Resources3.Box);
-            defShapes.Append(defRes.Resources3.Sphere);
-            defShapes.Append(defRes.Resources3.Cylinder);
-            if (gui->DropDown("Shape", &statMesh->Type, "Triangle#Quad#Box#Sphere#Cylinder"))
+            buildPossibleMeshes(D3);
+            if (gui->DropDown<TKit::TierString>("Shape", &selected, names))
+            {
+                statMesh->Mesh = assets.Load(uuids[selected]);
                 undoRedo_Component(e, prev, *statMesh);
+            }
         }
-        statMesh->Mesh = identityFromBuiltin(defShapes[statMesh->Type]);
 
         gui->ColorEditor("Base color", &statMesh->Color);
         undoRedo_ComponentContinuous(e, prev);
@@ -1015,12 +1036,9 @@ static void drawEntityWindow()
 
         if (gui->BeginPopup("Components"))
         {
-            const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
-
-            const StaticMeshComponent<D2> defSt2 = {identityFromBuiltin(defRes.Resources2.Quad), Onyx::Color_White,
-                                                    StaticMesh_Quad};
-            const StaticMeshComponent<D3> defSt3 = {identityFromBuiltin(defRes.Resources3.Quad), Onyx::Color_White,
-                                                    StaticMesh_Quad};
+            AssetRegistry &assets = s_Editor->Project.Assets;
+            const StaticMeshComponent<D2> defSt2 = {assets.Load(BuiltinResource_Quad2), Onyx::Color_White};
+            const StaticMeshComponent<D3> defSt3 = {assets.Load(BuiltinResource_Quad2), Onyx::Color_White};
 
             ContextComponent<D2> defCtx2 = {scene.Contexts2.IsEmpty() ? NullIdentity : scene.Contexts2.AtByIndex(0).Id};
             ContextComponent<D3> defCtx3 = {scene.Contexts3.IsEmpty() ? NullIdentity : scene.Contexts3.AtByIndex(0).Id};
