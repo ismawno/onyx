@@ -948,34 +948,22 @@ template <Dimension D> static void displayComponents(const Entity e, const TKit:
         names.Reserve(assets.Entries.GetSize());
         uuids.Reserve(assets.Entries.GetSize());
 
-        const auto buildPossibleMeshes = [&](const Dimension dim) {
+        const auto buildPossibleMeshes = [&] {
             for (const auto &[id, entry] : assets.Entries)
-                if (entry.Type == AssetType_StaticMesh && entry.Dim == dim)
+                if (entry.Type == AssetType_StaticMesh && entry.Dim == D)
                 {
                     if (currentId == id)
                         selected = names.GetSize();
                     names.Append(entry.Name);
+                    uuids.Append(id);
                 }
         };
-        if constexpr (D == D2)
+        buildPossibleMeshes();
+        if (gui->DropDown<TKit::TierString>("Shape", &selected, names))
         {
-            buildPossibleMeshes(D2);
-            if (gui->DropDown<TKit::TierString>("Shape", &selected, names))
-            {
-                statMesh->Mesh = assets.Load(uuids[selected]);
-                undoRedo_Component(e, prev, *statMesh);
-            }
+            statMesh->Mesh = assets.Load(uuids[selected]);
+            undoRedo_Component(e, prev, *statMesh);
         }
-        else
-        {
-            buildPossibleMeshes(D3);
-            if (gui->DropDown<TKit::TierString>("Shape", &selected, names))
-            {
-                statMesh->Mesh = assets.Load(uuids[selected]);
-                undoRedo_Component(e, prev, *statMesh);
-            }
-        }
-
         gui->ColorEditor("Base color", &statMesh->Color);
         undoRedo_ComponentContinuous(e, prev);
     }
@@ -1245,8 +1233,7 @@ template <Dimension D> static void displayView(ViewData<D> &view)
             [=] { getView<D>(vp, rvId).Handle->SetViewport(pviewport, Onyx::SizingPolicy_Fixed); });
     };
     const auto undoRedo_Scissor = [&] {
-        undoRedo_ContinuousWidget(
-            [=] { getView<D>(vp, rvId).Handle->SetScissor(pscissor, Onyx::SizingPolicy_Fixed); });
+        undoRedo_ContinuousWidget([=] { getView<D>(vp, rvId).Handle->SetScissor(pscissor, Onyx::SizingPolicy_Fixed); });
     };
 
     Onyx::SizingPolicy policy = rv->GetViewportSizing();
@@ -1314,9 +1301,7 @@ template <Dimension D> static void displayView(ViewData<D> &view)
     }
 
     const auto undoRedo_ViewFlags = [&](const char *name, const Onyx::RenderViewFlags bits) {
-        const auto undoRedo = [=](const Onyx::RenderViewFlags flags) {
-            getView<D>(vp, rvId).Handle->SetFlags(flags);
-        };
+        const auto undoRedo = [=](const Onyx::RenderViewFlags flags) { getView<D>(vp, rvId).Handle->SetFlags(flags); };
         return undoRedo_CheckBoxFlags(name, &flags, bits, undoRedo);
     };
 
@@ -1531,9 +1516,8 @@ template <Dimension D> static void displayContext(ContextData<D> &rctx)
             {
                 const ViewData<D> &rview = views[rv];
                 gui->PushId(&rview);
-                undoRedo_CheckBoxFlags(
-                    rview.Name, &context->ViewMask, rview.Handle->GetViewBit(),
-                    [=](const Onyx::ViewMask vmask) { getContext<D>(rc).Handle->ViewMask = vmask; });
+                undoRedo_CheckBoxFlags(rview.Name, &context->ViewMask, rview.Handle->GetViewBit(),
+                                       [=](const Onyx::ViewMask vmask) { getContext<D>(rc).Handle->ViewMask = vmask; });
                 gui->PopId();
             }
         }

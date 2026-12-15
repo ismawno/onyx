@@ -342,7 +342,7 @@ template <Dimension D> static void serializeView(const ViewData<D> &rv, YamlNode
         const TKit::TierHive<ContextData<D>, Context> &ctxs = scene->GetContexts<D>();
         for (const ContextData<D> &ctx : ctxs)
             if (ctx.Handle->HasTarget(rv.Handle))
-                targetOf.Append(ctx.Id);
+                targetOf.Append(ctx.Id.Id);
     }
 }
 
@@ -618,7 +618,7 @@ ONYX_NO_DISCARD static Result<Identity<View>> deserializeView(SceneData &scene, 
                 viewport.Id);
 
     ViewData<D> &rview = rviews[rv];
-
+    rview.Id = rvId;
     rview.Viewport = vpId;
     // TODO(Isma): WONT COMPILE ON RUNTIME. put here the entity camera
     rview.Handle = viewport.Target->CreateRenderView<D>(scene.GetCameras<D>()[cam.Id].Handle, {.Flags = flags});
