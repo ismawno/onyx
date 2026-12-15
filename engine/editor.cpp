@@ -1049,6 +1049,148 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
             registry.RemoveComponent<ParametricMeshComponent<D>>(e);
     }
 
+    DirLightComponent<D> *dlc = registry.GetComponent<DirLightComponent<D>>(e);
+    if (dlc)
+    {
+        if constexpr (D == D2)
+            pushTree("Directional light 2D");
+        else
+            pushTree("Directional light 3D");
+
+        if (open)
+        {
+            constexpr f32 speed = 0.05f;
+            const DirLightComponent<D> prev = *dlc;
+            Onyx::DirectionalLightParameters<D> &params = dlc->Parameters;
+
+            gui->ColorEditor("Tint", &params.Tint);
+            undoRedo_ComponentContinuous(e, prev);
+
+            if (gui->CheckBoxFlags("Casts shadows", &params.Flags, Onyx::LightFlag_CastShadows))
+                undoRedo_Component(e, prev, *dlc);
+
+            if (params.Flags & Onyx::LightFlag_CastShadows)
+            {
+                gui->HorizontalSeparator("Shadow parameters");
+                if (gui->CheckBoxFlags("PCF", &params.Flags, Onyx::LightFlag_PCF))
+                    undoRedo_Component(e, prev, *dlc);
+                if (gui->CheckBoxFlags("PCSS", &params.Flags, Onyx::LightFlag_PCSS))
+                    undoRedo_Component(e, prev, *dlc);
+                if constexpr (D == D2)
+                {
+                    gui->HorizontalSlider("Depth bias", &params.DepthBias, 0.f, 0.05f, nullptr, 1,
+                                          Onyx::GuiSliderFlag_Logarithmic);
+                    undoRedo_ComponentContinuous(e, prev);
+                    gui->HorizontalDrag("Shadow offset", &params.ShadowOffset, speed);
+                    undoRedo_ComponentContinuous(e, prev);
+                    gui->HorizontalDrag("Shadow extent", &params.ShadowExtent, speed, 0.f, TKIT_F32_MAX);
+                    undoRedo_ComponentContinuous(e, prev);
+                }
+                else
+                {
+                    Onyx::DirectionalLightParameters<D3> &params3 = params;
+                    Onyx::ShadowCascadeParameters &sparams = params3.Cascades;
+                    SortedNameIds<View> labels{};
+                    getScene().Viewports.IterateByInsertionOrder(
+                        [&](const ViewportData &vp) { FillSortedNameIds(labels, vp.GetViews<D>(), vp.Name); });
+
+                    u32 selected = labels.Ids.FindIndex(dlc->CascadeView);
+                    if (gui->DropDown<TKit::TierString>("Cascade view", &selected, labels.Names))
+                    {
+                        undoRedo_Component(e, prev, *dlc);
+                        dlc->CascadeView = labels.GetIdentity(selected);
+                    }
+                    gui->HorizontalSlider("Cascade count", &sparams.Count, 0, ONYX_3D_MAX_CASCADES);
+                    undoRedo_ComponentContinuous(e, prev);
+                    gui->HorizontalSlider("Depth bias", sparams.DepthBias.GetData(), 0.f, 0.05f, nullptr, sparams.Count,
+                                          Onyx::GuiSliderFlag_Logarithmic);
+                    undoRedo_ComponentContinuous(e, prev);
+                    gui->HorizontalSlider("ZMul", &sparams.ZMul, 0.f, 6.f);
+                    undoRedo_ComponentContinuous(e, prev);
+                    gui->HorizontalSlider("Overlap", &sparams.Overlap, 0.f, 2.f);
+                    undoRedo_ComponentContinuous(e, prev);
+                    gui->HorizontalSlider("Lambda", &sparams.Lambda, 0.f, 2.f);
+                    undoRedo_ComponentContinuous(e, prev);
+                }
+                gui->HorizontalLine();
+            }
+            gui->HorizontalDrag("Offset", &params.Offset, speed);
+            undoRedo_ComponentContinuous(e, prev);
+            gui->HorizontalDrag("Extent", &params.Extent, speed, 0.f, TKIT_F32_MAX);
+            undoRedo_ComponentContinuous(e, prev);
+            gui->HorizontalSlider("Decay", &params.Decay, 0.f, 1.f);
+            undoRedo_ComponentContinuous(e, prev);
+            const auto asDegrees = [&](const char *name, f32 &rads) {
+                f32 degs = Math::Degrees(rads);
+                if (gui->HorizontalSlider(name, &degs, -180.f, 180.f))
+                    rads = Math::Radians(degs);
+                undoRedo_ComponentContinuous(e, prev);
+            };
+
+            if constexpr (D == D2)
+                asDegrees("Angle", params.Angle);
+            asDegrees("Angle size", params.AngleSize);
+
+            gui->HorizontalSlider("Intensity", &params.Intensity, 0.f, 1.f);
+            undoRedo_ComponentContinuous(e, prev);
+        }
+        popTree();
+        if (remove)
+            registry.RemoveComponent<DirLightComponent<D>>(e);
+    }
+
+    PointLightComponent<D> *plc = registry.GetComponent<PointLightComponent<D>>(e);
+    if (plc)
+    {
+        if constexpr (D == D2)
+            pushTree("Point light 2D");
+        else
+            pushTree("Point light 3D");
+
+        if (open)
+        {
+            constexpr f32 speed = 0.05f;
+            const PointLightComponent<D> prev = *plc;
+            Onyx::PointLightParameters<D> &params = plc->Parameters;
+
+            gui->ColorEditor("Tint", &params.Tint);
+            undoRedo_ComponentContinuous(e, prev);
+
+            if (gui->CheckBoxFlags("Casts shadows", &params.Flags, Onyx::LightFlag_CastShadows))
+                undoRedo_Component(e, prev, *plc);
+
+            if (params.Flags & Onyx::LightFlag_CastShadows)
+            {
+                gui->HorizontalSeparator("Shadow parameters");
+                if (gui->CheckBoxFlags("PCF", &params.Flags, Onyx::LightFlag_PCF))
+                    undoRedo_Component(e, prev, *plc);
+                if (gui->CheckBoxFlags("PCSS", &params.Flags, Onyx::LightFlag_PCSS))
+                    undoRedo_Component(e, prev, *plc);
+
+                if (params.Flags & Onyx::LightFlag_PCSS)
+                {
+                    gui->HorizontalSlider("Light size", &params.LightSize, 0.001f, 0.1f, nullptr, 1,
+                                          Onyx::GuiSliderFlag_Logarithmic);
+                    undoRedo_ComponentContinuous(e, prev);
+                }
+
+                gui->HorizontalSlider("Depth bias", &params.DepthBias, 0.f, 0.05f, nullptr, 1,
+                                      Onyx::GuiSliderFlag_Logarithmic);
+                undoRedo_ComponentContinuous(e, prev);
+
+                gui->HorizontalDrag("Shadow radius", &params.ShadowRadius, speed, 0.f, TKIT_F32_MAX);
+                undoRedo_ComponentContinuous(e, prev);
+            }
+            gui->HorizontalSlider("Radius", &params.LightRadius, 0.f, 16.f);
+            undoRedo_ComponentContinuous(e, prev);
+            gui->HorizontalSlider("Intensity", &params.Intensity, 0.f, 1.f);
+            undoRedo_ComponentContinuous(e, prev);
+        }
+        popTree();
+        if (remove)
+            registry.RemoveComponent<PointLightComponent<D>>(e);
+    }
+
     ContextComponent<D> *rc = registry.GetComponent<ContextComponent<D>>(e);
     if (rc)
     {
@@ -1063,15 +1205,9 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
             const TKit::TierHive<ContextData<D>, Context> &ctxs = getScene().GetContexts<D>();
             if (!ctxs.IsEmpty())
             {
-                const NameArray labels = CreateNameArray(ctxs);
-                u32 selected = TKIT_U32_MAX;
-                for (u32 i = 0; i < labels.Ids.GetSize(); ++i)
-                    if (labels.Ids[i] == rc->Context)
-                    {
-                        selected = i;
-                        break;
-                    }
-                if (gui->DropDown<TKit::StackString>("Context", &selected, labels.Names))
+                const SortedNameIds labels = CreateSortedNameIds(ctxs);
+                u32 selected = labels.Ids.FindIndex(rc->Context);
+                if (gui->DropDown<TKit::TierString>("Context", &selected, labels.Names))
                 {
                     undoRedo_Component(e, prev, *rc);
                     rc->Context = labels.GetIdentity(selected);
@@ -1113,21 +1249,25 @@ static void drawEntityWindow()
         {
             AssetRegistry &assets = s_Editor->Project.Assets;
             const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
-            const StaticMeshComponent<D2> defSt2 = {assets.Load(BuiltinResource_Quad2), Onyx::Color_White};
-            const StaticMeshComponent<D3> defSt3 = {assets.Load(BuiltinResource_Quad2), Onyx::Color_White};
+            const StaticMeshComponent<D2> defSt2 = {assets.Load(BuiltinResource_Quad2)};
+            const StaticMeshComponent<D3> defSt3 = {assets.Load(BuiltinResource_Quad3)};
 
-            const ParametricMeshComponent<D2> defPm2 = {defRes.Resources2.Stadium, Onyx::Color_White};
-            const ParametricMeshComponent<D3> defPm3 = {defRes.Resources3.Capsule, Onyx::Color_White};
+            const ParametricMeshComponent<D2> defPm2 = {defRes.Resources2.Stadium};
+            const ParametricMeshComponent<D3> defPm3 = {defRes.Resources3.Capsule};
 
             const ContextComponent<D2> defCtx2 = {scene.Contexts2.IsEmpty() ? NullIdentity
                                                                             : scene.Contexts2.AtByIndex(0).Id};
             const ContextComponent<D3> defCtx3 = {scene.Contexts3.IsEmpty() ? NullIdentity
                                                                             : scene.Contexts3.AtByIndex(0).Id};
+
             if (scene.HasBothDimensions())
             {
                 chooseComponent<TransformComponent>(e, "Transform", r);
                 chooseComponent<StaticMeshComponent>(e, "Static mesh", r, defSt2, defSt3);
                 chooseComponent<ParametricMeshComponent>(e, "Parametric mesh", r, defPm2, defPm3);
+                chooseComponent<DirLightComponent>(e, "Directional light", r);
+                chooseComponent<PointLightComponent>(e, "Point light", r);
+                chooseComponent<SpotLightComponent>(e, "Spot light", r);
                 chooseComponent<ContextComponent>(e, "Render context", r, defCtx2, defCtx3);
             }
             else if (scene.HasDimension<D2>())
@@ -1135,6 +1275,8 @@ static void drawEntityWindow()
                 chooseComponent<TransformComponent<D2>>(e, "Transform", r);
                 chooseComponent<StaticMeshComponent<D2>>(e, "Static mesh", r, defSt2);
                 chooseComponent<ParametricMeshComponent<D2>>(e, "Parametric mesh", r, defPm2);
+                chooseComponent<DirLightComponent<D2>>(e, "Directional light", r);
+                chooseComponent<PointLightComponent<D2>>(e, "Point light", r);
                 chooseComponent<ContextComponent<D2>>(e, "Render context", r, defCtx2);
             }
             else
@@ -1142,6 +1284,9 @@ static void drawEntityWindow()
                 chooseComponent<TransformComponent<D3>>(e, "Transform", r);
                 chooseComponent<StaticMeshComponent<D3>>(e, "Static mesh", r, defSt3);
                 chooseComponent<ParametricMeshComponent<D3>>(e, "Parametric mesh", r, defPm3);
+                chooseComponent<DirLightComponent<D3>>(e, "Directional light", r);
+                chooseComponent<PointLightComponent<D3>>(e, "Point light", r);
+                chooseComponent<SpotLightComponent>(e, "Spot light", r);
                 chooseComponent<ContextComponent<D3>>(e, "Render context", r, defCtx3);
             }
 
@@ -1207,7 +1352,7 @@ struct ListBox
 {
     TKit::StringView Title;
     u32 *Selected;
-    const TKit::StackArray<TKit::StackString> *Labels;
+    const TKit::TierArray<TKit::TierString> *Labels;
 
     TKit::TierFunction<void()> OnAdd = nullptr;
     TKit::TierFunction<void()> OnRemove = nullptr;
@@ -1224,7 +1369,7 @@ static bool drawListBox(ListBox &params)
     gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
 
     u32 *selected = params.Selected;
-    const TKit::StackArray<TKit::StackString> &labels = *params.Labels;
+    const TKit::TierArray<TKit::TierString> &labels = *params.Labels;
 
     gui->PushPanel(Onyx::LayoutDirection_TopToBottom, Onyx::LayoutSizing::Fit());
     if (params.OnAdd)
@@ -1256,7 +1401,7 @@ static bool drawListBox(ListBox &params)
     gui->PopPanel();
 
     const bool result =
-        gui->ListBox<TKit::StackString>(params.Title, selected, labels, Onyx::GuiSelectableFlag_ListBoxUnselect);
+        gui->ListBox<TKit::TierString>(params.Title, selected, labels, Onyx::GuiSelectableFlag_ListBoxUnselect);
     gui->PopPanel();
     return result;
 }
@@ -1276,20 +1421,14 @@ template <Dimension D> static void displayView(ViewData<D> &view)
     Onyx::RenderView<D> *rv = view.Handle;
 
     TKit::TierHive<EditorCamera<D>, Camera> &cams = getScene().GetCameras<D>();
-    const NameArray labels = CreateNameArray(cams);
+    const SortedNameIds labels = CreateSortedNameIds(cams);
 
-    u32 selected = TKIT_U32_MAX;
-    for (u32 i = 0; i < labels.Ids.GetSize(); ++i)
-        if (labels.Ids[i] == view.EditorCamera)
-        {
-            selected = i;
-            break;
-        }
+    u32 selected = labels.Ids.FindIndex(view.EditorCamera);
     TKIT_ASSERT(selected != TKIT_U32_MAX,
                 "[ONYX][EDITOR] Could not find the camera the render view {} is associated with", view.Name);
 
     const u32 prev = selected;
-    if (gui->DropDown<TKit::StackString>("Camera", &selected, labels.Names) && selected != prev)
+    if (gui->DropDown<TKit::TierString>("Camera", &selected, labels.Names) && selected != prev)
     {
         const Camera prevCam = labels.Ids[prev].Id;
         const Camera nextCam = labels.Ids[selected].Id;
@@ -1430,7 +1569,7 @@ template <Dimension D> static void displayViews(const char *name, ViewportData &
     if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
         TKit::TierHive<ViewData<D>, View> &views = viewport.GetViews<D>();
-        const NameArray labels = CreateNameArray(views);
+        const SortedNameIds labels = CreateSortedNameIds(views);
 
         TKit::TierHive<EditorCamera<D>, Camera> &cams = getScene().GetCameras<D>();
         if (gui->BeginPopup("Choose camera"))
@@ -1550,7 +1689,7 @@ template <Dimension D> static void displayCameras(const char *name)
     if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
         TKit::TierHive<EditorCamera<D>, Camera> &cams = getScene().GetCameras<D>();
-        const NameArray labels = CreateNameArray(cams);
+        const SortedNameIds labels = CreateSortedNameIds(cams);
 
         static u32 selected = TKIT_U32_MAX;
         ListBox lb{"Cameras", &selected, &labels.Names};
@@ -1627,7 +1766,7 @@ template <Dimension D> static void displayContexts(const char *name)
     if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
         TKit::TierHive<ContextData<D>, Context> &ctxs = getScene().GetContexts<D>();
-        const NameArray labels = CreateNameArray(ctxs);
+        const SortedNameIds labels = CreateSortedNameIds(ctxs);
 
         static u32 selected = TKIT_U32_MAX;
         ListBox lb{"Contexts", &selected, &labels.Names};
@@ -1691,7 +1830,7 @@ static void displayViewports()
     Onyx::Gui *gui = s_Editor->Gui;
     if (gui->PushTree("Viewports", Onyx::GuiTreeFlag_DrawLines))
     {
-        const NameArray labels = CreateNameArray(getScene().Viewports);
+        const SortedNameIds labels = CreateSortedNameIds(getScene().Viewports);
         static u32 selected = TKIT_U32_MAX;
 
         ListBox lb{"Viewports", &selected, &labels.Names};

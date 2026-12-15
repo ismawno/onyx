@@ -2,7 +2,7 @@
 
 #include "identity.hpp"
 #include "onyx/transform.hpp"
-#include "onyx/color.hpp"
+#include "onyx/context.hpp"
 #include "tkit/container/ecs.hpp"
 
 namespace Engine
@@ -21,8 +21,7 @@ enum ParametricMeshType : u8
     ParametricMesh_Torus,
 };
 
-template <Dimension D> struct MeshParameters;
-template <> struct MeshParameters<D2>
+template <Dimension D> struct MeshParameters
 {
     TKIT_YAML_SERIALIZE_DECLARE(MeshParameters)
     Onyx::StadiumParameters Stadium{1.f, 0.5f};
@@ -81,6 +80,30 @@ template <Dimension D> struct ParametricMeshComponent
         }
     }
 };
+template <Dimension D> struct DirLightComponent
+{
+    TKIT_YAML_SERIALIZE_DECLARE(DirLightComponent)
+    Onyx::DirectionalLightParameters<D> Parameters{};
+};
+template <> struct DirLightComponent<D3>
+{
+    TKIT_YAML_SERIALIZE_DECLARE(DirLightComponent)
+    Onyx::DirectionalLightParameters<D3> Parameters{};
+    Identity<View> CascadeView = NullIdentity;
+};
+
+template <Dimension D> struct PointLightComponent
+{
+    TKIT_YAML_SERIALIZE_DECLARE(PointLightComponent)
+    Onyx::PointLightParameters<D> Parameters{};
+};
+
+struct SpotLightComponent
+{
+    TKIT_YAML_SERIALIZE_DECLARE(SpotLightComponent)
+    Onyx::SpotLightParameters Parameters{};
+};
+
 template <Dimension D> struct ContextComponent
 {
     TKIT_YAML_SERIALIZE_DECLARE(ContextComponent)
@@ -88,8 +111,11 @@ template <Dimension D> struct ContextComponent
 };
 
 template <Dimension D>
-using ComponentsWithDimension =
-    TKit::ComponentSet<TransformComponent<D>, StaticMeshComponent<D>, ParametricMeshComponent<D>, ContextComponent<D>>;
+using ComponentsWithDimension = TKit::MergeComponentSets<
+    TKit::ComponentSet<TransformComponent<D>, StaticMeshComponent<D>, ParametricMeshComponent<D>, DirLightComponent<D>,
+                       PointLightComponent<D>, ContextComponent<D>>,
+    std::conditional_t<D == D3, SpotLightComponent, TKit::ComponentSet<>>>;
+
 using ComponentsWithoutDimension = TKit::ComponentSet<NameComponent>;
 
 template <Dimension D>

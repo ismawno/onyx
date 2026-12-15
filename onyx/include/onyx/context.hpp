@@ -19,6 +19,8 @@ struct SpotLightData;
 template <Dimension D> struct PointLightParameters;
 template <> struct PointLightParameters<D3>
 {
+    TKIT_REFLECT_DECLARE(PointLightParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(PointLightParameters)
     using InstanceData = PointLightData<D3>;
     f32v3 Position = f32v3{0.f};
     Color Tint = Color_White;
@@ -35,6 +37,8 @@ template <> struct PointLightParameters<D3>
 
 template <> struct PointLightParameters<D2>
 {
+    TKIT_REFLECT_DECLARE(PointLightParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(PointLightParameters)
     using InstanceData = PointLightData<D2>;
     f32v2 Position = f32v2{0.f};
     Color Tint = Color_White;
@@ -64,7 +68,15 @@ constexpr TKit::FixedArray<f32, ONYX_3D_MAX_CASCADES> CreateDepthBias(const f32 
 
 struct ShadowCascadeParameters
 {
+    TKIT_REFLECT_DECLARE(ShadowCascadeParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(ShadowCascadeParameters)
+
+    TKIT_REFLECT_IGNORE_BEGIN()
+    TKIT_YAML_SERIALIZE_IGNORE_BEGIN()
     const RenderView<D3> *View = nullptr;
+    TKIT_YAML_SERIALIZE_IGNORE_END()
+    TKIT_REFLECT_IGNORE_END()
+
     TKit::FixedArray<f32, ONYX_3D_MAX_CASCADES> DepthBias = CreateDepthBias(0.001f, 0.007f);
     f32 ZMul = 3.f;
     f32 Overlap = 0.f;
@@ -76,10 +88,12 @@ template <Dimension D> struct DirectionalLightParameters;
 
 template <> struct DirectionalLightParameters<D2>
 {
+    TKIT_REFLECT_DECLARE(DirectionalLightParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(DirectionalLightParameters)
     using InstanceData = DirectionalLightData<D2>;
     Color Tint = Color_White;
-    f32 LightOffset = 0.f;   // offsets the ray along the normal direction
-    f32 LightExtent = 10.f;  // extends the light along the normal direction
+    f32 Offset = 0.f;        // offsets the ray along the normal direction
+    f32 Extent = 10.f;       // extends the light along the normal direction
     f32 ShadowOffset = 0.f;  // offsets the shadow along the light's direction
     f32 ShadowExtent = 10.f; // extends the shadow range along the light's direction
     f32 Decay = 0.f;
@@ -92,6 +106,8 @@ template <> struct DirectionalLightParameters<D2>
 
 template <> struct DirectionalLightParameters<D3>
 {
+    TKIT_REFLECT_DECLARE(DirectionalLightParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(DirectionalLightParameters)
     using InstanceData = DirectionalLightData<D3>;
     f32v3 Direction = f32v3{-1.f};
     f32v2 Offset = f32v2{0.f};
@@ -106,6 +122,8 @@ template <> struct DirectionalLightParameters<D3>
 
 struct SpotLightParameters
 {
+    TKIT_REFLECT_DECLARE(SpotLightParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(SpotLightParameters)
     using InstanceData = SpotLightData;
     f32v3 Position{0.f};
     f32v3 Direction{-1.f, 0.f, 0.f};

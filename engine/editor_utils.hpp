@@ -63,9 +63,9 @@ template <typename T, u32 N> class CircularStack
     u32 m_Size = 0;
 };
 
-template <typename Id> struct NameArray
+template <typename Id> struct SortedNameIds
 {
-    TKit::StackArray<TKit::StackString> Names{};
+    TKit::TierArray<TKit::TierString> Names{};
     TKit::TierArray<Identity<Id>> Ids{};
 
     Identity<Id> GetIdentity(const u32 idx) const
@@ -74,16 +74,26 @@ template <typename Id> struct NameArray
     }
 };
 
-template <typename T, typename Id> NameArray<Id> CreateNameArray(const TKit::TierHive<T, Id> &elements)
+template <typename T, typename Id>
+void FillSortedNameIds(SortedNameIds<Id> &arr, const TKit::TierHive<T, Id> &elements,
+                       const TKit::TierString &prefix = {})
 {
-    NameArray<Id> array{};
-    array.Names.Reserve(elements.GetSize());
-    array.Ids.Reserve(elements.GetSize());
+    arr.Names.Reserve(elements.GetSize());
+    arr.Ids.Reserve(elements.GetSize());
 
     elements.IterateByInsertionOrder([&](const T &element) {
-        array.Names.Append(element.Name);
-        array.Ids.Append(element.Id);
+        if (prefix.IsEmpty())
+            arr.Names.Append(element.Name);
+        else
+            arr.Names.Append(TKit::TierString::Format("{}-{}", prefix, element.Name));
+        arr.Ids.Append(element.Id);
     });
+}
+
+template <typename T, typename Id> SortedNameIds<Id> CreateSortedNameIds(const TKit::TierHive<T, Id> &elements)
+{
+    SortedNameIds<Id> array{};
+    FillSortedNameIds(array, elements);
     return array;
 }
 

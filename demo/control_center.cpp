@@ -2123,7 +2123,7 @@ static void drawGallery2(App &app)
         // the direction it travels
         if (ls.Directional2)
             ctx->DirectionalLight({.Tint = Onyx::Color_Sky,
-                                   .LightExtent = 12.f,
+                                   .Extent = 12.f,
                                    .ShadowExtent = 12.f,
                                    .Angle = ls.DirectionalAngle,
                                    .AngleSize = ls.SunAngle2,

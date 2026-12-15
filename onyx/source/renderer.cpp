@@ -2537,9 +2537,9 @@ DirectionalLightData<D> createLightData(const ViewMask vmask, const u32 shadowMa
     {
         const f32v2 dir = f32v2{Math::Cosine(params.Angle), Math::Sine(params.Angle)};
         const f32v2 normal = f32v2{-dir[1], dir[0]};
-        const f32v2 pos = params.ShadowOffset * dir + params.LightOffset * normal;
+        const f32v2 pos = params.ShadowOffset * dir + params.Offset * normal;
 
-        const f32 le = params.LightExtent;
+        const f32 le = params.Extent;
         const f32 se = params.ShadowExtent;
 
         const f32m3 orth = Transform<D2>::Orthographic(-se, se, -le, le);
@@ -2547,7 +2547,7 @@ DirectionalLightData<D> createLightData(const ViewMask vmask, const u32 shadowMa
 
         data.ProjectionView = PackTransform<D2>(orth * view);
         data.Direction = dir;
-        data.LightOffset = params.LightOffset;
+        data.LightOffset = params.Offset;
         data.LightExtent = le;
         data.ShadowExtent = se;
     }
