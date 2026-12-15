@@ -2246,6 +2246,7 @@ class Gui
         Layout *ly = m_Active->GetActiveLayout();
         ly->EndPanel();
         ly->EndPanel();
+        ly->EndPanel();
         PopId();
     }
 

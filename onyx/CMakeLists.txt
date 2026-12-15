@@ -253,9 +253,10 @@ endif()
 
 tkit_register_for_yaml_serialization(
   onyx SOURCES include/onyx/transform.hpp include/onyx/camera.hpp
-  include/onyx/view.hpp)
-tkit_register_for_reflection(onyx SOURCES include/onyx/transform.hpp
-                             include/onyx/camera.hpp include/onyx/view.hpp)
+  include/onyx/view.hpp include/onyx/instance.hpp)
+tkit_register_for_reflection(
+  onyx SOURCES include/onyx/transform.hpp include/onyx/camera.hpp
+  include/onyx/view.hpp include/onyx/instance.hpp)
 
 if(ONYX_COMPILE_SHADERS_AT_RUNTIME)
   target_compile_definitions(onyx PUBLIC ONYX_COMPILE_SHADERS_AT_RUNTIME)

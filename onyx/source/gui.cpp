@@ -6466,6 +6466,14 @@ bool Gui::PushTree(const GuiLabel label, const GuiTreeFlags flags)
     const bool spanLabel = flags & GuiTreeFlag_SpanLabelWidth;
     const LySz2 sizing = {spanLabel ? fit() : growOrFlex, fit()};
 
+    // NOTE(Isma): we add this extra panel because outer panel (the one existing before this widget was called) may have
+    // a direction that is not TopToBottom, which breaks this widget layout. this however is a pretty late addition and
+    // may break stuff!! i hope not
+    ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_TopToBottom,
+                           .Alignment = TopLeft,
+                           .Sizing = sizing,
+                           .ChildGap = m_Style[GuiStyle_ChildGap]});
+
     m_LastItem.Id = ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
                                                .Alignment = CenterLeft,
                                                .Sizing = sizing,
@@ -6506,6 +6514,7 @@ bool Gui::PushTree(const GuiLabel label, const GuiTreeFlags flags)
 
     if (!opened)
     {
+        ly->EndPanel();
         PopId();
         return false;
     }

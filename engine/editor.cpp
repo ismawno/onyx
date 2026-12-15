@@ -869,137 +869,224 @@ static void displayComponents(const Entity e, const TKit::Registry &registry)
     if (name)
         gui->InputText("Name", &name->Name, EDITOR_NAME_BUF_SIZE);
 }
-template <Dimension D> static void displayComponents(const Entity e, const TKit::Registry &registry)
+template <Dimension D> static void displayComponents(const Entity e, TKit::Registry &registry)
 {
     Onyx::Gui *gui = s_Editor->Gui;
-    TransformComponent<D> *transform = registry.GetComponent<TransformComponent<D>>(e);
     gui->PushId(u32(D));
+
+    bool remove;
+    bool open;
+    const auto pushTree = [&](const char *name) {
+        gui->PushId(name);
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+        remove = gui->Button(Onyx::CodePoint_Cross);
+        open = gui->PushTree(name, Onyx::GuiTreeFlag_NoIndent);
+    };
+
+    const auto popTree = [&] {
+        if (open)
+            gui->PopTree();
+        gui->PopPanel();
+        gui->PopId();
+    };
+
+    TransformComponent<D> *transform = registry.GetComponent<TransformComponent<D>>(e);
     if (transform)
     {
-        Onyx::Transform<D> &t = transform->Transform;
-        const TransformComponent<D> prev = *transform;
+        if constexpr (D == D2)
+            pushTree("Transform 2D");
+        else
+            pushTree("Transform 3D");
 
-        const auto resetPopup = [&](const char *title, auto &field, auto &&value) {
-            if (gui->BeginPopupContextItem(title, Onyx::GuiWindowFlag_NoHeaderBar | Onyx::GuiWindowFlag_AutoResize))
-            {
-                if (gui->Button("Reset"))
+        if (open)
+        {
+            Onyx::Transform<D> &t = transform->Transform;
+            const TransformComponent<D> prev = *transform;
+            const auto resetPopup = [&](const char *title, auto &field, auto &&value) {
+                if (gui->BeginPopupContextItem(title, Onyx::GuiWindowFlag_NoHeaderBar | Onyx::GuiWindowFlag_AutoResize))
                 {
-                    field = value;
-                    gui->CloseCurrentPopup();
+                    if (gui->Button("Reset"))
+                    {
+                        field = value;
+                        gui->CloseCurrentPopup();
+                    }
+                    gui->EndPopup();
                 }
-                gui->EndPopup();
+            };
+
+            constexpr f32 speed = 0.03f;
+            gui->HorizontalDrag("Translation", &t.Translation, speed);
+            undoRedo_ComponentContinuous(e, prev);
+            resetPopup("Reset##Translation", t.Translation, f32v<D>{0.f});
+
+            gui->HorizontalDrag("Scale", &t.Scale, speed);
+            undoRedo_ComponentContinuous(e, prev);
+            resetPopup("Reset##Scale", t.Scale, f32v<D>{1.f});
+
+            if constexpr (D == D2)
+            {
+                f32 degs = Math::Degrees(t.Rotation);
+                if (gui->HorizontalDrag("Rotation", &degs, 4.f * speed))
+                    t.Rotation = Math::Radians(degs);
             }
-        };
-
-        if constexpr (D == D2)
-            gui->HorizontalSeparator("Transform 2D");
-        else
-            gui->HorizontalSeparator("Transform 3D");
-
-        constexpr f32 speed = 0.03f;
-        gui->HorizontalDrag("Translation", &t.Translation, speed);
-        undoRedo_ComponentContinuous(e, prev);
-        resetPopup("Reset##Translation", t.Translation, f32v<D>{0.f});
-
-        gui->HorizontalDrag("Scale", &t.Scale, speed);
-        undoRedo_ComponentContinuous(e, prev);
-        resetPopup("Reset##Scale", t.Scale, f32v<D>{1.f});
-
-        if constexpr (D == D2)
-        {
-            f32 degs = Math::Degrees(t.Rotation);
-            if (gui->HorizontalDrag("Rotation", &degs, speed))
-                t.Rotation = Math::Radians(degs);
+            else
+            {
+                f32q &q = t.Rotation;
+                f32v3 euler = Math::Degrees(Math::ToEulerAngles(q));
+                if (gui->HorizontalDrag("Rotation", &euler, speed))
+                    q = f32q::FromEulerAngles(Math::Radians(euler));
+            }
+            undoRedo_ComponentContinuous(e, prev);
+            resetPopup("Reset##Rotation", t.Rotation, Onyx::RotType<D>::Identity);
         }
-        else
-        {
-            f32q &q = t.Rotation;
-            f32v3 euler = Math::Degrees(Math::ToEulerAngles(q));
-            if (gui->HorizontalDrag("Rotation", &euler, speed))
-                q = f32q::FromEulerAngles(Math::Radians(euler));
-        }
-        undoRedo_ComponentContinuous(e, prev);
-        resetPopup("Reset##Rotation", t.Rotation, Onyx::RotType<D>::Identity);
+        popTree();
+        if (remove)
+            registry.RemoveComponent<TransformComponent<D>>(e);
     }
 
     StaticMeshComponent<D> *statMesh = registry.GetComponent<StaticMeshComponent<D>>(e);
     if (statMesh)
     {
-        const StaticMeshComponent<D> prev = *statMesh;
         if constexpr (D == D2)
-            gui->HorizontalSeparator("Static mesh 2D");
+            pushTree("Static mesh 2D");
         else
-            gui->HorizontalSeparator("Static mesh 3D");
+            pushTree("Static mesh 3D");
 
-        const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
-        TKit::StackArray<Onyx::StaticMesh> defShapes{};
-
-        defShapes.Reserve(5);
-        defShapes.Append(defRes.GetResources<D>().Triangle);
-        defShapes.Append(defRes.GetResources<D>().Quad);
-
-        u32 selected = TKIT_U32_MAX;
-        const Uuid currentId = statMesh->Mesh.Uuid;
-
-        TKit::StackArray<TKit::TierString> names{};
-        TKit::StackArray<Uuid> uuids{};
-
-        AssetRegistry &assets = s_Editor->Project.Assets;
-        names.Reserve(assets.Entries.GetSize());
-        uuids.Reserve(assets.Entries.GetSize());
-
-        const auto buildPossibleMeshes = [&] {
-            for (const auto &[id, entry] : assets.Entries)
-                if (entry.Type == AssetType_StaticMesh && entry.Dim == D)
-                {
-                    if (currentId == id)
-                        selected = names.GetSize();
-                    names.Append(entry.Name);
-                    uuids.Append(id);
-                }
-        };
-        buildPossibleMeshes();
-        if (gui->DropDown<TKit::TierString>("Shape", &selected, names))
+        if (open)
         {
-            statMesh->Mesh = assets.Load(uuids[selected]);
-            undoRedo_Component(e, prev, *statMesh);
+            const StaticMeshComponent<D> prev = *statMesh;
+            u32 selected = TKIT_U32_MAX;
+            const Uuid currentId = statMesh->Mesh.Uuid;
+
+            TKit::StackArray<TKit::TierString> names{};
+            TKit::StackArray<Uuid> uuids{};
+
+            AssetRegistry &assets = s_Editor->Project.Assets;
+            names.Reserve(assets.Entries.GetSize());
+            uuids.Reserve(assets.Entries.GetSize());
+
+            const auto buildPossibleMeshes = [&] {
+                for (const auto &[id, entry] : assets.Entries)
+                    if (entry.Type == AssetType_StaticMesh && entry.Dim == D)
+                    {
+                        if (currentId == id)
+                            selected = names.GetSize();
+                        names.Append(entry.Name);
+                        uuids.Append(id);
+                    }
+            };
+            buildPossibleMeshes();
+            if (gui->DropDown<TKit::TierString>("Shape##Static", &selected, names))
+            {
+                statMesh->Mesh = assets.Load(uuids[selected]);
+                undoRedo_Component(e, prev, *statMesh);
+            }
+            gui->ColorEditor("Base color##Static", &statMesh->Color);
+            undoRedo_ComponentContinuous(e, prev);
         }
-        gui->ColorEditor("Base color", &statMesh->Color);
-        undoRedo_ComponentContinuous(e, prev);
+        popTree();
+        if (remove)
+            registry.RemoveComponent<StaticMeshComponent<D>>(e);
+    }
+
+    ParametricMeshComponent<D> *paramMesh = registry.GetComponent<ParametricMeshComponent<D>>(e);
+    if (paramMesh)
+    {
+        if constexpr (D == D2)
+            pushTree("Parametric mesh 2D");
+        else
+            pushTree("Parametric mesh 3D");
+
+        if (open)
+        {
+            const ParametricMeshComponent<D> prev = *paramMesh;
+            const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
+            TKit::StaticArray<Onyx::ParametricMesh, 8> defShapes{};
+
+            const char *candidates;
+            defShapes.Append(defRes.GetResources<D>().Stadium);
+            defShapes.Append(defRes.GetResources<D>().RoundedRect);
+            if constexpr (D == D3)
+            {
+                defShapes.Append(defRes.Resources3.Capsule);
+                defShapes.Append(defRes.Resources3.RoundedBox);
+                defShapes.Append(defRes.Resources3.Torus);
+                candidates = "Stadium#RoundedRect#Capsule#RoundedBox#Torus";
+            }
+            else
+                candidates = "Stadium#RoundedRect";
+
+            if (gui->DropDown("Shape##Param", &paramMesh->Type, candidates))
+            {
+                paramMesh->Mesh = defShapes[paramMesh->Type];
+                undoRedo_Component(e, prev, *paramMesh);
+            }
+            gui->ColorEditor("Base color##Param", &paramMesh->Color);
+            undoRedo_ComponentContinuous(e, prev);
+
+#define EDIT_ATTRIB(name)                                                                                              \
+    if constexpr (requires(const T &t) { t.name; })                                                                    \
+    {                                                                                                                  \
+        gui->HorizontalDrag(#name, &meshParams.name, 0.05f, 0.f, TKIT_F32_MAX);                                        \
+        undoRedo_ComponentContinuous(e, prev);                                                                         \
+    }
+            const auto edit = [&](auto &meshParams) {
+                using T = decltype(meshParams);
+                EDIT_ATTRIB(Width);
+                EDIT_ATTRIB(Height);
+                EDIT_ATTRIB(Length);
+                EDIT_ATTRIB(Radius);
+                EDIT_ATTRIB(InnerRadius);
+                EDIT_ATTRIB(OuterRadius);
+            };
+
+#undef EDIT_ATTRIB
+
+            paramMesh->VisitParam(edit);
+        }
+        popTree();
+        if (remove)
+            registry.RemoveComponent<ParametricMeshComponent<D>>(e);
     }
 
     ContextComponent<D> *rc = registry.GetComponent<ContextComponent<D>>(e);
     if (rc)
     {
-        const ContextComponent<D> prev = *rc;
         if constexpr (D == D2)
-            gui->HorizontalSeparator("Render context 2D");
+            pushTree("Render context 2D");
         else
-            gui->HorizontalSeparator("Render context 3D");
+            pushTree("Render context 3D");
 
-        const TKit::TierHive<ContextData<D>, Context> &ctxs = getScene().GetContexts<D>();
-        if (!ctxs.IsEmpty())
+        if (open)
         {
-            const NameArray labels = CreateNameArray(ctxs);
-            u32 selected = TKIT_U32_MAX;
-            for (u32 i = 0; i < labels.Ids.GetSize(); ++i)
-                if (labels.Ids[i] == rc->Context)
-                {
-                    selected = i;
-                    break;
-                }
-            if (gui->DropDown<TKit::StackString>("Context", &selected, labels.Names))
+            const ContextComponent<D> prev = *rc;
+            const TKit::TierHive<ContextData<D>, Context> &ctxs = getScene().GetContexts<D>();
+            if (!ctxs.IsEmpty())
             {
-                undoRedo_Component(e, prev, *rc);
-                rc->Context = labels.GetIdentity(selected);
+                const NameArray labels = CreateNameArray(ctxs);
+                u32 selected = TKIT_U32_MAX;
+                for (u32 i = 0; i < labels.Ids.GetSize(); ++i)
+                    if (labels.Ids[i] == rc->Context)
+                    {
+                        selected = i;
+                        break;
+                    }
+                if (gui->DropDown<TKit::StackString>("Context", &selected, labels.Names))
+                {
+                    undoRedo_Component(e, prev, *rc);
+                    rc->Context = labels.GetIdentity(selected);
+                }
+            }
+            else
+            {
+                gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
+                gui->TextRaw("No context has been added. Add one from the 'Scene' tab");
+                gui->PopStyleColor();
             }
         }
-        else
-        {
-            gui->PushStyleColor(Onyx::GuiColor_Text, Onyx::Color_Honey);
-            gui->TextRaw("No context has been added. Add one from the 'Scene' tab");
-            gui->PopStyleColor();
-        }
+        popTree();
+        if (remove)
+            registry.RemoveComponent<ContextComponent<D>>(e);
     }
     gui->PopId();
 }
@@ -1025,27 +1112,36 @@ static void drawEntityWindow()
         if (gui->BeginPopup("Components"))
         {
             AssetRegistry &assets = s_Editor->Project.Assets;
+            const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
             const StaticMeshComponent<D2> defSt2 = {assets.Load(BuiltinResource_Quad2), Onyx::Color_White};
             const StaticMeshComponent<D3> defSt3 = {assets.Load(BuiltinResource_Quad2), Onyx::Color_White};
 
-            ContextComponent<D2> defCtx2 = {scene.Contexts2.IsEmpty() ? NullIdentity : scene.Contexts2.AtByIndex(0).Id};
-            ContextComponent<D3> defCtx3 = {scene.Contexts3.IsEmpty() ? NullIdentity : scene.Contexts3.AtByIndex(0).Id};
+            const ParametricMeshComponent<D2> defPm2 = {defRes.Resources2.Stadium, Onyx::Color_White};
+            const ParametricMeshComponent<D3> defPm3 = {defRes.Resources3.Capsule, Onyx::Color_White};
+
+            const ContextComponent<D2> defCtx2 = {scene.Contexts2.IsEmpty() ? NullIdentity
+                                                                            : scene.Contexts2.AtByIndex(0).Id};
+            const ContextComponent<D3> defCtx3 = {scene.Contexts3.IsEmpty() ? NullIdentity
+                                                                            : scene.Contexts3.AtByIndex(0).Id};
             if (scene.HasBothDimensions())
             {
                 chooseComponent<TransformComponent>(e, "Transform", r);
                 chooseComponent<StaticMeshComponent>(e, "Static mesh", r, defSt2, defSt3);
+                chooseComponent<ParametricMeshComponent>(e, "Parametric mesh", r, defPm2, defPm3);
                 chooseComponent<ContextComponent>(e, "Render context", r, defCtx2, defCtx3);
             }
             else if (scene.HasDimension<D2>())
             {
                 chooseComponent<TransformComponent<D2>>(e, "Transform", r);
                 chooseComponent<StaticMeshComponent<D2>>(e, "Static mesh", r, defSt2);
+                chooseComponent<ParametricMeshComponent<D2>>(e, "Parametric mesh", r, defPm2);
                 chooseComponent<ContextComponent<D2>>(e, "Render context", r, defCtx2);
             }
             else
             {
                 chooseComponent<TransformComponent<D3>>(e, "Transform", r);
                 chooseComponent<StaticMeshComponent<D3>>(e, "Static mesh", r, defSt3);
+                chooseComponent<ParametricMeshComponent<D3>>(e, "Parametric mesh", r, defPm3);
                 chooseComponent<ContextComponent<D3>>(e, "Render context", r, defCtx3);
             }
 

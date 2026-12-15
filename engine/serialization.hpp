@@ -58,6 +58,7 @@ template <typename HandleType> struct TKit::YamlCodec<Engine::Identity<HandleTyp
 #include "tkit/serialization/yaml/include/onyx/transform.hpp"
 #include "tkit/serialization/yaml/include/onyx/camera.hpp"
 #include "tkit/serialization/yaml/include/onyx/view.hpp"
+#include "tkit/serialization/yaml/include/onyx/instance.hpp"
 #include "tkit/serialization/yaml/components.hpp"
 #include "tkit/serialization/yaml/project.hpp"
 #include "tkit/serialization/yaml/identity.hpp"

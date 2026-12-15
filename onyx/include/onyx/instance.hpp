@@ -37,12 +37,16 @@ enum ParametricShape : u32
 
 struct StadiumParameters
 {
+    TKIT_REFLECT_DECLARE(StadiumParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(StadiumParameters)
     f32 Height;
     f32 Radius;
 };
 
 struct RoundedRectParameters
 {
+    TKIT_REFLECT_DECLARE(RoundedRectParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(RoundedRectParameters)
     f32 Width;
     f32 Height;
     f32 Radius;
@@ -50,12 +54,16 @@ struct RoundedRectParameters
 
 struct CapsuleParameters
 {
+    TKIT_REFLECT_DECLARE(CapsuleParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(CapsuleParameters)
     f32 Height;
     f32 Radius;
 };
 
 struct RoundedBoxParameters
 {
+    TKIT_REFLECT_DECLARE(RoundedBoxParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(RoundedBoxParameters)
     f32 Width;
     f32 Height;
     f32 Length;
@@ -64,6 +72,8 @@ struct RoundedBoxParameters
 
 struct TorusParameters
 {
+    TKIT_REFLECT_DECLARE(TorusParameters)
+    TKIT_YAML_SERIALIZE_DECLARE(TorusParameters)
     f32 InnerRadius;
     f32 OuterRadius;
 };

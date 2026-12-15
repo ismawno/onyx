@@ -19,6 +19,20 @@ template <Dimension D> static void render(const SceneData &scene)
             ctx->FillColor(statMesh.Color);
             ctx->StaticMesh(mesh, t.ComputeTransform());
         });
+    scene.Registry.Each<TransformComponent<D>, ParametricMeshComponent<D>, ContextComponent<D>>(
+        [&](const TransformComponent<D> &transform, ParametricMeshComponent<D> &paramMesh,
+            const ContextComponent<D> &context) {
+            const Context rc = context.Context.Id;
+            if (rc == NullHandle)
+                return;
+
+            Onyx::RenderContext<D> *ctx = scene.GetContexts<D>()[rc].Handle;
+            const Onyx::ParametricMesh mesh = paramMesh.Mesh;
+            const Onyx::Transform<D> &t = transform.Transform;
+
+            ctx->FillColor(paramMesh.Color);
+            paramMesh.VisitParam([&](const auto &params) { ctx->ParametricMesh(mesh, params, t.ComputeTransform()); });
+        });
 }
 
 void SceneData::Render() const
@@ -413,6 +427,9 @@ static void serializeEntity(const Entity e, const TKit::Registry &r, YamlNode no
 
     serializeComponent<StaticMeshComponent<D2>>(r, e, "StaticMeshComponent2D", node);
     serializeComponent<StaticMeshComponent<D3>>(r, e, "StaticMeshComponent3D", node);
+
+    serializeComponent<ParametricMeshComponent<D2>>(r, e, "ParametricMeshComponent2D", node);
+    serializeComponent<ParametricMeshComponent<D3>>(r, e, "ParametricMeshComponent3D", node);
 
     serializeComponent<ContextComponent<D2>>(r, e, "ContextComponent2D", node);
     serializeComponent<ContextComponent<D3>>(r, e, "ContextComponent3D", node);
@@ -832,6 +849,9 @@ ONYX_NO_DISCARD static Result<Entity> deserializeEntity(TKit::Registry &r, const
 
     TKIT_RETURN_IF_FAILED(deserializeComponent<StaticMeshComponent<D2>>("StaticMeshComponent2D", node, e, r));
     TKIT_RETURN_IF_FAILED(deserializeComponent<StaticMeshComponent<D3>>("StaticMeshComponent3D", node, e, r));
+
+    TKIT_RETURN_IF_FAILED(deserializeComponent<ParametricMeshComponent<D2>>("ParametricMeshComponent2D", node, e, r));
+    TKIT_RETURN_IF_FAILED(deserializeComponent<ParametricMeshComponent<D3>>("ParametricMeshComponent3D", node, e, r));
 
     TKIT_RETURN_IF_FAILED(deserializeComponent<ContextComponent<D2>>("ContextComponent2D", node, e, r));
     TKIT_RETURN_IF_FAILED(deserializeComponent<ContextComponent<D3>>("ContextComponent3D", node, e, r));
