@@ -144,4 +144,10 @@ inline Onyx::GuiStyle CreateEditorStyle()
 
     return style;
 }
+
+inline Onyx::GuiSpecs CreateGuiSpecs()
+{
+    return {.ViewSpecs = {.AntiAliasingMode = Onyx::FXAA_QualityHigh, .Flags = Onyx::RenderViewFlag_FXAA},
+            .Style = CreateEditorStyle()};
+}
 } // namespace Engine

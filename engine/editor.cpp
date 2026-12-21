@@ -91,7 +91,7 @@ static Onyx::Window *createMainWindow()
 
 static Onyx::Gui *createMainGui(Onyx::Window *win, const TKit::TierPath &deserializePath)
 {
-    Onyx::Gui *gui = win->CreateGui({.Style = CreateEditorStyle(), .Flags = s_Editor->Project.Settings.GuiFlags});
+    Onyx::Gui *gui = win->CreateGui(CreateGuiSpecs());
     const auto desRes = gui->Deserialize(deserializePath);
 
     ONYX_LOG_RESULT_WARNING(desRes);
@@ -429,7 +429,7 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
 
 static ProjectLauncherResult runProjectLauncher()
 {
-    Onyx::Gui *gui = Onyx::CreateFloatingGui({.Style = CreateEditorStyle()});
+    Onyx::Gui *gui = Onyx::CreateFloatingGui(CreateGuiSpecs());
     bool running = true;
 
     ProjectLauncherResult res;
