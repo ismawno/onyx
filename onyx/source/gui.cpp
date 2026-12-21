@@ -186,6 +186,7 @@ GuiStyleVariables CreateDefaultGuiVariables()
 
     vars[GuiStyle_ColorPreviewRadius] = 0.f;
     vars[GuiStyle_WindowRadius] = 0.f;
+    vars[GuiStyle_TabBarRadius] = 0.f;
 
     return vars;
 }
@@ -2014,6 +2015,37 @@ void Gui::drawWindowBorders(GuiWindow *win, const f32 radius, const Color &backg
         if (t == wantHovered)
             drawBorder(top, t, "__onyx_id_Top", isRoot);
     }
+}
+
+// a layout shape rounds all of its corners. this fills the current panel (which must be transparent and have no
+// padding) with color, rounded by radius everywhere except on one side. two floating pieces that do not overlap, so
+// that translucent colors do not blend twice: the rounded fill shifted by the radius toward the square side, clipped to
+// the panel, and a square strip as thick as the radius covering what is left on that side. both draw under the contents
+void Gui::fillRoundedExceptSide(Layout *ly, const Color &color, const f32 radius, const LyAlg2 &side)
+{
+    const LayoutFloatingParameters fparams = {.Enable = true, .DrawOnTop = false, .Clip = true};
+    if (Math::ApproachesZero(radius))
+    {
+        ly->Panel(LyPnPar{.FillColor = color, .Sizing = sprop(1.f), .Floating = fparams});
+        return;
+    }
+    const u32 axis = side[0] == Alignment_Center ? 1 : 0;
+    const f32 sign = side[axis] == Alignment_Canonical ? 1.f : -1.f;
+    f32v2 shift{0.f};
+    shift[axis] = sign * radius;
+
+    // the clip region: the panel moved away from the square side by the radius, so that the part of the rounded fill
+    // that lies within the radius of that side falls outside of it
+    ly->BeginPanel(LyPnPar{.Sizing = sprop(1.f), .SelfOffset = ofix(shift), .Floating = fparams});
+    ly->Panel(LyPnPar{.FillColor = color, .Sizing = grow(), .SelfOffset = ofix(-shift), .Shape = rect(radius)});
+    ly->EndPanel();
+
+    LySz2 sizing = sprop(1.f);
+    sizing[axis] = sfix(radius);
+    LayoutFloatingParameters sparams = fparams;
+    sparams.Attachment = side;
+    sparams.Alignment = side;
+    ly->Panel(LyPnPar{.FillColor = color, .Sizing = sizing, .Floating = sparams});
 }
 
 // TODO(Isma): Too much repetition between this and Button()
@@ -4231,11 +4263,14 @@ bool Gui::BeginSelectable(LayoutId id, const bool enabled, const GuiSelectableFl
     const LySz xsizing = fwidth ? flex() : grow();
     const LySz2 sizing = {spanLabel ? fit() : xsizing, fit()};
 
-    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
+    const bool squareBottom = flags & SelectableFlag_SquareBottom;
+    ly->BeginPanel(id, LyPnPar{.FillColor = squareBottom ? Color_Transparent : m_Style[col],
                                .Direction = LayoutDirection_RightToLeft,
                                .Alignment = CenterLeft,
                                .Sizing = sizing,
                                .Shape = rect(m_Style[GuiStyle_SelectableRadius])});
+    if (squareBottom)
+        fillRoundedExceptSide(ly, m_Style[col], m_Style[GuiStyle_SelectableRadius], BottomCenter);
 
     const f32 padding = m_Style[GuiStyle_WidgetPadding];
     if (cb)
@@ -5137,7 +5172,10 @@ void Gui::beginTabBar(TabBarData *data, const LayoutId id, const GuiTabBarFlags 
         endScroll();
     }
 
-    ly->Panel(hideId, LyPnPar{.FillColor = m_Style[col], .Sizing = {grow(), sfix(m_Style[GuiStyle_TabBarWidth])}});
+    const f32 lwidth = m_Style[GuiStyle_TabBarWidth];
+    ly->BeginPanel(hideId, LyPnPar{.Sizing = {grow(), sfix(lwidth)}});
+    fillRoundedExceptSide(ly, m_Style[col], Math::Min(m_Style[GuiStyle_TabBarRadius], 0.5f * lwidth), TopCenter);
+    ly->EndPanel();
 
     ly->EndPanel();
 }
@@ -5230,7 +5268,8 @@ void Gui::endTabBar(TabBarData *data, DockNode *node)
                     LyPnPar{.Direction = LayoutDirection_LeftToRight, .Alignment = CenterLeft, .Sizing = fit()});
 
             if (BeginSelectable(IdFromStack(tab.Id), opened,
-                                GuiSelectableFlag_SpanLabelWidth | GuiSelectableFlag_LeftToRight))
+                                GuiSelectableFlag_SpanLabelWidth | GuiSelectableFlag_LeftToRight |
+                                    SelectableFlag_SquareBottom))
             {
                 if (tab.Flags & TabFlag_Unselectable)
                     tab.Flags &= ~TabFlag_Unselectable;
@@ -6237,9 +6276,15 @@ bool Gui::BeginDropDown(const GuiLabel label, const TKit::StringView preview, co
     if (!(flags & GuiDropDownFlag_NoArrowButton))
     {
         GuiColor buttonCol = dropDownActive ? GuiColor_DropDownButton : GuiColor_DropDownHovered;
-        ly->BeginPanel(LyPnPar{.FillColor = m_Style[buttonCol],
+        // the button closes the box on the right, so it rounds like it. with a preview to its left, its left corners
+        // stay square
+        const f32 radius = m_Style[GuiStyle_DropDownRadius];
+        ly->BeginPanel(LyPnPar{.FillColor = hasPreview ? Color_Transparent : m_Style[buttonCol],
                                .Alignment = Center,
-                               .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), flex()}});
+                               .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), flex()},
+                               .Shape = rect(radius)});
+        if (hasPreview)
+            fillRoundedExceptSide(ly, m_Style[buttonCol], radius, CenterLeft);
         ly->Unicode(NullLayoutId, getArrowDownCodePoint(), getUnicodeParams());
         ly->EndPanel();
     }
@@ -6256,6 +6301,10 @@ bool Gui::BeginDropDown(const GuiLabel label, const TKit::StringView preview, co
         const f32 psize = elm->Size[0];
 
         const bool tight = flags & GuiDropDownFlag_Tight;
+        // a tight popup still keeps its contents inside its rounded corners: inset by the difference between its
+        // radius and the selectables', their corners run parallel to the popup's
+        const f32 tightPadding =
+            Math::Max(m_Style[GuiStyle_DropDownPopupRadius] - m_Style[GuiStyle_SelectableRadius], 0.f);
 
         const f32v4 borders = getWorldEffectiveBorders();
         const f32 bborder = borders[3];
@@ -6270,7 +6319,7 @@ bool Gui::BeginDropDown(const GuiLabel label, const TKit::StringView preview, co
                                     .Sizing = {fit(psize), fit()},
                                     .Shape = rect(m_Style[GuiStyle_DropDownPopupRadius]),
                                     .Floating = {.Enable = true, .Attachment = att, .Alignment = alg},
-                                    .Padding = tight ? 0.f : m_Style[GuiStyle_WidgetPadding]});
+                                    .Padding = tight ? tightPadding : m_Style[GuiStyle_WidgetPadding]});
 
         const f32 height = (flags & GuiDropDownFlag_HeightSmall) ? m_Style[GuiStyle_DropDownHeightSmall]
                                                                  : m_Style[GuiStyle_DropDownHeightRegular];
@@ -8771,6 +8820,7 @@ void Gui::ShowStyleEditor()
         varSlider("TabPadding", GuiStyle_TabPadding, 0.f, 50.f);
         varSlider("TabGap", GuiStyle_TabGap, 0.f, 50.f);
         varSlider("TabBarWidth", GuiStyle_TabBarWidth, 0.f, 50.f);
+        varSlider("TabBarRadius", GuiStyle_TabBarRadius, 0.f, 50.f);
         varSlider("LineRadius", GuiStyle_LineRadius, 0.f, 50.f);
         varSlider("LineWidth", GuiStyle_LineWidth, 0.f, 50.f);
         varSlider("SeparatorTextOffset", GuiStyle_SeparatorTextOffset, 0.f, 50.f);

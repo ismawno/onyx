@@ -448,6 +448,9 @@ enum GuiStyleVariable : u8
 
     GuiStyle_WindowRadius,
 
+    // only the bottom corners of the tab bar line round. the top ones stay square so that tabs meet it cleanly
+    GuiStyle_TabBarRadius,
+
     GuiStyle_Count,
 
     GuiStyle_DragRadius = GuiStyle_SliderRadius,
@@ -1304,6 +1307,8 @@ enum GuiSelectableFlagBit : GuiSelectableFlags
     GuiSelectableFlag_LeftToRight = 1U << 5,
     // ListBox() only. clicking the selected element unselects it, leaving the max value of the index type
     GuiSelectableFlag_ListBoxUnselect = 1U << 6,
+    // tabs. the bottom corners stay square so that the tab meets the tab bar line below it
+    SelectableFlag_SquareBottom = 1U << 7,
 };
 
 enum GuiSliderFlagBit : GuiSliderFlags
@@ -2593,6 +2598,7 @@ class Gui
 
     void addActiveWindow(GuiWindow *win);
     void drawWindowBorders(GuiWindow *win, f32 radius = 0.f, const Color &background = Color_Transparent);
+    void fillRoundedExceptSide(Layout *ly, const Color &color, f32 radius, const LyAlg2 &side);
     GuiInteractionQueryFlags iconButtonWithInteraction(LayoutId id, CodePoint code, LySz ysizing = LySz::Fit(),
                                                        GuiColor idle = GuiColor_None, InteractionFlags flags = 0);
     bool iconButton(const LayoutId id, const CodePoint code, const LySz ysizing = LySz::Fit(),

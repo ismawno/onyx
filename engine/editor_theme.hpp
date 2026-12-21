@@ -17,6 +17,7 @@ inline Onyx::GuiStyle CreateEditorStyle()
     const Color raised = hex("2B2D30");  // headers, menu bar, framed trees
     const Color overlay = hex("26282B"); // popups, menus, tooltips
     const Color border = hex("393B40");  // separators, scroll area borders
+    const Color edge = hex("4B4E56");    // window outlines. lighter than border, as they sit against other windows
 
     // widgets
     const Color idle = hex("2E3035");
@@ -47,8 +48,8 @@ inline Onyx::GuiStyle CreateEditorStyle()
     c[GuiColor_InputBackgroundHovered] = hex("1B1C1F");
     c[GuiColor_InputBackgroundActive] = hex("121315");
 
-    c[GuiColor_WindowBorderIdle] = raised;
-    c[GuiColor_WindowBorderHovered] = Color{accent, 0.50f};
+    c[GuiColor_WindowBorderIdle] = edge;
+    c[GuiColor_WindowBorderHovered] = Color{accent, 0.65f};
     c[GuiColor_WindowBorderPressed] = accent;
 
     c[GuiColor_ButtonIdle] = idle;
@@ -141,6 +142,8 @@ inline Onyx::GuiStyle CreateEditorStyle()
     // floating and child windows. docked and native windows stay square. keep it at or below GuiStyle_WindowPadding, so
     // headers and menu bars stay clear of the corners
     v[GuiStyle_WindowRadius] = 8.f;
+    // the tab line under the tabs rounds at the bottom only. at most half of GuiStyle_TabBarWidth (6 by default)
+    v[GuiStyle_TabBarRadius] = 3.f;
 
     return style;
 }
