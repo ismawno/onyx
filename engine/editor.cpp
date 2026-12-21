@@ -2,6 +2,7 @@
 #include "project.hpp"
 #include "editor_undo_redo.hpp"
 #include "editor_console.hpp"
+#include "editor_theme.hpp"
 #include "onyx/resources.hpp"
 #include "onyx/gui.hpp"
 #include "onyx/onyx.hpp"
@@ -90,7 +91,7 @@ static Onyx::Window *createMainWindow()
 
 static Onyx::Gui *createMainGui(Onyx::Window *win, const TKit::TierPath &deserializePath)
 {
-    Onyx::Gui *gui = win->CreateGui({.Flags = s_Editor->Project.Settings.GuiFlags});
+    Onyx::Gui *gui = win->CreateGui({.Style = CreateEditorStyle(), .Flags = s_Editor->Project.Settings.GuiFlags});
     const auto desRes = gui->Deserialize(deserializePath);
 
     ONYX_LOG_RESULT_WARNING(desRes);
@@ -428,7 +429,7 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
 
 static ProjectLauncherResult runProjectLauncher()
 {
-    Onyx::Gui *gui = Onyx::CreateFloatingGui();
+    Onyx::Gui *gui = Onyx::CreateFloatingGui({.Style = CreateEditorStyle()});
     bool running = true;
 
     ProjectLauncherResult res;

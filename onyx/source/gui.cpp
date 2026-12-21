@@ -1932,6 +1932,33 @@ void Gui::drawWindowBorders(GuiWindow *win, const f32 radius, const Color &backg
                                .Padding = bwidth});
         ly->Panel(LyPnPar{.FillColor = background, .Sizing = grow(), .Shape = rect(Math::Max(radius - bwidth, 0.f))});
         ly->EndPanel();
+
+        // a hovered edge also lights up the rounded corners at both of its ends. a corner is a radius sized quadrant
+        // aligned to the window corner, clipping a highlight ring twice its size so that only the matching arc is left
+        const auto drawCorner = [&](const vec2<Alignment> &corner) {
+            ly->BeginPanel(LyPnPar{
+                .Alignment = corner, .Sizing = sprop(1.f), .Floating = fparams, .SelfOverflow = LayoutOverflow_Spill});
+            ly->BeginPanel(LyPnPar{.Alignment = corner, .Sizing = sfix(radius)});
+            // the inner panel is centered instead of padded: padding would also shrink its clip by the border width,
+            // leaving highlight lines along the inner sides of the quadrant
+            const f32 inner = Math::Max(radius - bwidth, 0.f);
+            ly->BeginPanel(LyPnPar{.FillColor = m_Style[interaction],
+                                   .Alignment = Center,
+                                   .Sizing = sfix(2.f * radius),
+                                   .Shape = rect(radius)});
+            ly->Panel(LyPnPar{.FillColor = background, .Sizing = sfix(2.f * inner), .Shape = rect(inner)});
+            ly->EndPanel();
+            ly->EndPanel();
+            ly->EndPanel();
+        };
+        if (l || t)
+            drawCorner(TopLeft);
+        if (r || t)
+            drawCorner(TopRight);
+        if (l || b)
+            drawCorner(BottomLeft);
+        if (r || b)
+            drawCorner(BottomRight);
     }
 
     // user data is only used in this case for floating panel promotions not to trigger. we dont want borders promoting
