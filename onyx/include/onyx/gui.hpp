@@ -1072,6 +1072,8 @@ enum GuiInteractionQueryFlagBit : GuiInteractionQueryFlags
     GuiInteractionQueryFlag_DragPayloadDropped = 1U << 11,
     // the query actually ran. an item that does not exist yet (first frame) reports only this
     GuiInteractionQueryFlag_Queried = 1U << 12,
+    // deactivated this frame, and its value was changed at some point while it was active
+    GuiInteractionQueryFlag_DeactivatedAfterEdit = 1U << 13,
 };
 
 // internal interaction flags -> these configure how querying interaction behave
@@ -1706,7 +1708,7 @@ class Gui
         if (RadioButton(label, *value == T(reference)))
         {
             *value = T(reference);
-            return true;
+            return markItemEdited(true);
         }
         return false;
     }
@@ -1781,7 +1783,7 @@ class Gui
         }
         endHorizontalWidget(label.Title);
         PopId();
-        return updated;
+        return markItemEdited(updated);
     }
     template <TKit::IntegerOrEnum T, std::convertible_to<T> U>
     bool CheckBoxFlags(GuiLabel label, T *flags, const U flag)
@@ -1816,7 +1818,7 @@ class Gui
         PopCompositeWidget();
         endHorizontalWidget(label.Title);
         PopId();
-        return changed;
+        return markItemEdited(changed);
     }
 
     template <TKit::Numeric T, u32 N, std::convertible_to<T> U>
@@ -1852,7 +1854,7 @@ class Gui
 
         ly->EndPanel();
         PopId();
-        return changed;
+        return markItemEdited(changed);
     }
     template <TKit::Numeric T, u32 N, std::convertible_to<T> U>
     bool VerticalSlider(const GuiLabel label, vec<T, N> *value, const U mn, const U mx, const char *format = nullptr,
@@ -1879,7 +1881,7 @@ class Gui
         PopCompositeWidget();
         endHorizontalWidget(label.Title);
         PopId();
-        return changed;
+        return markItemEdited(changed);
     }
 
     template <TKit::Numeric T, u32 N, std::convertible_to<T> U = T>
@@ -1913,7 +1915,7 @@ class Gui
         PopCompositeWidget();
         ly->EndPanel();
         PopId();
-        return changed;
+        return markItemEdited(changed);
     }
     template <TKit::Numeric T, u32 N, std::convertible_to<T> U = T>
     bool VerticalDrag(const GuiLabel label, vec<T, N> *value, const f32 speed = 1.f, const U mn = T(0),
@@ -2500,6 +2502,10 @@ class Gui
     bool IsItemDeactivated(const GuiInteractionFlags flags = 0)
     {
         return QueryItemInteraction(flags) & GuiInteractionQueryFlag_Deactivated;
+    }
+    bool IsItemDeactivatedAfterEdit(const GuiInteractionFlags flags = 0)
+    {
+        return QueryItemInteraction(flags) & GuiInteractionQueryFlag_DeactivatedAfterEdit;
     }
     bool IsItemDragged(const GuiInteractionFlags flags = 0)
     {
@@ -3236,6 +3242,12 @@ class Gui
     GuiInteractionQueryFlags queryAndSetInteraction(const LayoutElementQueryInfo *elm, InteractionFlags flags = 0,
                                                     const f32v2 &padding = f32v2{0.f}, GuiFocusFlags hoverFlags = 0);
     InputConvertInfoFlags mustConvertToInputBox(InputConvertInfoFlags flags = 0);
+    bool markItemEdited(const bool changed)
+    {
+        if (changed)
+            m_EditedId = m_ActiveId;
+        return changed;
+    }
 
     LayoutId m_HoveredId = NullLayoutId;
     LayoutId m_PressedId = NullLayoutId;
@@ -3243,6 +3255,9 @@ class Gui
     LayoutId m_DragDropId = NullLayoutId;
     LayoutId m_ActiveId = NullLayoutId;
     LayoutId m_ActiveIdLastFrame = NullLayoutId;
+    // the active id at the time a widget reported a value change. kept until that id is no longer active nor was active
+    // last frame, so that its deactivation can report GuiInteractionQueryFlag_DeactivatedAfterEdit
+    LayoutId m_EditedId = NullLayoutId;
 
     LayoutId m_HoveredWidgetCandidate = NullLayoutId;
     const Layout *m_HoveredLayoutCandidate = nullptr;

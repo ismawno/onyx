@@ -1786,7 +1786,8 @@ bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flag
             ly->EndPanel();
         }
 
-        m_LastItem.Id = active->Id;
+        if (!IsCompositeWidget())
+            m_LastItem.Id = active->Id;
         if (collapsed)
         {
             ly->EndPanel();
@@ -2049,6 +2050,8 @@ u32 Gui::processWindows()
         m_ActiveId = NullLayoutId;
         m_StateFlags &= ~StateFlag_ActiveAllowsInteraction;
     }
+    if (m_EditedId != m_ActiveId && m_EditedId != m_ActiveIdLastFrame)
+        m_EditedId = NullLayoutId;
 
     if (!(m_StateFlags & StateFlag_PressedIdMustPersist))
     {
@@ -4160,7 +4163,7 @@ bool Gui::CheckBox(const GuiLabel label, bool *enable)
 
     ly->EndPanel();
     PopId();
-    return iflags & GuiInteractionQueryFlag_LeftClicked;
+    return markItemEdited(iflags & GuiInteractionQueryFlag_LeftClicked);
 }
 
 bool Gui::BeginSelectable(LayoutId id, const bool enabled, const GuiSelectableFlags flags)
@@ -4326,7 +4329,7 @@ bool Gui::InputText(const GuiLabel label, char *buf, const u32 size, const TKit:
     const bool updated = inputTextBox(buf, size, hint, flags);
     endHorizontalWidget(label.Title);
     PopId();
-    return updated;
+    return markItemEdited(updated);
 }
 
 void Gui::ColorPreviewTooltip(const GuiTitle title, const Color &col, const GuiColorFlags flags)
@@ -4423,8 +4426,10 @@ void Gui::ColorPreview(const GuiLabel label, const Color &col, const GuiColorFla
     if (!IsCompositeWidget())
         m_LastItem = {id};
     const bool tooltip = !(flags & GuiColorFlag_NoTooltip);
-    if (tooltip && BeginItemTooltip(GuiFocusFlag_ShortDelay))
+    // the preview itself is queried, as the last item may be the composite widget it lives in
+    if (tooltip && isElementHovered(m_Active->GetActiveLayout()->QueryElement(id), GuiFocusFlag_ShortDelay))
     {
+        BeginTooltip(GuiTooltipFlag_Reset);
         ColorPreviewTooltip(label.Title, col, flags);
         EndTooltip();
     }
@@ -4463,7 +4468,7 @@ bool Gui::ColorPicker(const GuiLabel label, const GuiColorHandle color, const Co
     }
     PopCompositeWidget();
     PopId();
-    return changed;
+    return markItemEdited(changed);
 }
 
 bool Gui::ColorButton(const GuiLabel label, const GuiColorHandle color, const GuiColorFlags flags)
@@ -4478,11 +4483,20 @@ bool Gui::ColorButton(const GuiLabel label, const GuiColorHandle color, const Gu
 
     const LayoutId id = PushId(label.Id);
     PushCompositeWidget();
-    if (!(flags & GuiColorFlag_NoPicker) &&
-        BeginPopupContextItem(label,
-                              GuiWindowFlag_AutoResize | GuiWindowFlag_NoHeaderBar | GuiWindowFlag_BringToTop |
-                                  GuiWindowFlag_MergeIdWithStack,
-                              GuiPopupFlag_LeftClick))
+
+    // the preview is queried directly, as the last item may be the composite widget it lives in. opening the picker is
+    // not an edit, so the preview's activation is left out of the last item. edits inside the picker are reported
+    const LayoutElementQueryInfo *preview = m_Active->GetActiveLayout()->QueryElement(IdFromStack("__onyx_id_Preview"));
+    const GuiInteractionQueryFlags iflags = queryAndSetInteraction(preview, InteractionFlag_DoNotSetLastItem);
+    m_LastItem.InteractionFlags |= iflags & ~(GuiInteractionQueryFlag_Activated | GuiInteractionQueryFlag_Deactivated |
+                                              GuiInteractionQueryFlag_DeactivatedAfterEdit);
+
+    const bool picker = !(flags & GuiColorFlag_NoPicker);
+    if (picker && (iflags & GuiInteractionQueryFlag_LeftClicked))
+        OpenPopup(IdFromStack(label.Id));
+
+    if (picker && BeginPopup(label, GuiWindowFlag_AutoResize | GuiWindowFlag_NoHeaderBar | GuiWindowFlag_BringToTop |
+                                        GuiWindowFlag_MergeIdWithStack))
     {
         if (!checkWidgetState(id, WidgetStateFlag_Opened))
             m_PickerOriginal = col;
@@ -4522,9 +4536,9 @@ bool Gui::ColorEditor(const GuiLabel label, const GuiColorHandle color, const Gu
     if (inputs)
     {
         if (flags & GuiColorFlag_Hex)
-            colorHexInput(colPtr, col, flags);
+            changed = colorHexInput(colPtr, col, flags);
         else
-            colorDrag(colPtr, col, flags);
+            changed = colorDrag(colPtr, col, flags);
     }
 
     const f32 lh = getLineHeight() + 2.f * m_Style[GuiStyle_WidgetPadding];
@@ -4533,7 +4547,7 @@ bool Gui::ColorEditor(const GuiLabel label, const GuiColorHandle color, const Gu
     {
         PushStyleVar(GuiStyle_ColorPreviewSize, lh);
         PushStyleVar(GuiStyle_ColorTooltipSize, 2.f * lh);
-        ColorButton(label, color, flags);
+        changed |= ColorButton(label, color, flags);
         PopStyleVar(2);
     }
 
@@ -4559,11 +4573,12 @@ bool Gui::ColorEditor(const GuiLabel label, const GuiColorHandle color, const Gu
                 const f32 *payload = rcast<f32 *>(pl.Data);
                 for (u32 i = 0; i < size; ++i)
                     colPtr[i] = payload[i];
+                changed = true;
             }
             EndDragDropTarget();
         }
     }
-    return changed;
+    return markItemEdited(changed);
 }
 
 bool Gui::colorHexInput(f32 *colPtr, const Color &col, const GuiColorFlags flags)
@@ -4828,11 +4843,12 @@ bool Gui::colorPicker(const GuiLabel label, f32 *colPtr, const Color &col, const
         pdata->CirclePos = nw->WorldMouse - pickerElm->Position - posOffset;
         pdata->CirclePos = Math::Clamp(pdata->CirclePos, -posOffset, posOffset);
 
+        const f32v2 prev = {hsv[1], hsv[2]};
         hsv[1] = 0.5f + pdata->CirclePos[0] / pickerSize;
         hsv[2] = 0.5f + pdata->CirclePos[1] / pickerSize;
         updateAlphaBarGradient(alphaBarData);
 
-        changed = true;
+        changed = hsv[1] != prev[0] || hsv[2] != prev[1];
     }
     else
     {
@@ -4845,11 +4861,12 @@ bool Gui::colorPicker(const GuiLabel label, f32 *colPtr, const Color &col, const
         pdata->HueRodPos = nw->WorldMouse[1] - hueBarElm->Position[1] - posOffset;
         pdata->HueRodPos = Math::Clamp(pdata->HueRodPos, -posOffset, posOffset);
 
+        const f32 prev = hsv[0];
         hsv[0] = 0.5f - pdata->HueRodPos / pickerSize;
         updatePickerGradient(pickerData, hsv[0]);
         updateAlphaBarGradient(alphaBarData);
 
-        changed = true;
+        changed = hsv[0] != prev;
     }
     else
         pdata->HueRodPos = pickerSize * (0.5f - hsv[0]);
@@ -4859,8 +4876,9 @@ bool Gui::colorPicker(const GuiLabel label, f32 *colPtr, const Color &col, const
         pdata->AlphaRodPos = nw->WorldMouse[1] - alphaBarElm->Position[1] - posOffset;
         pdata->AlphaRodPos = Math::Clamp(pdata->AlphaRodPos, -posOffset, posOffset);
 
+        const f32 prev = hsv[3];
         hsv[3] = 0.5f + pdata->AlphaRodPos / pickerSize;
-        changed = true;
+        changed = hsv[3] != prev;
     }
     else
         pdata->AlphaRodPos = pickerSize * (hsv[3] - 0.5f);
@@ -5539,7 +5557,7 @@ bool Gui::inputTextBox(char *buf, const u32 capacity, const TKit::StringView hin
         const bool enterEnds = flags & GuiInputFlag_EnterEndsEdit;
         const bool pressedEnter = nw->EventKeys[Graph::Key_Enter] || nw->EventKeys[Graph::Key_KPEnter];
         if ((escapeEnds && nw->EventKeys[Graph::Key_Escape]) || (enterEnds && pressedEnter))
-            m_ActiveId = NullLayoutId;
+            m_StateFlags &= ~StateFlag_ActiveIdMustPersist;
 
         const bool escapeClears = flags & GuiInputFlag_EscapeClearsAll;
         if (escapeClears && nw->EventKeys[Graph::Key_Escape])
@@ -6923,11 +6941,23 @@ InputConvertInfoFlags Gui::mustConvertToInputBox(const InputConvertInfoFlags fla
     const bool persisted =
         ibox && (m_ActiveId == iboxId || (m_ActiveIdLastFrame == iboxId && ibox->IsHovered(nw->WorldMouse)));
 
-    const bool mustConvert = (triggered || persisted) && !nw->EventKeys[Graph::Key_Enter];
+    const bool mustConvert =
+        (triggered || persisted) && !nw->EventKeys[Graph::Key_Enter] && !nw->EventKeys[Graph::Key_Escape];
     if (mustConvert)
         outFlags |= InputConvertFlag_MustConvert;
     if (m_ActiveId != iboxId && m_ActiveIdLastFrame != iboxId)
         outFlags |= InputConvertFlag_MustOverrideHighlight;
+
+    // the input box becomes active here, so its own query never sees the activation. and once it stops being drawn,
+    // its query does not run to see the deactivation. both are reported on the owning (composite) widget from here
+    if (mustConvert && triggered && m_ActiveId != iboxId && m_ActiveIdLastFrame != iboxId)
+        m_LastItem.InteractionFlags |= GuiInteractionQueryFlag_Activated;
+    else if (!mustConvert && m_ActiveIdLastFrame == iboxId && m_ActiveId != iboxId)
+    {
+        m_LastItem.InteractionFlags |= GuiInteractionQueryFlag_Deactivated;
+        if (m_EditedId == iboxId)
+            m_LastItem.InteractionFlags |= GuiInteractionQueryFlag_DeactivatedAfterEdit;
+    }
 
     if (triggered)
     {
@@ -7177,7 +7207,11 @@ GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInf
         }
     }
     else if (m_ActiveIdLastFrame == elm->Id)
+    {
         outFlags |= GuiInteractionQueryFlag_Deactivated;
+        if (m_EditedId == elm->Id)
+            outFlags |= GuiInteractionQueryFlag_DeactivatedAfterEdit;
+    }
 
     return finish();
 }
@@ -8091,6 +8125,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         static TKit::Clock dclickClock{};
         static TKit::Clock actClock{};
         static TKit::Clock deactClock{};
+        static TKit::Clock deactAeClock{};
 
         if (iqflags & Onyx::GuiInteractionQueryFlag_LeftClicked)
             lclickClock.Restart();
@@ -8102,6 +8137,8 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
             actClock.Restart();
         if (iqflags & Onyx::GuiInteractionQueryFlag_Deactivated)
             deactClock.Restart();
+        if (iqflags & Onyx::GuiInteractionQueryFlag_DeactivatedAfterEdit)
+            deactAeClock.Restart();
 
         gui->Text("Natively hovered: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_Hovered));
         gui->Text("Pressed: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_Pressed));
@@ -8111,6 +8148,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         gui->Text("Active: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_Active));
         gui->Text("Activated: {:.1f} seconds ago", actClock.GetElapsed().AsSeconds());
         gui->Text("Deactivated: {:.1f} seconds ago", deactClock.GetElapsed().AsSeconds());
+        gui->Text("Deactivated after edit: {:.1f} seconds ago", deactAeClock.GetElapsed().AsSeconds());
         gui->Text("Dragged: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_DragSource));
         gui->Text("Drag hovered: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_DragTarget));
         gui->Text("Popup open: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_PopupOpen));
