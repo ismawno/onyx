@@ -91,7 +91,7 @@ static Onyx::Window *createMainWindow()
 
 static Onyx::Gui *createMainGui(Onyx::Window *win, const TKit::TierPath &deserializePath)
 {
-    Onyx::Gui *gui = win->CreateGui(CreateGuiSpecs());
+    Onyx::Gui *gui = win->CreateGui(CreateGuiSpecs(s_Editor->Project.Settings.GuiFlags));
     const auto desRes = gui->Deserialize(deserializePath);
 
     ONYX_LOG_RESULT_WARNING(desRes);
@@ -460,6 +460,7 @@ static ProjectLauncherResult runProjectLauncher()
     return res;
 }
 
+// TODO(Isma): Improve rounded tabs, have the borders a bit wider
 // TODO(Isma): Steps that need doing:
 // - light entities/shadows etc
 // - asset browser: filesystem
@@ -470,9 +471,10 @@ static ProjectLauncherResult runProjectLauncher()
 // - material slots
 // - material editor
 // - shader hooks/hot reload
+// TODO(Isma): BUG: double click on a deleted project messes up
 // TODO(Isma): igual no usar onyx device/graph device como una env var?? exponerlo como param
 // TODO(Isma): wireframe
-// TODO(Isma): MSAA we should support editing this at runtime
+// TODO(Isma): MSAA we should support editing this at runtime, now that we are able to easily re-create pipelines
 // TODO(Isma): Automate component display with reflection?
 // TODO(Isma): To make outlines dont draw on top of an already outlined object, tweak the stencil values
 // TODO(Isma): Implement forward rendering+
