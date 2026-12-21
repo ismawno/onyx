@@ -17,17 +17,21 @@ void Run();
 void Terminate();
 
 using OptYamlTree = TKit::Optional<YamlTree>;
-struct Labels
+enum Panel : u8
 {
-    Onyx::LayoutId MainDockSpace = "__onyx_editor_Main_dockspace";
-    Onyx::LayoutId EditorDockSpace = "__onyx_editor_Dockspace";
-    Onyx::LayoutId EditorWindow = "__onyx_editor_Window";
+    Panel_Hierarchy,
+    Panel_Entity,
+    Panel_Console,
+    Panel_AssetBrowser,
+    Panel_Scene,
+    Panel_ProjectSettings,
+    Panel_Count
+};
 
-    Onyx::GuiLabel Hierarchy = "Hierarchy";
-    Onyx::GuiLabel Entity = "Entity";
-    Onyx::GuiLabel Console = "Console";
-    Onyx::GuiLabel AssetBrowser = "Asset browser";
-    Onyx::GuiLabel Scene = "Scene";
+struct PanelInfo
+{
+    Onyx::GuiLabel Label;
+    bool Enabled;
 };
 
 struct Editor
@@ -39,9 +43,13 @@ struct Editor
     UndoRedo UndoRedo{};
 
     Project Project{};
+
+    TKit::FixedArray<PanelInfo, Panel_Count> Panels{};
+    Onyx::LayoutId MainDockSpaceId = "__onyx_editor_Main_dockspace";
+    Onyx::LayoutId EditorDockSpaceId = "__onyx_editor_Dockspace";
+    Onyx::LayoutId EditorWindowId = "__onyx_editor_Window";
 };
 
-static TKit::Storage<Labels> s_Labels{};
 static TKit::Storage<Editor> s_Editor{};
 
 SceneData &getScene()
@@ -76,36 +84,37 @@ static Onyx::Window *createMainWindow()
 #else
     const char *title = "Onyx editor - " ONYX_VERSION;
 #endif
-    return Onyx::OpenWindow({.Window = {.Title = title}});
+    return Onyx::OpenWindow({.Window = {.Title = title, .PresentMode = s_Editor->Project.Settings.PresentMode},
+                             .TargetDeltaTime = s_Editor->Project.Settings.DeltaTarget});
 }
 
 static Onyx::Gui *createMainGui(Onyx::Window *win, const TKit::TierPath &deserializePath)
 {
-    Onyx::Gui *gui = win->CreateGui({.Flags = Onyx::GuiFlag_Docking});
+    Onyx::Gui *gui = win->CreateGui({.Flags = s_Editor->Project.Settings.GuiFlags});
     const auto desRes = gui->Deserialize(deserializePath);
 
     ONYX_LOG_RESULT_WARNING(desRes);
     if (!desRes)
     {
         const Onyx::LayoutId mainViewportId = 0u;
-        const Labels &ids = *s_Labels;
 
-        gui->DeclareWindow(ids.EditorWindow);
-        gui->DeclareDockSpace(ids.EditorDockSpace.Id, ids.EditorWindow);
+        const auto &panels = s_Editor->Panels;
+        gui->DeclareWindow(s_Editor->EditorWindowId);
+        gui->DeclareDockSpace(s_Editor->EditorDockSpaceId, s_Editor->EditorWindowId);
 
-        const Onyx::GuiDockNode *mainTree = Onyx::DockTabBar(ids.EditorWindow);
-        const Onyx::LayoutId bottomTabs[] = {ids.Console.Id, ids.AssetBrowser.Id};
+        const Onyx::GuiDockNode *mainTree = Onyx::DockTabBar(s_Editor->EditorWindowId);
+        const Onyx::LayoutId bottomTabs[] = {panels[Panel_Console].Label.Id, panels[Panel_AssetBrowser].Label.Id};
         const Onyx::GuiDockNode *editorTree = Onyx::DockSplit(
             Onyx::LayoutAxis_Vertical, 0.15f,
-            Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.65f, Onyx::DockTabBar(ids.Hierarchy.Id),
-                            Onyx::DockTabBar(ids.Entity.Id)),
+            Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.65f, Onyx::DockTabBar(panels[Panel_Hierarchy].Label.Id),
+                            Onyx::DockTabBar(panels[Panel_Entity].Label.Id)),
             Onyx::DockSplit(Onyx::LayoutAxis_Horizontal, 0.65f,
                             Onyx::DockSplit(Onyx::LayoutAxis_Vertical, 0.65f, Onyx::DockTabBar(mainViewportId),
-                                            Onyx::DockTabBar(ids.Scene.Id)),
+                                            Onyx::DockTabBar(panels[Panel_Scene].Label.Id)),
                             Onyx::DockTabBar(TKit::Span<const Onyx::LayoutId>(bottomTabs))));
 
-        gui->ApplyDockTree(ids.MainDockSpace, mainTree);
-        gui->ApplyDockTree(ids.EditorDockSpace, editorTree);
+        gui->ApplyDockTree(s_Editor->MainDockSpaceId, mainTree);
+        gui->ApplyDockTree(s_Editor->EditorDockSpaceId, editorTree);
     }
 
     return gui;
@@ -494,8 +503,15 @@ bool Initialize()
     Onyx::Initialize();
     Onyx::Resources_CreateDefault();
 
-    s_Labels.Construct();
     s_Editor.Construct();
+
+    auto &panels = s_Editor->Panels;
+    panels[Panel_Hierarchy] = {"Hierarchy", true};
+    panels[Panel_Entity] = {"Entity", true};
+    panels[Panel_Console] = {"Console", true};
+    panels[Panel_AssetBrowser] = {"Asset browser", true};
+    panels[Panel_Scene] = {"Scene", true};
+    panels[Panel_ProjectSettings] = {"Project settings", false};
 
     const ProjectLauncherResult res = runProjectLauncher();
     if (res.Canceled)
@@ -590,11 +606,11 @@ static void undoRedo_ComponentContinuous(const Entity e, const C &prev, const ch
 static void drawEditorWindow()
 {
     Onyx::Gui *gui = s_Editor->Gui;
-    const Labels &ids = *s_Labels;
     static ProjectLauncherDrawInfo launcherInfo{};
 
     gui->PushStyleVar(Onyx::GuiStyle_ContentAreaPadding, 0.f);
-    const bool opened = gui->BeginWindow({ids.EditorWindow, s_Editor->Project.GetName()}, Onyx::GuiWindowFlag_MenuBar);
+    const bool opened =
+        gui->BeginWindow({s_Editor->EditorWindowId, s_Editor->Project.GetName()}, Onyx::GuiWindowFlag_MenuBar);
     gui->PopStyleVar();
     if (opened)
     {
@@ -614,19 +630,7 @@ static void drawEditorWindow()
             gui->EndPopup();
         }
 
-        if (gui->BeginPopup({"P-Settings", "Project settings"}, Onyx::GuiWindowFlag_PopupModal |
-                                                                    Onyx::GuiWindowFlag_PopupModalNoDimming |
-                                                                    Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse))
-        {
-            ProjectSettings &ps = s_Editor->Project.Settings;
-            gui->CheckBoxFlags("GUI Window promotions", &ps.GuiFlags, Onyx::GuiFlag_WindowPromotions);
-            gui->DropDown("Present mode", &ps.PresentMode, "VSync#Immediate");
-            if (ps.PresentMode != Graph::PresentMode_VSync)
-                gui->HorizontalSlider("Target delta time (ms)", &ps.DeltaTargetMillis, 0.f, 1.f / 30.f);
-            gui->EndPopup();
-        }
-
-        gui->DockSpace(ids.EditorDockSpace, Onyx::GuiDockNodeFlag_CanBeEmpty, Onyx::GuiWindowFlag_ChildGrow);
+        gui->DockSpace(s_Editor->EditorDockSpaceId, Onyx::GuiDockNodeFlag_CanBeEmpty, Onyx::GuiWindowFlag_ChildGrow);
         if (gui->BeginMenuBar())
         {
             if (gui->BeginMenu("File"))
@@ -678,14 +682,48 @@ static void drawEditorWindow()
 
                 gui->EndMenu();
             }
-            if (gui->BeginMenu("Project"))
+            if (gui->BeginMenu("Windows"))
             {
-                if (gui->MenuItem("Project settings"))
-                    gui->OpenPopup("P-Settings");
+                for (PanelInfo &pinfo : s_Editor->Panels)
+                    gui->MenuItem(pinfo.Label, &pinfo.Enabled);
                 gui->EndMenu();
             }
             gui->EndMenuBar();
         }
+        gui->EndWindow();
+    }
+}
+static void drawProjectSettingsWindow()
+{
+    Onyx::Gui *gui = s_Editor->Gui;
+    PanelInfo &pinfo = s_Editor->Panels[Panel_ProjectSettings];
+    if (gui->BeginWindow(pinfo.Label, &pinfo.Enabled))
+    {
+        ProjectSettings &settings = s_Editor->Project.Settings;
+        if (gui->CheckBoxFlags("GUI Window promotions", &settings.GuiFlags, Onyx::GuiFlag_WindowPromotions))
+            s_Editor->Gui->Flags = settings.GuiFlags;
+
+        const bool changedPs = gui->DropDown("Present mode", &settings.PresentMode, "VSync#Immediate");
+        if (changedPs)
+            s_Editor->Window->SetPresentMode(settings.PresentMode);
+        if (settings.PresentMode != Graph::PresentMode_VSync)
+        {
+            const bool changedFps = gui->CheckBox("Unlimited FPS", &settings.UnlimitedFps);
+            if (!settings.UnlimitedFps)
+            {
+                u32 fps = u32(1.f / settings.DeltaTarget.AsSeconds());
+                if (gui->HorizontalSlider("Target delta time (ms)", &fps, 30, 240) || changedFps || changedPs)
+                {
+                    settings.DeltaTarget = TKit::Timespan::FromSeconds(1.f / f32(fps));
+                    Onyx::SetTargetDeltaTime(s_Editor->Window, settings.DeltaTarget);
+                }
+            }
+            else if (changedFps || changedPs)
+                Onyx::SetTargetDeltaTime(s_Editor->Window, TKit::Timespan::FromNanoseconds(0));
+        }
+        const TKit::Timespan dt = Onyx::GetDeltaTime(s_Editor->Window);
+        const u32 actualFps = u32(1.f / dt.AsSeconds());
+        gui->Text("Frame time: {:.2f} ms ({} fps)", dt.AsMilliseconds(), actualFps);
         gui->EndWindow();
     }
 }
@@ -811,8 +849,8 @@ static void drawViewportWindow()
 static void drawHierarchyWindow()
 {
     Onyx::Gui *gui = s_Editor->Gui;
-    const Labels &ids = *s_Labels;
-    if (gui->BeginWindow(ids.Hierarchy))
+    PanelInfo &pinfo = s_Editor->Panels[Panel_Hierarchy];
+    if (gui->BeginWindow(pinfo.Label, &pinfo.Enabled))
     {
         SceneData &scene = getScene();
         TKit::Registry &r = getRegistry();
@@ -1335,11 +1373,11 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
 static void drawEntityWindow()
 {
     Onyx::Gui *gui = s_Editor->Gui;
-    const Labels &ids = *s_Labels;
     SceneData &scene = getScene();
 
+    PanelInfo &pinfo = s_Editor->Panels[Panel_Entity];
     const Entity e = scene.SelectedEntity;
-    if (e != NullEntity && gui->BeginWindow(ids.Entity))
+    if (e != NullEntity && gui->BeginWindow(pinfo.Label, &pinfo.Enabled))
     {
         TKit::Registry &r = getRegistry();
         const auto hasAllComponents = [&] {
@@ -1413,8 +1451,8 @@ static void drawEntityWindow()
 static void drawAssetBrowserWindow()
 {
     Onyx::Gui *gui = s_Editor->Gui;
-    const Labels &ids = *s_Labels;
-    if (gui->BeginWindow(ids.AssetBrowser))
+    PanelInfo &pinfo = s_Editor->Panels[Panel_AssetBrowser];
+    if (gui->BeginWindow(pinfo.Label, &pinfo.Enabled))
     {
         gui->EndWindow();
     }
@@ -1422,8 +1460,8 @@ static void drawAssetBrowserWindow()
 static void drawConsoleWindow()
 {
     Onyx::Gui *gui = s_Editor->Gui;
-    const Labels &ids = *s_Labels;
-    if (gui->BeginWindow(ids.Console))
+    PanelInfo &pinfo = s_Editor->Panels[Panel_Console];
+    if (gui->BeginWindow(pinfo.Label, &pinfo.Enabled))
     {
         if (gui->Button("Clear"))
             s_Editor->Console.Clear();
@@ -1977,8 +2015,8 @@ static void displayViewports()
 static void drawSceneWindow()
 {
     Onyx::Gui *gui = s_Editor->Gui;
-    const Labels &ids = *s_Labels;
-    if (gui->BeginWindow(ids.Scene))
+    PanelInfo &pinfo = s_Editor->Panels[Panel_Scene];
+    if (gui->BeginWindow(pinfo.Label, &pinfo.Enabled))
     {
         SceneData &scene = getScene();
         if (scene.Viewports.IsEmpty())
@@ -2116,11 +2154,10 @@ template <Dimension D> static void drawAxes()
 void Run()
 {
     Onyx::Gui *gui = s_Editor->Gui;
-    const Labels &ids = *s_Labels;
     while (Onyx::Running())
     {
         handleEvents();
-        gui->FullScreenDockSpace(ids.MainDockSpace,
+        gui->FullScreenDockSpace(s_Editor->MainDockSpaceId,
                                  Onyx::GuiDockNodeFlag_CanBeEmpty | Onyx::GuiDockNodeFlag_StartWithTabBarHidden,
                                  Onyx::GuiWindowFlag_NoBackground | Onyx::GuiWindowFlag_MousePassThrough |
                                      Onyx::GuiWindowFlag_DockSpaceUndockWhenNotSubmitted);
@@ -2132,6 +2169,7 @@ void Run()
         drawConsoleWindow();
         drawSceneWindow();
         drawViewportWindow();
+        drawProjectSettingsWindow();
 
         const SceneData &scene = getScene();
         scene.FlushContexts();
@@ -2150,7 +2188,6 @@ void Terminate()
 {
     // window and gui are destroyed automatically
     s_Editor.Destruct();
-    s_Labels.Destruct();
     Onyx::Terminate();
 }
 } // namespace Engine

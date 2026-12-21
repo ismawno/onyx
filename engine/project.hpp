@@ -12,11 +12,8 @@ struct ProjectSettings
     TKIT_YAML_SERIALIZE_DECLARE(ProjectSettings)
     Onyx::GuiFlags GuiFlags = Onyx::GuiFlag_Docking;
     Onyx::PresentMode PresentMode = Onyx::PresentMode_VSync;
-    f32 DeltaTargetMillis = 0.f;
-    TKit::Timespan GetDeltaTarget() const
-    {
-        return TKit::Timespan::FromMilliseconds(DeltaTargetMillis);
-    }
+    TKit::Timespan DeltaTarget = TKit::Timespan::FromSeconds(1.f / 60.f);
+    bool UnlimitedFps = true;
 };
 
 struct Project

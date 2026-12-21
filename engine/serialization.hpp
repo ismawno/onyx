@@ -63,6 +63,7 @@ template <typename HandleType> struct TKit::YamlCodec<Engine::Identity<HandleTyp
 #include "tkit/serialization/yaml/components.hpp"
 #include "tkit/serialization/yaml/project.hpp"
 #include "tkit/serialization/yaml/identity.hpp"
+#include "tkit/serialization/yaml/timespan.hpp"
 
 #define ENGINE_CHECK_HAS_CHILD(node, child)                                                                            \
     ONYX_RETURN_ERROR_IF(!node.HasChild(child), Onyx::Error_DeserializationFailed,                                     \
