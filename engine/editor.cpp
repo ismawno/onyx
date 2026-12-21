@@ -1882,7 +1882,7 @@ template <Dimension D> static void displayContext(ContextData<D> &rctx)
 
     const Context rc = rctx.Id.Id;
     undoRedo_CheckBox("Axes", &rctx.DrawAxes, [=](const bool val) { getContext<D>(rc).DrawAxes = val; }, "Axes");
-    if (gui->PushTree("Targets"))
+    if (gui->PushTree("Targets", Onyx::GuiTreeFlag_DrawLines))
     {
         Onyx::RenderContext<D> *context = rctx.Handle;
         for (const ViewportData &vp : getScene().Viewports)

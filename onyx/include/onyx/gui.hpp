@@ -1307,8 +1307,6 @@ enum GuiSelectableFlagBit : GuiSelectableFlags
     GuiSelectableFlag_LeftToRight = 1U << 5,
     // ListBox() only. clicking the selected element unselects it, leaving the max value of the index type
     GuiSelectableFlag_ListBoxUnselect = 1U << 6,
-    // tabs. the bottom corners stay square so that the tab meets the tab bar line below it
-    SelectableFlag_SquareBottom = 1U << 7,
 };
 
 enum GuiSliderFlagBit : GuiSliderFlags
@@ -2598,13 +2596,18 @@ class Gui
 
     void addActiveWindow(GuiWindow *win);
     void drawWindowBorders(GuiWindow *win, f32 radius = 0.f, const Color &background = Color_Transparent);
-    void fillRoundedExceptSide(Layout *ly, const Color &color, f32 radius, const LyAlg2 &side);
+    void fillRoundedExcept(Layout *ly, const Color &color, f32 radius, const LyAlg2 &square);
+    bool beginSelectable(LayoutId id, bool enabled, GuiSelectableFlags flags, const LyAlg2 &square);
+    // with a radius, the button rounds except on the square sides (see fillRoundedExcept())
     GuiInteractionQueryFlags iconButtonWithInteraction(LayoutId id, CodePoint code, LySz ysizing = LySz::Fit(),
-                                                       GuiColor idle = GuiColor_None, InteractionFlags flags = 0);
+                                                       GuiColor idle = GuiColor_None, InteractionFlags flags = 0,
+                                                       f32 radius = 0.f, const LyAlg2 &square = Center);
     bool iconButton(const LayoutId id, const CodePoint code, const LySz ysizing = LySz::Fit(),
-                    const GuiColor idle = GuiColor_None, const InteractionFlags flags = 0)
+                    const GuiColor idle = GuiColor_None, const InteractionFlags flags = 0, const f32 radius = 0.f,
+                    const LyAlg2 &square = Center)
     {
-        return iconButtonWithInteraction(id, code, ysizing, idle, flags) & GuiInteractionQueryFlag_LeftClicked;
+        return iconButtonWithInteraction(id, code, ysizing, idle, flags, radius, square) &
+               GuiInteractionQueryFlag_LeftClicked;
     }
     void popWindowStack();
     u32 processWindows();
