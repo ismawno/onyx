@@ -1240,7 +1240,7 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
 static void createShaders()
 {
 #ifdef ONYX_COMPILE_SHADERS_AT_RUNTIME
-    ONYX_CHECK_RESULT(Renderer_CompileShaders(ShaderCompileOptions::Full()));
+    ONYX_CHECK_RESULT(Renderer_CompileShaders(ShaderCompileInfo{ShaderCompileOptions::Full()}));
 #else
     for (u32 dim = 0; dim < D_Count; ++dim)
         for (u32 geo = 0; geo < Geometry_Count; ++geo)
