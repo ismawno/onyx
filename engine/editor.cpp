@@ -451,12 +451,15 @@ static ProjectLauncherResult runProjectLauncher()
 }
 
 // TODO(Isma): Steps that need doing:
-// 0.3: finish undo/redo. implement it along the way
-// 0.4: project settings?
-// 1: light entities/shadows etc
-// 2: asset browser: scenes
-// 3: asset browser: images/textures
-// 4: shader hooks/hot reload
+// - a more professional looking theme?
+// - finish undo/redo. implement it along the way
+// - project settings. make them a full gui window, add the Window menu item
+// - light entities/shadows etc
+// - image components
+// - materials
+// - asset browser: scenes
+// - asset browser: images/textures
+// - shader hooks/hot reload
 // TODO(Isma): igual no usar onyx device/graph device como una env var?? exponerlo como param
 // TODO(Isma): wireframe
 // TODO(Isma): MSAA we should support editing this at runtime
@@ -508,72 +511,80 @@ bool Initialize()
     return true;
 }
 
-template <typename F1, typename F2> static void undoRedo_Lambda(F1 &&undo, F2 &&redo)
+template <typename F1, typename F2> static void undoRedo_Lambda(F1 &&undo, F2 &&redo, const char *name = nullptr)
 {
-    s_Editor->UndoRedo.Do(LambdaCommand{std::forward<F1>(undo), std::forward<F2>(redo)});
+    s_Editor->UndoRedo.Do(LambdaCommand{std::forward<F1>(undo), std::forward<F2>(redo), name});
 }
 
-template <typename T, typename U, typename F> static void undoRedo_LambdaValue(T &&prev, U &&curr, F &&undoRedo)
+template <typename T, typename U, typename F>
+static void undoRedo_LambdaValue(T &&prev, U &&curr, F &&undoRedo, const char *name = nullptr)
 {
     if constexpr (std::equality_comparable<T>)
     {
         if (curr != prev)
-            s_Editor->UndoRedo.Do(LambdaValueCommand{std::forward<F>(undoRedo), prev, curr});
+            s_Editor->UndoRedo.Do(LambdaValueCommand{std::forward<F>(undoRedo), prev, curr, name});
     }
     else
-        s_Editor->UndoRedo.Do(LambdaValueCommand{std::forward<F>(undoRedo), prev, curr});
+        s_Editor->UndoRedo.Do(LambdaValueCommand{std::forward<F>(undoRedo), prev, curr, name});
 }
-template <typename F> static void undoRedo_ContinuousWidget(F undoRedo)
+template <typename F> static void undoRedo_ContinuousWidget(F undoRedo, const char *name = nullptr)
 {
     Onyx::Gui *gui = s_Editor->Gui;
     static LambdaCommand cmd{};
+    cmd.Name = name;
     if (gui->IsItemActivated())
         cmd.UndoFn = undoRedo;
-    if (gui->IsItemDeactivated())
+    if (gui->IsItemDeactivatedAfterEdit())
     {
         cmd.RedoFn = undoRedo;
         s_Editor->UndoRedo.Do(std::move(cmd));
     }
 }
-template <typename F> static bool undoRedo_CheckBox(const Onyx::GuiLabel label, bool *enable, F &&undoRedo)
+template <typename F>
+static bool undoRedo_CheckBox(const Onyx::GuiLabel label, bool *enable, F &&undoRedo, const char *name = nullptr)
 {
     Onyx::Gui *gui = s_Editor->Gui;
     if (gui->CheckBox(label, enable))
     {
-        undoRedo_LambdaValue(!*enable, *enable, std::forward<F>(undoRedo));
+        undoRedo_LambdaValue(!*enable, *enable, std::forward<F>(undoRedo), name);
         return true;
     }
     return false;
 }
 template <typename T, typename U, typename F>
-static bool undoRedo_CheckBoxFlags(const Onyx::GuiLabel label, T *flags, const U flag, F &&undoRedo)
+static bool undoRedo_CheckBoxFlags(const Onyx::GuiLabel label, T *flags, const U flag, F &&undoRedo,
+                                   const char *name = nullptr)
 {
     Onyx::Gui *gui = s_Editor->Gui;
     const T pflags = *flags;
     if (gui->CheckBoxFlags(label, flags, flag))
     {
-        undoRedo_LambdaValue(pflags, *flags, std::forward<F>(undoRedo));
+        undoRedo_LambdaValue(pflags, *flags, std::forward<F>(undoRedo), name);
         return true;
     }
     return false;
 }
 
-template <typename C> static void undoRedo_Component(const Entity e, const C &prev, const C &curr)
+template <typename C>
+static void undoRedo_Component(const Entity e, const C &prev, const C &curr, const char *name = nullptr)
 {
     const auto undoRedo = [=](const C &comp) {
         C *actual = getRegistry().GetComponent<C>(e);
         if (actual)
             *actual = comp;
     };
-    undoRedo_LambdaValue(prev, curr, undoRedo);
+    undoRedo_LambdaValue(prev, curr, undoRedo, name);
 }
-template <typename C> static void undoRedo_ComponentContinuous(const Entity e, const C &prev)
+template <typename C>
+static void undoRedo_ComponentContinuous(const Entity e, const C &prev, const char *name = nullptr)
 {
-    undoRedo_ContinuousWidget([=] {
-        C *comp = getRegistry().GetComponent<C>(e);
-        if (comp)
-            *comp = prev;
-    });
+    undoRedo_ContinuousWidget(
+        [=] {
+            C *comp = getRegistry().GetComponent<C>(e);
+            if (comp)
+                *comp = prev;
+        },
+        name);
 }
 
 static void drawEditorWindow()
@@ -602,6 +613,19 @@ static void drawEditorWindow()
 
             gui->EndPopup();
         }
+
+        if (gui->BeginPopup({"P-Settings", "Project settings"}, Onyx::GuiWindowFlag_PopupModal |
+                                                                    Onyx::GuiWindowFlag_PopupModalNoDimming |
+                                                                    Onyx::GuiWindowFlag_PopupDoNotPlaceAtMouse))
+        {
+            ProjectSettings &ps = s_Editor->Project.Settings;
+            gui->CheckBoxFlags("GUI Window promotions", &ps.GuiFlags, Onyx::GuiFlag_WindowPromotions);
+            gui->DropDown("Present mode", &ps.PresentMode, "VSync#Immediate");
+            if (ps.PresentMode != Graph::PresentMode_VSync)
+                gui->HorizontalSlider("Target delta time (ms)", &ps.DeltaTargetMillis, 0.f, 1.f / 30.f);
+            gui->EndPopup();
+        }
+
         gui->DockSpace(ids.EditorDockSpace, Onyx::GuiDockNodeFlag_CanBeEmpty, Onyx::GuiWindowFlag_ChildGrow);
         if (gui->BeginMenuBar())
         {
@@ -630,6 +654,34 @@ static void drawEditorWindow()
                         ONYX_LOG_EXPRESSION_ERROR(s_Editor->Gui->Serialize());
                     }
                 }
+                gui->EndMenu();
+            }
+            if (gui->BeginMenu("Edit"))
+            {
+                gui->BeginDisabled(!s_Editor->UndoRedo.CanUndo());
+
+                const char *uname = s_Editor->UndoRedo.NextUndoName();
+                const TKit::StackString utitle = uname ? TKit::StackString::Format("Undo '{}'", uname) : "Undo";
+                if (gui->MenuItemWithHint({"Undo", utitle}, "C-z"))
+                    s_Editor->UndoRedo.Undo();
+
+                gui->EndDisabled();
+
+                gui->BeginDisabled(!s_Editor->UndoRedo.CanRedo());
+
+                const char *rname = s_Editor->UndoRedo.NextRedoName();
+                const TKit::StackString rtitle = rname ? TKit::StackString::Format("Redo '{}'", rname) : "Redo";
+                if (gui->MenuItemWithHint({"Redo", rtitle}, "C-y"))
+                    s_Editor->UndoRedo.Redo();
+
+                gui->EndDisabled();
+
+                gui->EndMenu();
+            }
+            if (gui->BeginMenu("Project"))
+            {
+                if (gui->MenuItem("Project settings"))
+                    gui->OpenPopup("P-Settings");
                 gui->EndMenu();
             }
             gui->EndMenuBar();
@@ -782,7 +834,7 @@ static void drawHierarchyWindow()
             r.AddComponent<NameComponent>(e, EDITOR_DEFAULT_NAME("Entity", e));
             const auto undo = std::bind_front(destroyEntity, e);
             const auto redo = createEntity;
-            undoRedo_Lambda(undo, redo);
+            undoRedo_Lambda(undo, redo, "Add entity");
         }
 
         r.IterateEntitiesByInsertionOrder([&](const Entity e) {
@@ -801,7 +853,7 @@ static void drawHierarchyWindow()
 
                 const auto undo = std::bind_front(createEntity, enttTree);
                 const auto redo = std::bind_front(destroyEntity, e);
-                undoRedo_Lambda(undo, redo);
+                undoRedo_Lambda(undo, redo, "Remove entity");
             }
             if (gui->Selectable(nc->Name, selected))
                 scene.SelectedEntity = e;
@@ -890,7 +942,22 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
         gui->PopId();
     };
 
+    const auto editDegrees = [&]<typename T>(const char *name, T &rads, const f32 mn = 0.f, const f32 mx = 0.f) {
+        T degs = Math::Degrees(rads);
+        if (mn == 0.f && mx == 0.f)
+        {
+            if (gui->HorizontalDrag(name, &degs))
+                rads = Math::Radians(degs);
+        }
+        else
+        {
+            if (gui->HorizontalSlider(name, &degs, mn, mx))
+                rads = Math::Radians(degs);
+        }
+    };
+
     TransformComponent<D> *transform = registry.GetComponent<TransformComponent<D>>(e);
+    constexpr f32 speed = 0.03f;
     if (transform)
     {
         if constexpr (D == D2)
@@ -914,21 +981,16 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
                 }
             };
 
-            constexpr f32 speed = 0.03f;
             gui->HorizontalDrag("Translation", &t.Translation, speed);
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Translation");
             resetPopup("Reset##Translation", t.Translation, f32v<D>{0.f});
 
             gui->HorizontalDrag("Scale", &t.Scale, speed);
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Scale");
             resetPopup("Reset##Scale", t.Scale, f32v<D>{1.f});
 
             if constexpr (D == D2)
-            {
-                f32 degs = Math::Degrees(t.Rotation);
-                if (gui->HorizontalDrag("Rotation", &degs, 4.f * speed))
-                    t.Rotation = Math::Radians(degs);
-            }
+                editDegrees("Rotation", t.Rotation);
             else
             {
                 f32q &q = t.Rotation;
@@ -936,7 +998,7 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
                 if (gui->HorizontalDrag("Rotation", &euler, speed))
                     q = f32q::FromEulerAngles(Math::Radians(euler));
             }
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Rotation");
             resetPopup("Reset##Rotation", t.Rotation, Onyx::RotType<D>::Identity);
         }
         popTree();
@@ -944,109 +1006,99 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
             registry.RemoveComponent<TransformComponent<D>>(e);
     }
 
-    StaticMeshComponent<D> *statMesh = registry.GetComponent<StaticMeshComponent<D>>(e);
-    if (statMesh)
+    MeshComponent<D> *mc = registry.GetComponent<MeshComponent<D>>(e);
+    if (mc)
     {
         if constexpr (D == D2)
-            pushTree("Static mesh 2D");
+            pushTree("Mesh 2D");
         else
-            pushTree("Static mesh 3D");
+            pushTree("Mesh 3D");
 
         if (open)
         {
-            const StaticMeshComponent<D> prev = *statMesh;
-            u32 selected = TKIT_U32_MAX;
-            const Uuid currentId = statMesh->Mesh.Uuid;
+            const MeshComponent<D> prev = *mc;
+            if (gui->DropDown("Kind", &mc->Kind, "Static#Parametric"))
+                undoRedo_Component(e, prev, *mc, "Kind");
 
-            TKit::StackArray<TKit::TierString> names{};
-            TKit::StackArray<Uuid> uuids{};
+            gui->ColorEditor("Base color", &mc->Color);
+            undoRedo_ComponentContinuous(e, prev, "Base color");
 
-            AssetRegistry &assets = s_Editor->Project.Assets;
-            names.Reserve(assets.Entries.GetSize());
-            uuids.Reserve(assets.Entries.GetSize());
-
-            const auto buildPossibleMeshes = [&] {
-                for (const auto &[id, entry] : assets.Entries)
-                    if (entry.Type == AssetType_StaticMesh && entry.Dim == D)
-                    {
-                        if (currentId == id)
-                            selected = names.GetSize();
-                        names.Append(entry.Name);
-                        uuids.Append(id);
-                    }
-            };
-            buildPossibleMeshes();
-            if (gui->DropDown<TKit::TierString>("Shape##Static", &selected, names))
+            if (mc->Kind == MeshKind_Static)
             {
-                statMesh->Mesh = assets.Load(uuids[selected]);
-                undoRedo_Component(e, prev, *statMesh);
-            }
-            gui->ColorEditor("Base color##Static", &statMesh->Color);
-            undoRedo_ComponentContinuous(e, prev);
-        }
-        popTree();
-        if (remove)
-            registry.RemoveComponent<StaticMeshComponent<D>>(e);
-    }
+                u32 selected = TKIT_U32_MAX;
+                const Uuid currentId = mc->StatMesh.Uuid;
 
-    ParametricMeshComponent<D> *paramMesh = registry.GetComponent<ParametricMeshComponent<D>>(e);
-    if (paramMesh)
-    {
-        if constexpr (D == D2)
-            pushTree("Parametric mesh 2D");
-        else
-            pushTree("Parametric mesh 3D");
+                TKit::StackArray<TKit::TierString> names{};
+                TKit::StackArray<Uuid> uuids{};
 
-        if (open)
-        {
-            const ParametricMeshComponent<D> prev = *paramMesh;
-            const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
-            TKit::StaticArray<Onyx::ParametricMesh, 8> defShapes{};
+                AssetRegistry &assets = s_Editor->Project.Assets;
+                names.Reserve(assets.Entries.GetSize());
+                uuids.Reserve(assets.Entries.GetSize());
 
-            const char *candidates;
-            defShapes.Append(defRes.GetResources<D>().Stadium);
-            defShapes.Append(defRes.GetResources<D>().RoundedRect);
-            if constexpr (D == D3)
-            {
-                defShapes.Append(defRes.Resources3.Capsule);
-                defShapes.Append(defRes.Resources3.RoundedBox);
-                defShapes.Append(defRes.Resources3.Torus);
-                candidates = "Stadium#RoundedRect#Capsule#RoundedBox#Torus";
+                const auto buildPossibleMeshes = [&] {
+                    for (const auto &[id, entry] : assets.Entries)
+                        if (entry.Type == AssetType_StaticMesh && entry.Dim == D)
+                        {
+                            if (currentId == id)
+                                selected = names.GetSize();
+                            names.Append(entry.Name);
+                            uuids.Append(id);
+                        }
+                };
+                buildPossibleMeshes();
+                if (gui->DropDown<TKit::TierString>("Shape##Static", &selected, names))
+                {
+                    mc->StatMesh = assets.Load(uuids[selected]);
+                    undoRedo_Component(e, prev, *mc, "Shape");
+                }
             }
             else
-                candidates = "Stadium#RoundedRect";
-
-            if (gui->DropDown("Shape##Param", &paramMesh->Type, candidates))
             {
-                paramMesh->Mesh = defShapes[paramMesh->Type];
-                undoRedo_Component(e, prev, *paramMesh);
-            }
-            gui->ColorEditor("Base color##Param", &paramMesh->Color);
-            undoRedo_ComponentContinuous(e, prev);
+                const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
+                TKit::StaticArray<Onyx::ParametricMesh, 8> defShapes{};
 
+                const char *candidates;
+                defShapes.Append(defRes.GetResources<D>().Stadium);
+                defShapes.Append(defRes.GetResources<D>().RoundedRect);
+                if constexpr (D == D3)
+                {
+                    defShapes.Append(defRes.Resources3.Capsule);
+                    defShapes.Append(defRes.Resources3.RoundedBox);
+                    defShapes.Append(defRes.Resources3.Torus);
+                    candidates = "Stadium#RoundedRect#Capsule#RoundedBox#Torus";
+                }
+                else
+                    candidates = "Stadium#RoundedRect";
+
+                if (gui->DropDown("Shape##Param", &mc->ParamType, candidates))
+                {
+                    mc->ParamMesh = defShapes[mc->ParamType];
+                    undoRedo_Component(e, prev, *mc, "Shape");
+                }
 #define EDIT_ATTRIB(name)                                                                                              \
     if constexpr (requires(const T &t) { t.name; })                                                                    \
     {                                                                                                                  \
         gui->HorizontalDrag(#name, &meshParams.name, 0.05f, 0.f, TKIT_F32_MAX);                                        \
-        undoRedo_ComponentContinuous(e, prev);                                                                         \
+        undoRedo_ComponentContinuous(e, prev, #name);                                                                  \
     }
-            const auto edit = [&](auto &meshParams) {
-                using T = decltype(meshParams);
-                EDIT_ATTRIB(Width);
-                EDIT_ATTRIB(Height);
-                EDIT_ATTRIB(Length);
-                EDIT_ATTRIB(Radius);
-                EDIT_ATTRIB(InnerRadius);
-                EDIT_ATTRIB(OuterRadius);
-            };
+                const auto edit = [&](auto &meshParams) {
+                    using T = decltype(meshParams);
+                    EDIT_ATTRIB(Width);
+                    EDIT_ATTRIB(Height);
+                    EDIT_ATTRIB(Length);
+                    EDIT_ATTRIB(Radius);
+                    EDIT_ATTRIB(InnerRadius);
+                    EDIT_ATTRIB(OuterRadius);
+                };
 
 #undef EDIT_ATTRIB
 
-            paramMesh->VisitParam(edit);
+                mc->VisitParam(edit);
+            }
         }
         popTree();
         if (remove)
-            registry.RemoveComponent<ParametricMeshComponent<D>>(e);
+            registry.RemoveComponent<MeshComponent<D>>(e);
     }
 
     DirLightComponent<D> *dlc = registry.GetComponent<DirLightComponent<D>>(e);
@@ -1059,32 +1111,31 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
 
         if (open)
         {
-            constexpr f32 speed = 0.05f;
             const DirLightComponent<D> prev = *dlc;
             Onyx::DirectionalLightParameters<D> &params = dlc->Parameters;
 
             gui->ColorEditor("Tint", &params.Tint);
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Tint");
 
             if (gui->CheckBoxFlags("Casts shadows", &params.Flags, Onyx::LightFlag_CastShadows))
-                undoRedo_Component(e, prev, *dlc);
+                undoRedo_Component(e, prev, *dlc, "Casts shadows");
 
             if (params.Flags & Onyx::LightFlag_CastShadows)
             {
                 gui->HorizontalSeparator("Shadow parameters");
                 if (gui->CheckBoxFlags("PCF", &params.Flags, Onyx::LightFlag_PCF))
-                    undoRedo_Component(e, prev, *dlc);
+                    undoRedo_Component(e, prev, *dlc, "PCF");
                 if (gui->CheckBoxFlags("PCSS", &params.Flags, Onyx::LightFlag_PCSS))
-                    undoRedo_Component(e, prev, *dlc);
+                    undoRedo_Component(e, prev, *dlc, "PCSS");
                 if constexpr (D == D2)
                 {
                     gui->HorizontalSlider("Depth bias", &params.DepthBias, 0.f, 0.05f, nullptr, 1,
                                           Onyx::GuiSliderFlag_Logarithmic);
-                    undoRedo_ComponentContinuous(e, prev);
+                    undoRedo_ComponentContinuous(e, prev, "Depth bias");
                     gui->HorizontalDrag("Shadow offset", &params.ShadowOffset, speed);
-                    undoRedo_ComponentContinuous(e, prev);
+                    undoRedo_ComponentContinuous(e, prev, "Shadow offset");
                     gui->HorizontalDrag("Shadow extent", &params.ShadowExtent, speed, 0.f, TKIT_F32_MAX);
-                    undoRedo_ComponentContinuous(e, prev);
+                    undoRedo_ComponentContinuous(e, prev, "Shadow extent");
                 }
                 else
                 {
@@ -1097,42 +1148,41 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
                     u32 selected = labels.Ids.FindIndex(dlc->CascadeView);
                     if (gui->DropDown<TKit::TierString>("Cascade view", &selected, labels.Names))
                     {
-                        undoRedo_Component(e, prev, *dlc);
+                        undoRedo_Component(e, prev, *dlc, "Cascade view");
                         dlc->CascadeView = labels.GetIdentity(selected);
                     }
                     gui->HorizontalSlider("Cascade count", &sparams.Count, 0, ONYX_3D_MAX_CASCADES);
-                    undoRedo_ComponentContinuous(e, prev);
+                    undoRedo_ComponentContinuous(e, prev, "Cascade count");
                     gui->HorizontalSlider("Depth bias", sparams.DepthBias.GetData(), 0.f, 0.05f, nullptr, sparams.Count,
                                           Onyx::GuiSliderFlag_Logarithmic);
-                    undoRedo_ComponentContinuous(e, prev);
+                    undoRedo_ComponentContinuous(e, prev, "Depth bias");
                     gui->HorizontalSlider("ZMul", &sparams.ZMul, 0.f, 6.f);
-                    undoRedo_ComponentContinuous(e, prev);
+                    undoRedo_ComponentContinuous(e, prev, "ZMul");
                     gui->HorizontalSlider("Overlap", &sparams.Overlap, 0.f, 2.f);
-                    undoRedo_ComponentContinuous(e, prev);
+                    undoRedo_ComponentContinuous(e, prev, "Overlap");
                     gui->HorizontalSlider("Lambda", &sparams.Lambda, 0.f, 2.f);
-                    undoRedo_ComponentContinuous(e, prev);
+                    undoRedo_ComponentContinuous(e, prev, "Lambda");
                 }
                 gui->HorizontalLine();
             }
             gui->HorizontalDrag("Offset", &params.Offset, speed);
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Offset");
             gui->HorizontalDrag("Extent", &params.Extent, speed, 0.f, TKIT_F32_MAX);
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Extent");
             gui->HorizontalSlider("Decay", &params.Decay, 0.f, 1.f);
-            undoRedo_ComponentContinuous(e, prev);
-            const auto asDegrees = [&](const char *name, f32 &rads) {
-                f32 degs = Math::Degrees(rads);
-                if (gui->HorizontalSlider(name, &degs, -180.f, 180.f))
-                    rads = Math::Radians(degs);
-                undoRedo_ComponentContinuous(e, prev);
-            };
+            undoRedo_ComponentContinuous(e, prev, "Decay");
 
             if constexpr (D == D2)
-                asDegrees("Angle", params.Angle);
-            asDegrees("Angle size", params.AngleSize);
+                editDegrees("Angle", params.Angle, -180.f, 180.f);
+            else
+                editDegrees("Direction", params.Direction, -180.f, 180.f);
+            undoRedo_ComponentContinuous(e, prev, "Direction");
+
+            editDegrees("Angle size", params.AngleSize, -180.f, 180.f);
+            undoRedo_ComponentContinuous(e, prev, "Angle size");
 
             gui->HorizontalSlider("Intensity", &params.Intensity, 0.f, 1.f);
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Intensity");
         }
         popTree();
         if (remove)
@@ -1149,46 +1199,101 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
 
         if (open)
         {
-            constexpr f32 speed = 0.05f;
             const PointLightComponent<D> prev = *plc;
             Onyx::PointLightParameters<D> &params = plc->Parameters;
 
+            gui->HorizontalDrag("Position", &params.Position, speed);
+            undoRedo_ComponentContinuous(e, prev, "Position");
+
             gui->ColorEditor("Tint", &params.Tint);
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Tint");
 
             if (gui->CheckBoxFlags("Casts shadows", &params.Flags, Onyx::LightFlag_CastShadows))
-                undoRedo_Component(e, prev, *plc);
+                undoRedo_Component(e, prev, *plc, "Casts shadows");
 
             if (params.Flags & Onyx::LightFlag_CastShadows)
             {
                 gui->HorizontalSeparator("Shadow parameters");
                 if (gui->CheckBoxFlags("PCF", &params.Flags, Onyx::LightFlag_PCF))
-                    undoRedo_Component(e, prev, *plc);
+                    undoRedo_Component(e, prev, *plc, "PCF");
                 if (gui->CheckBoxFlags("PCSS", &params.Flags, Onyx::LightFlag_PCSS))
-                    undoRedo_Component(e, prev, *plc);
+                    undoRedo_Component(e, prev, *plc, "PCSS");
 
                 if (params.Flags & Onyx::LightFlag_PCSS)
                 {
                     gui->HorizontalSlider("Light size", &params.LightSize, 0.001f, 0.1f, nullptr, 1,
                                           Onyx::GuiSliderFlag_Logarithmic);
-                    undoRedo_ComponentContinuous(e, prev);
+                    undoRedo_ComponentContinuous(e, prev, "Light size");
                 }
 
                 gui->HorizontalSlider("Depth bias", &params.DepthBias, 0.f, 0.05f, nullptr, 1,
                                       Onyx::GuiSliderFlag_Logarithmic);
-                undoRedo_ComponentContinuous(e, prev);
+                undoRedo_ComponentContinuous(e, prev, "Depth bias");
 
                 gui->HorizontalDrag("Shadow radius", &params.ShadowRadius, speed, 0.f, TKIT_F32_MAX);
-                undoRedo_ComponentContinuous(e, prev);
+                undoRedo_ComponentContinuous(e, prev, "Shadow radius");
             }
             gui->HorizontalSlider("Radius", &params.LightRadius, 0.f, 16.f);
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Radius");
             gui->HorizontalSlider("Intensity", &params.Intensity, 0.f, 1.f);
-            undoRedo_ComponentContinuous(e, prev);
+            undoRedo_ComponentContinuous(e, prev, "Intensity");
         }
         popTree();
         if (remove)
             registry.RemoveComponent<PointLightComponent<D>>(e);
+    }
+    if constexpr (D == D3)
+    {
+        SpotLightComponent *slc = registry.GetComponent<SpotLightComponent>(e);
+        if (slc)
+        {
+            pushTree("Spot light");
+
+            if (open)
+            {
+                const SpotLightComponent prev = *slc;
+                Onyx::SpotLightParameters &params = slc->Parameters;
+
+                gui->HorizontalDrag("Position", &params.Position, speed);
+                undoRedo_ComponentContinuous(e, prev, "Position");
+
+                gui->ColorEditor("Tint", &params.Tint);
+                undoRedo_ComponentContinuous(e, prev, "Tint");
+                if (gui->CheckBoxFlags("Casts shadows", &params.Flags, Onyx::LightFlag_CastShadows))
+                    undoRedo_Component(e, prev, *slc, "Casts shadows");
+
+                if (params.Flags & Onyx::LightFlag_CastShadows)
+                {
+                    gui->HorizontalSeparator("Shadow parameters");
+                    if (gui->CheckBoxFlags("PCF", &params.Flags, Onyx::LightFlag_PCF))
+                        undoRedo_Component(e, prev, *slc, "PCF");
+                    if (gui->CheckBoxFlags("PCSS", &params.Flags, Onyx::LightFlag_PCSS))
+                        undoRedo_Component(e, prev, *slc, "PCSS");
+
+                    if (params.Flags & Onyx::LightFlag_PCSS)
+                    {
+                        gui->HorizontalSlider("Light size", &params.LightSize, 0.001f, 0.1f, nullptr, 1,
+                                              Onyx::GuiSliderFlag_Logarithmic);
+                        undoRedo_ComponentContinuous(e, prev, "Light size");
+                    }
+
+                    gui->HorizontalSlider("Depth bias", &params.DepthBias, 0.f, 0.05f, nullptr, 1,
+                                          Onyx::GuiSliderFlag_Logarithmic);
+                    undoRedo_ComponentContinuous(e, prev, "Depth bias");
+
+                    gui->HorizontalDrag("Shadow range", &params.ShadowRange, speed, 0.f, TKIT_F32_MAX);
+                    undoRedo_ComponentContinuous(e, prev, "Shadow range");
+                }
+                editDegrees("Field of view", params.FieldOfView, 10.f, 80.f);
+                undoRedo_ComponentContinuous(e, prev, "Field of view");
+                gui->HorizontalSlider("Range", &params.LightRange, 0.f, 16.f);
+                undoRedo_ComponentContinuous(e, prev, "Range");
+                gui->HorizontalSlider("Decay", &params.Decay, 0.f, 16.f);
+                undoRedo_ComponentContinuous(e, prev, "Decay");
+                gui->HorizontalSlider("Intensity", &params.Intensity, 0.f, 1.f);
+                undoRedo_ComponentContinuous(e, prev, "Intensity");
+            }
+        }
     }
 
     ContextComponent<D> *rc = registry.GetComponent<ContextComponent<D>>(e);
@@ -1209,7 +1314,7 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
                 u32 selected = labels.Ids.FindIndex(rc->Context);
                 if (gui->DropDown<TKit::TierString>("Context", &selected, labels.Names))
                 {
-                    undoRedo_Component(e, prev, *rc);
+                    undoRedo_Component(e, prev, *rc, "Context");
                     rc->Context = labels.GetIdentity(selected);
                 }
             }
@@ -1249,11 +1354,8 @@ static void drawEntityWindow()
         {
             AssetRegistry &assets = s_Editor->Project.Assets;
             const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
-            const StaticMeshComponent<D2> defSt2 = {assets.Load(BuiltinResource_Quad2)};
-            const StaticMeshComponent<D3> defSt3 = {assets.Load(BuiltinResource_Quad3)};
-
-            const ParametricMeshComponent<D2> defPm2 = {defRes.Resources2.Stadium};
-            const ParametricMeshComponent<D3> defPm3 = {defRes.Resources3.Capsule};
+            const MeshComponent<D2> defMesh2 = {assets.Load(BuiltinResource_Quad2), defRes.Resources2.Stadium};
+            const MeshComponent<D3> defMesh3 = {assets.Load(BuiltinResource_Quad3), defRes.Resources3.Capsule};
 
             const ContextComponent<D2> defCtx2 = {scene.Contexts2.IsEmpty() ? NullIdentity
                                                                             : scene.Contexts2.AtByIndex(0).Id};
@@ -1263,8 +1365,7 @@ static void drawEntityWindow()
             if (scene.HasBothDimensions())
             {
                 chooseComponent<TransformComponent>(e, "Transform", r);
-                chooseComponent<StaticMeshComponent>(e, "Static mesh", r, defSt2, defSt3);
-                chooseComponent<ParametricMeshComponent>(e, "Parametric mesh", r, defPm2, defPm3);
+                chooseComponent<MeshComponent>(e, "Mesh", r, defMesh2, defMesh3);
                 chooseComponent<DirLightComponent>(e, "Directional light", r);
                 chooseComponent<PointLightComponent>(e, "Point light", r);
                 chooseComponent<SpotLightComponent>(e, "Spot light", r);
@@ -1273,8 +1374,7 @@ static void drawEntityWindow()
             else if (scene.HasDimension<D2>())
             {
                 chooseComponent<TransformComponent<D2>>(e, "Transform", r);
-                chooseComponent<StaticMeshComponent<D2>>(e, "Static mesh", r, defSt2);
-                chooseComponent<ParametricMeshComponent<D2>>(e, "Parametric mesh", r, defPm2);
+                chooseComponent<MeshComponent<D2>>(e, "Mesh", r, defMesh2);
                 chooseComponent<DirLightComponent<D2>>(e, "Directional light", r);
                 chooseComponent<PointLightComponent<D2>>(e, "Point light", r);
                 chooseComponent<ContextComponent<D2>>(e, "Render context", r, defCtx2);
@@ -1282,8 +1382,7 @@ static void drawEntityWindow()
             else
             {
                 chooseComponent<TransformComponent<D3>>(e, "Transform", r);
-                chooseComponent<StaticMeshComponent<D3>>(e, "Static mesh", r, defSt3);
-                chooseComponent<ParametricMeshComponent<D3>>(e, "Parametric mesh", r, defPm3);
+                chooseComponent<MeshComponent<D3>>(e, "Mesh", r, defMesh3);
                 chooseComponent<DirLightComponent<D3>>(e, "Directional light", r);
                 chooseComponent<PointLightComponent<D3>>(e, "Point light", r);
                 chooseComponent<SpotLightComponent>(e, "Spot light", r);
@@ -1450,7 +1549,7 @@ template <Dimension D> static void displayView(ViewData<D> &view)
 
     const Onyx::Color pClearColor = rv->ClearColor;
     gui->ColorEditor("Background color", &rv->ClearColor);
-    undoRedo_ContinuousWidget([=] { getView<D>(vp, rvId).Handle->ClearColor = pClearColor; });
+    undoRedo_ContinuousWidget([=] { getView<D>(vp, rvId).Handle->ClearColor = pClearColor; }, "View bg color");
 
     Onyx::RenderViewFlags flags = rv->GetFlags();
     gui->HorizontalSeparator("Viewport");
@@ -1465,10 +1564,11 @@ template <Dimension D> static void displayView(ViewData<D> &view)
 
     const auto undoRedo_Viewport = [&] {
         undoRedo_ContinuousWidget(
-            [=] { getView<D>(vp, rvId).Handle->SetViewport(pviewport, Onyx::SizingPolicy_Fixed); });
+            [=] { getView<D>(vp, rvId).Handle->SetViewport(pviewport, Onyx::SizingPolicy_Fixed); }, "Viewport");
     };
     const auto undoRedo_Scissor = [&] {
-        undoRedo_ContinuousWidget([=] { getView<D>(vp, rvId).Handle->SetScissor(pscissor, Onyx::SizingPolicy_Fixed); });
+        undoRedo_ContinuousWidget([=] { getView<D>(vp, rvId).Handle->SetScissor(pscissor, Onyx::SizingPolicy_Fixed); },
+                                  "Scissor");
     };
 
     Onyx::SizingPolicy policy = rv->GetViewportSizing();
@@ -1479,10 +1579,9 @@ template <Dimension D> static void displayView(ViewData<D> &view)
             const auto undoRedo = [=](const Onyx::SizingPolicy policy) {
                 setSizing(getView<D>(vp, rvId).Handle, policy);
             };
-            s_Editor->UndoRedo.Do(LambdaValueCommand{
-                undoRedo,
-                policy == Onyx::SizingPolicy_Fixed ? Onyx::SizingPolicy_Proportional : Onyx::SizingPolicy_Fixed,
-                policy});
+            undoRedo_LambdaValue(policy == Onyx::SizingPolicy_Fixed ? Onyx::SizingPolicy_Proportional
+                                                                    : Onyx::SizingPolicy_Fixed,
+                                 policy, undoRedo, "Sizing policy");
         }
     };
 
@@ -1537,7 +1636,7 @@ template <Dimension D> static void displayView(ViewData<D> &view)
 
     const auto undoRedo_ViewFlags = [&](const char *name, const Onyx::RenderViewFlags bits) {
         const auto undoRedo = [=](const Onyx::RenderViewFlags flags) { getView<D>(vp, rvId).Handle->SetFlags(flags); };
-        return undoRedo_CheckBoxFlags(name, &flags, bits, undoRedo);
+        return undoRedo_CheckBoxFlags(name, &flags, bits, undoRedo, "View flags");
     };
 
     bool changed = undoRedo_ViewFlags("Shadows", Onyx::RenderViewFlag_Shadows);
@@ -1564,7 +1663,7 @@ template <Dimension D> static void displayViews(const char *name, ViewportData &
         const View rv = getScene().CreateView<D>(viewport, NullEntity, cam).Id;
         const auto undo = std::bind_front(destroyView, rv);
         const auto redo = std::bind_front(createView, cam);
-        undoRedo_Lambda(undo, redo);
+        undoRedo_Lambda(undo, redo, "Create view");
     };
     if (gui->PushTree(name, Onyx::GuiTreeFlag_DrawLines))
     {
@@ -1605,7 +1704,7 @@ template <Dimension D> static void displayViews(const char *name, ViewportData &
             getScene().DestroyView<D>(vp, rv);
             const auto undo = std::bind_front(createView, NullIdentity, rvTree);
             const auto redo = std::bind_front(destroyView, rv);
-            undoRedo_Lambda(undo, redo);
+            undoRedo_Lambda(undo, redo, "Remove view");
         };
 
         lb.CanAdd = !cams.IsEmpty();
@@ -1636,15 +1735,17 @@ template <Dimension D> static void displayCamera(EditorCamera<D> &cam)
     const Camera camId = cam.Id.Id;
     const auto undoRedo_CamParams = [&](const auto &params) {
         using T = std::remove_cvref_t<decltype(params)>;
-        undoRedo_ContinuousWidget([=] {
-            if constexpr (std::is_same_v<T, Onyx::PerspectiveParameters>)
-            {
-                if constexpr (D == D3)
-                    getCamera<D>(camId).Handle->PerspParameters = params;
-            }
-            else
-                getCamera<D>(camId).Handle->OrthoParameters = params;
-        });
+        undoRedo_ContinuousWidget(
+            [=] {
+                if constexpr (std::is_same_v<T, Onyx::PerspectiveParameters>)
+                {
+                    if constexpr (D == D3)
+                        getCamera<D>(camId).Handle->PerspParameters = params;
+                }
+                else
+                    getCamera<D>(camId).Handle->OrthoParameters = params;
+            },
+            "Camera parameters");
     };
 
     if (handle->Mode == Onyx::CameraMode_Orthographic)
@@ -1663,8 +1764,9 @@ template <Dimension D> static void displayCamera(EditorCamera<D> &cam)
         }
     }
 
-    undoRedo_LambdaValue(prevMode, handle->Mode,
-                         [=](const Onyx::CameraMode mode) { getCamera<D>(camId).Handle->Mode = mode; });
+    undoRedo_LambdaValue(
+        prevMode, handle->Mode, [=](const Onyx::CameraMode mode) { getCamera<D>(camId).Handle->Mode = mode; },
+        "Camera mode");
 
     if constexpr (D == D3)
         if (handle->Mode == Onyx::CameraMode_Perspective)
@@ -1738,7 +1840,7 @@ template <Dimension D> static void displayContext(ContextData<D> &rctx)
     gui->InputText("Name", &rctx.Name, EDITOR_NAME_BUF_SIZE);
 
     const Context rc = rctx.Id.Id;
-    undoRedo_CheckBox("Axes", &rctx.DrawAxes, [=](const bool val) { getContext<D>(rc).DrawAxes = val; });
+    undoRedo_CheckBox("Axes", &rctx.DrawAxes, [=](const bool val) { getContext<D>(rc).DrawAxes = val; }, "Axes");
     if (gui->PushTree("Targets"))
     {
         Onyx::RenderContext<D> *context = rctx.Handle;
@@ -1751,8 +1853,9 @@ template <Dimension D> static void displayContext(ContextData<D> &rctx)
             {
                 const ViewData<D> &rview = views[rv];
                 gui->PushId(&rview);
-                undoRedo_CheckBoxFlags(rview.Name, &context->ViewMask, rview.Handle->GetViewBit(),
-                                       [=](const Onyx::ViewMask vmask) { getContext<D>(rc).Handle->ViewMask = vmask; });
+                undoRedo_CheckBoxFlags(
+                    rview.Name, &context->ViewMask, rview.Handle->GetViewBit(),
+                    [=](const Onyx::ViewMask vmask) { getContext<D>(rc).Handle->ViewMask = vmask; }, "View target");
                 gui->PopId();
             }
         }
@@ -1816,7 +1919,8 @@ static void displayViewport(ViewportData &viewport)
     gui->InputText("Name", &viewport.Name, EDITOR_NAME_BUF_SIZE);
     gui->Text("Resolution: {}x{}", viewport.Resolution[0], viewport.Resolution[1]);
 
-    undoRedo_CheckBox("Visible", &viewport.Visible, [=](const bool val) { getViewport(vp).Visible = val; });
+    undoRedo_CheckBox(
+        "Visible", &viewport.Visible, [=](const bool val) { getViewport(vp).Visible = val; }, "Viewport visible");
 
     const SceneData &scene = getScene();
     if (scene.HasDimension<D2>())
@@ -1889,7 +1993,7 @@ static void drawSceneWindow()
         gui->RadioButton("2D", &scene.Dim, D2);
         gui->RadioButton("3D", &scene.Dim, D3);
         gui->RadioButton("Both", &scene.Dim, 0);
-        undoRedo_LambdaValue(prevDim, scene.Dim, [](const u32 dim) { getScene().Dim = dim; });
+        undoRedo_LambdaValue(prevDim, scene.Dim, [](const u32 dim) { getScene().Dim = dim; }, "Scene dimension");
         gui->PopPanel();
 
         displayViewports();

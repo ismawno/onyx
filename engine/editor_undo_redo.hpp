@@ -15,6 +15,12 @@ enum CommandAction : u8
 struct Command
 {
     virtual ~Command() = default;
+    Command() = default;
+    Command(const char *name) : Name(name)
+    {
+    }
+
+    const char *Name = nullptr;
 
     virtual void Undo() = 0;
     virtual void Redo() = 0;
@@ -32,7 +38,8 @@ struct LambdaCommand final : Command
 {
     LambdaCommand() = default;
     template <typename F1, typename F2>
-    LambdaCommand(F1 &&undo, F2 &&redo) : UndoFn(std::forward<F1>(undo)), RedoFn(std::forward<F2>(redo))
+    LambdaCommand(F1 &&undo, F2 &&redo, const char *name = nullptr)
+        : Command(name), UndoFn(std::forward<F1>(undo)), RedoFn(std::forward<F2>(redo))
     {
     }
 
@@ -53,8 +60,8 @@ template <typename T> struct LambdaValueCommand final : Command
 {
     LambdaValueCommand() = default;
     template <typename F>
-    LambdaValueCommand(F &&undoRedo, const T &prev, const T &curr)
-        : UndoRedo(std::forward<F>(undoRedo)), Prev(prev), Current(curr)
+    LambdaValueCommand(F &&undoRedo, const T &prev, const T &curr, const char *name = nullptr)
+        : Command(name), UndoRedo(std::forward<F>(undoRedo)), Prev(prev), Current(curr)
     {
     }
 
@@ -77,6 +84,24 @@ struct UndoRedo
 {
     CircularStack<Command *, EDITOR_MAX_UNDO_REDO_COMMANDS> UndoStack{};
     CircularStack<Command *, EDITOR_MAX_UNDO_REDO_COMMANDS> RedoStack{};
+
+    bool CanUndo() const
+    {
+        return !UndoStack.IsEmpty();
+    }
+    bool CanRedo() const
+    {
+        return !RedoStack.IsEmpty();
+    }
+
+    const char *NextUndoName() const
+    {
+        return CanUndo() ? UndoStack.Top()->Name : nullptr;
+    }
+    const char *NextRedoName() const
+    {
+        return CanRedo() ? RedoStack.Top()->Name : nullptr;
+    }
 
     void Clear();
     void Undo();

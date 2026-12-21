@@ -33,6 +33,15 @@ template <typename T, u32 N> class CircularStack
         return cmd;
     }
 
+    const T &Top() const
+    {
+        return m_Stack[m_Cursor - 1];
+    }
+    T &Top()
+    {
+        return m_Stack[m_Cursor - 1];
+    }
+
     template <typename F> void Each(F func)
     {
         for (u32 i = 0; i < m_Size; ++i)

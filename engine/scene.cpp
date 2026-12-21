@@ -5,33 +5,49 @@ namespace Engine
 {
 template <Dimension D> static void render(const SceneData &scene)
 {
-    scene.Registry.Each<TransformComponent<D>, StaticMeshComponent<D>, ContextComponent<D>>(
-        [&](const TransformComponent<D> &transform, const StaticMeshComponent<D> &statMesh,
-            const ContextComponent<D> &context) {
+    scene.Registry.Each<DirLightComponent<D>, ContextComponent<D>>(
+        [&](const DirLightComponent<D> &dlc, const ContextComponent<D> &context) {
             const Context rc = context.Context.Id;
             if (rc == NullHandle)
                 return;
 
             Onyx::RenderContext<D> *ctx = scene.GetContexts<D>()[rc].Handle;
-            const Onyx::StaticMesh mesh = statMesh.Mesh.Id;
-            const Onyx::Transform<D> &t = transform.Transform;
-
-            ctx->FillColor(statMesh.Color);
-            ctx->StaticMesh(mesh, t.ComputeTransform());
+            ctx->DirectionalLight(dlc.Parameters);
         });
-    scene.Registry.Each<TransformComponent<D>, ParametricMeshComponent<D>, ContextComponent<D>>(
-        [&](const TransformComponent<D> &transform, ParametricMeshComponent<D> &paramMesh,
-            const ContextComponent<D> &context) {
+    scene.Registry.Each<PointLightComponent<D>, ContextComponent<D>>(
+        [&](const PointLightComponent<D> &plc, const ContextComponent<D> &context) {
             const Context rc = context.Context.Id;
             if (rc == NullHandle)
                 return;
 
             Onyx::RenderContext<D> *ctx = scene.GetContexts<D>()[rc].Handle;
-            const Onyx::ParametricMesh mesh = paramMesh.Mesh;
+            ctx->PointLight(plc.Parameters);
+        });
+    if constexpr (D == D3)
+        scene.Registry.Each<SpotLightComponent, ContextComponent<D3>>(
+            [&](const SpotLightComponent &slc, const ContextComponent<D3> &context) {
+                const Context rc = context.Context.Id;
+                if (rc == NullHandle)
+                    return;
+
+                Onyx::RenderContext<D3> *ctx = scene.GetContexts<D3>()[rc].Handle;
+                ctx->SpotLight(slc.Parameters);
+            });
+    scene.Registry.Each<TransformComponent<D>, MeshComponent<D>, ContextComponent<D>>(
+        [&](const TransformComponent<D> &transform, MeshComponent<D> &mesh, const ContextComponent<D> &context) {
+            const Context rc = context.Context.Id;
+            if (rc == NullHandle)
+                return;
+
+            Onyx::RenderContext<D> *ctx = scene.GetContexts<D>()[rc].Handle;
+            ctx->FillColor(mesh.Color);
             const Onyx::Transform<D> &t = transform.Transform;
 
-            ctx->FillColor(paramMesh.Color);
-            paramMesh.VisitParam([&](const auto &params) { ctx->ParametricMesh(mesh, params, t.ComputeTransform()); });
+            if (mesh.Kind == MeshKind_Static)
+                ctx->StaticMesh(mesh.StatMesh.Id, t.ComputeTransform());
+            else
+                mesh.VisitParam(
+                    [&](const auto &params) { ctx->ParametricMesh(mesh.ParamMesh, params, t.ComputeTransform()); });
         });
 }
 
@@ -425,11 +441,8 @@ static void serializeEntity(const Entity e, const TKit::Registry &r, YamlNode no
     serializeComponent<TransformComponent<D2>>(r, e, "TransformComponent2D", node);
     serializeComponent<TransformComponent<D3>>(r, e, "TransformComponent3D", node);
 
-    serializeComponent<StaticMeshComponent<D2>>(r, e, "StaticMeshComponent2D", node);
-    serializeComponent<StaticMeshComponent<D3>>(r, e, "StaticMeshComponent3D", node);
-
-    serializeComponent<ParametricMeshComponent<D2>>(r, e, "ParametricMeshComponent2D", node);
-    serializeComponent<ParametricMeshComponent<D3>>(r, e, "ParametricMeshComponent3D", node);
+    serializeComponent<MeshComponent<D2>>(r, e, "MeshComponent2D", node);
+    serializeComponent<MeshComponent<D3>>(r, e, "MeshComponent3D", node);
 
     serializeComponent<ContextComponent<D2>>(r, e, "ContextComponent2D", node);
     serializeComponent<ContextComponent<D3>>(r, e, "ContextComponent3D", node);
@@ -847,11 +860,8 @@ ONYX_NO_DISCARD static Result<Entity> deserializeEntity(TKit::Registry &r, const
     TKIT_RETURN_IF_FAILED(deserializeComponent<TransformComponent<D2>>("TransformComponent2D", node, e, r));
     TKIT_RETURN_IF_FAILED(deserializeComponent<TransformComponent<D3>>("TransformComponent3D", node, e, r));
 
-    TKIT_RETURN_IF_FAILED(deserializeComponent<StaticMeshComponent<D2>>("StaticMeshComponent2D", node, e, r));
-    TKIT_RETURN_IF_FAILED(deserializeComponent<StaticMeshComponent<D3>>("StaticMeshComponent3D", node, e, r));
-
-    TKIT_RETURN_IF_FAILED(deserializeComponent<ParametricMeshComponent<D2>>("ParametricMeshComponent2D", node, e, r));
-    TKIT_RETURN_IF_FAILED(deserializeComponent<ParametricMeshComponent<D3>>("ParametricMeshComponent3D", node, e, r));
+    TKIT_RETURN_IF_FAILED(deserializeComponent<MeshComponent<D2>>("MeshComponent2D", node, e, r));
+    TKIT_RETURN_IF_FAILED(deserializeComponent<MeshComponent<D3>>("MeshComponent3D", node, e, r));
 
     TKIT_RETURN_IF_FAILED(deserializeComponent<ContextComponent<D2>>("ContextComponent2D", node, e, r));
     TKIT_RETURN_IF_FAILED(deserializeComponent<ContextComponent<D3>>("ContextComponent3D", node, e, r));

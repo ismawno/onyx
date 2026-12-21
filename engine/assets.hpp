@@ -7,6 +7,8 @@ namespace Engine
 enum AssetType : u8
 {
     AssetType_StaticMesh,
+    AssetType_Material,
+    AssetType_Image,
     AssetType_Font,
     AssetType_Audio,
     AssetType_Hook,

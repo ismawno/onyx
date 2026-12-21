@@ -11,6 +11,13 @@ using TKit::ComponentId;
 using TKit::Entity;
 using TKit::NullEntity;
 
+TKIT_YAML_SERIALIZE_DECLARE_ENUM(MeshKind)
+enum MeshKind : u8
+{
+    MeshKind_Static,
+    MeshKind_Parametric,
+};
+
 TKIT_YAML_SERIALIZE_DECLARE_ENUM(ParametricMeshType)
 enum ParametricMeshType : u8
 {
@@ -47,35 +54,30 @@ template <Dimension D> struct TransformComponent
     TKIT_YAML_SERIALIZE_DECLARE(TransformComponent)
     Onyx::Transform<D> Transform;
 };
-// with handles serialized (especially meshes, hive handles are not that problematic) we may run into issues at some
-// point
-template <Dimension D> struct StaticMeshComponent
+template <Dimension D> struct MeshComponent
 {
-    TKIT_YAML_SERIALIZE_DECLARE(StaticMeshComponent)
-    Identity<Onyx::StaticMesh> Mesh = NullIdentity;
+    TKIT_YAML_SERIALIZE_DECLARE(MeshComponent)
+    Identity<Onyx::StaticMesh> StatMesh = NullIdentity;
+    Onyx::ParametricMesh ParamMesh = Onyx::NullHandle;
     Onyx::Color Color = Onyx::Color_White;
-};
-template <Dimension D> struct ParametricMeshComponent
-{
-    TKIT_YAML_SERIALIZE_DECLARE(ParametricMeshComponent)
-    Onyx::ParametricMesh Mesh = Onyx::NullHandle;
-    Onyx::Color Color = Onyx::Color_White;
-    ParametricMeshType Type = ParametricMesh_Stadium;
+
     MeshParameters<D> Parameters{};
+    MeshKind Kind = MeshKind_Static;
+    ParametricMeshType ParamType = ParametricMesh_Stadium;
 
     template <typename F> void VisitParam(F func)
     {
-        if (Type == ParametricMesh_Stadium)
+        if (ParamType == ParametricMesh_Stadium)
             func(Parameters.Stadium);
-        else if (Type == ParametricMesh_RoundedRect)
+        else if (ParamType == ParametricMesh_RoundedRect)
             func(Parameters.RoundedRect);
         if constexpr (D == D3)
         {
-            if (Type == ParametricMesh_Capsule)
+            if (ParamType == ParametricMesh_Capsule)
                 func(Parameters.Capsule);
-            else if (Type == ParametricMesh_RoundedBox)
+            else if (ParamType == ParametricMesh_RoundedBox)
                 func(Parameters.RoundedBox);
-            else if (Type == ParametricMesh_Torus)
+            else if (ParamType == ParametricMesh_Torus)
                 func(Parameters.Torus);
         }
     }
@@ -111,10 +113,10 @@ template <Dimension D> struct ContextComponent
 };
 
 template <Dimension D>
-using ComponentsWithDimension = TKit::MergeComponentSets<
-    TKit::ComponentSet<TransformComponent<D>, StaticMeshComponent<D>, ParametricMeshComponent<D>, DirLightComponent<D>,
-                       PointLightComponent<D>, ContextComponent<D>>,
-    std::conditional_t<D == D3, SpotLightComponent, TKit::ComponentSet<>>>;
+using ComponentsWithDimension =
+    TKit::MergeComponentSets<TKit::ComponentSet<TransformComponent<D>, MeshComponent<D>, DirLightComponent<D>,
+                                                PointLightComponent<D>, ContextComponent<D>>,
+                             std::conditional_t<D == D3, SpotLightComponent, TKit::ComponentSet<>>>;
 
 using ComponentsWithoutDimension = TKit::ComponentSet<NameComponent>;
 
