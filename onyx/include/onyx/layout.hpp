@@ -414,7 +414,7 @@ class Layout
   public:
     Layout(const LayoutSpecs &specs = {});
 
-    LayoutId BeginPanel(LayoutId id, const LayoutPanelParameters &params = {});
+    void BeginPanel(LayoutId id, const LayoutPanelParameters &params = {});
 
     // here id is not guaranteed to be persisted accross frames, so no point in returning it
     void BeginPanel(const LayoutPanelParameters &params = {})
@@ -422,11 +422,10 @@ class Layout
         BeginPanel(NullLayoutId, params);
     }
 
-    LayoutId Panel(const LayoutId id, const LayoutPanelParameters &params = {})
+    void Panel(const LayoutId id, const LayoutPanelParameters &params = {})
     {
-        const LayoutId idd = BeginPanel(id, params);
+        BeginPanel(id, params);
         EndPanel();
-        return idd;
     }
     void Panel(const LayoutPanelParameters &params = {})
     {

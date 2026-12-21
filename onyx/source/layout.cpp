@@ -197,10 +197,9 @@ template <typename T> LayoutElement &Layout::insertElement(const LayoutId id, co
     return current;
 }
 
-LayoutId Layout::BeginPanel(const LayoutId id, const LayoutPanelParameters &params)
+void Layout::BeginPanel(const LayoutId id, const LayoutPanelParameters &params)
 {
     insertElement(id, params);
-    return id;
 }
 
 LayoutId Layout::OpenPanel(const LayoutId id)

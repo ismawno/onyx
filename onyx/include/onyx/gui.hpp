@@ -758,7 +758,7 @@ enum GuiWindowFlagBit : GuiWindowFlags
     GuiWindowFlag_BringToTop = 1ULL << 57,
     // popups are placed at the mouse when opened. this keeps the window's own position instead
     GuiWindowFlag_PopupDoNotPlaceAtMouse = 1ULL << 58,
-    GuiWindowFlag_PopupModalNoDimmingGui = 1ULL << 59,
+    GuiWindowFlag_PopupModalNoDimming = 1ULL << 59,
     // presses outside do not close it, and nothing below its popup depth can be interacted with. only useful when used
     // with BeginPopup()
     GuiWindowFlag_PopupModal = 1ULL << 60,
@@ -1079,7 +1079,8 @@ enum InteractionFlagBit : InteractionFlags
 {
     // or the results into the last item instead of overwriting it. for widgets made of several queried parts (sliders),
     // so that IsItem*() queries see the whole widget
-    InteractionFlag_CombineFlagsOnLastItem = 1U << 6,
+    // deprecated in favor of StateFlag_CompositeWidget
+    // InteractionFlag_CombineFlagsOnLastItem = 1U << 6,
     // query without touching the last item. for helper parts of a widget that should not be what IsItem*() reports
     InteractionFlag_DoNotSetLastItem = 1U << 7,
     // stays pressed while the mouse is held, even after leaving the item. for anything dragged: sliders, scroll bars,
@@ -1802,8 +1803,8 @@ class Gui
                           const u32 count = 1, const GuiSliderFlags flags = 0)
     {
         TKIT_ASSERT(mn < mx, "[ONYX][GUI] Maximum slider value ({}), must be greater than minimum ({})", mx, mn);
-        m_LastItem = {};
         beginHorizontalWidget(PushId(label.Id));
+        PushCompositeWidget();
         bool changed = false;
         for (u32 i = 0; i < count; ++i)
         {
@@ -1812,6 +1813,7 @@ class Gui
             changed |= horizontalSliderBox(&val, mn, mx, format, flags);
             PopId();
         }
+        PopCompositeWidget();
         endHorizontalWidget(label.Title);
         PopId();
         return changed;
@@ -1831,9 +1833,13 @@ class Gui
 
         Layout *ly = m_Active->GetActiveLayout();
         const LayoutId id = PushId(label.Id);
+
         ly->BeginPanel(id, LyPnPar{.Direction = LayoutDirection_TopToBottom,
                                    .Sizing = {fit(), sfix(m_Style[GuiStyle_VerticalSliderHeight])},
                                    .ChildGap = m_Style[GuiStyle_ChildGap]});
+        if (!IsCompositeWidget())
+            m_LastItem = {id};
+        PushCompositeWidget();
         bool changed = false;
         for (u32 i = 0; i < count; ++i)
         {
@@ -1842,6 +1848,7 @@ class Gui
             changed |= verticalSliderBox(label.Title, &val, mn, mx, format, flags);
             PopId();
         }
+        PopCompositeWidget();
 
         ly->EndPanel();
         PopId();
@@ -1858,8 +1865,8 @@ class Gui
     bool HorizontalDrag(const GuiLabel label, T *value, const f32 speed = 1.f, const U mn = T(0), const U mx = T(0),
                         const char *format = nullptr, const u32 count = 1, const GuiSliderFlags flags = 0)
     {
-        m_LastItem = {};
         beginHorizontalWidget(PushId(label.Id));
+        PushCompositeWidget();
         bool changed = false;
         for (u32 i = 0; i < count; ++i)
         {
@@ -1869,6 +1876,7 @@ class Gui
             PopId();
         }
 
+        PopCompositeWidget();
         endHorizontalWidget(label.Title);
         PopId();
         return changed;
@@ -1888,10 +1896,12 @@ class Gui
         Layout *ly = m_Active->GetActiveLayout();
         const LayoutId id = PushId(label.Id);
 
-        m_LastItem = {};
-        m_LastItem.Id = ly->BeginPanel(id, LyPnPar{.Direction = LayoutDirection_TopToBottom,
-                                                   .Sizing = {fit(), sfix(m_Style[GuiStyle_VerticalDragHeight])},
-                                                   .ChildGap = m_Style[GuiStyle_ChildGap]});
+        ly->BeginPanel(id, LyPnPar{.Direction = LayoutDirection_TopToBottom,
+                                   .Sizing = {fit(), sfix(m_Style[GuiStyle_VerticalDragHeight])},
+                                   .ChildGap = m_Style[GuiStyle_ChildGap]});
+        if (!IsCompositeWidget())
+            m_LastItem = {id};
+        PushCompositeWidget();
         bool changed = false;
         for (u32 i = 0; i < count; ++i)
         {
@@ -1900,6 +1910,7 @@ class Gui
             changed |= verticalDragBox(label.Title, &val, speed, mn, mx, format, flags);
             PopId();
         }
+        PopCompositeWidget();
         ly->EndPanel();
         PopId();
         return changed;
@@ -2026,14 +2037,15 @@ class Gui
     LayoutId Image(const LayoutId id, const Texture texture, const LySz2 &size, const f32v2 &offset = f32v2{0.f},
                    const f32v2 &scale = f32v2{1.f})
     {
-        m_LastItem = {};
-        m_LastItem.Id = m_Active->GetActiveLayout()->Panel(id, LyPnPar{.FillColor = Color_White,
-                                                                       .Sizing = size,
-                                                                       .Shape = rect(m_Style[GuiStyle_ImageRadius]),
-                                                                       .Texture = texture,
-                                                                       .TexOffset = offset,
-                                                                       .TexScale = scale});
-        return m_LastItem.Id;
+        m_Active->GetActiveLayout()->Panel(id, LyPnPar{.FillColor = Color_White,
+                                                       .Sizing = size,
+                                                       .Shape = rect(m_Style[GuiStyle_ImageRadius]),
+                                                       .Texture = texture,
+                                                       .TexOffset = offset,
+                                                       .TexScale = scale});
+        if (!IsCompositeWidget())
+            m_LastItem = {id};
+        return id;
     }
 
     void Image(const Texture texture, const f32v2 &size, const f32v2 &offset = f32v2{0.f},
@@ -2207,8 +2219,9 @@ class Gui
 
     LayoutId BeginPanel(const LayoutId id, const LyPnPar &params = {})
     {
-        m_LastItem = {};
-        m_LastItem.Id = m_Active->GetActiveLayout()->BeginPanel(id, params);
+        m_Active->GetActiveLayout()->BeginPanel(id, params);
+        if (!IsCompositeWidget())
+            m_LastItem = {id};
         return m_LastItem.Id;
     }
     void BeginPanel(const LyPnPar &params = {})
@@ -2222,8 +2235,9 @@ class Gui
 
     LayoutId Panel(const LayoutId id, const LyPnPar &params = {})
     {
-        m_LastItem = {};
-        m_LastItem.Id = m_Active->GetActiveLayout()->Panel(id, params);
+        m_Active->GetActiveLayout()->Panel(id, params);
+        if (!IsCompositeWidget())
+            m_LastItem = {id};
         return m_LastItem.Id;
     }
     void Panel(const LyPnPar &params = {})
@@ -2294,6 +2308,10 @@ class Gui
         EndPanel();
         EndPanel();
     }
+
+    void PushCompositeWidget();
+    void PopCompositeWidget();
+    bool IsCompositeWidget() const;
 
     void DisableActiveItem()
     {
@@ -2544,6 +2562,7 @@ class Gui
     RenderContextSpecs m_ContextSpecs{};
     RenderViewSpecs m_ViewSpecs{};
     StateFlags m_StateFlags = 0;
+    u32 m_CompositeWidgetCounter = 0;
 #ifdef TKIT_ENABLE_YAML_SERIALIZATION
     TKit::TierPath m_SerializationPath{};
 #endif
@@ -2743,8 +2762,8 @@ class Gui
         format = getFormat<T>(format);
 
         GuiColor col = GuiColor_SliderIdle;
-        const GuiInteractionQueryFlags iflags = queryAndSetInteraction(
-            elm, InteractionFlag_PressedEvenWhenAwayFromHover | InteractionFlag_CombineFlagsOnLastItem);
+        const GuiInteractionQueryFlags iflags =
+            queryAndSetInteraction(elm, InteractionFlag_PressedEvenWhenAwayFromHover);
 
         if (iflags & GuiInteractionQueryFlag_Pressed)
             col = GuiColor_SliderPressed;
@@ -2810,8 +2829,7 @@ class Gui
 
             if (cflags & InputConvertFlag_MustConvert)
             {
-                inputNumericBox(value, nullptr, nullptr, GuiInputFlag_AutoSelectAll | GuiInputFlag_EscapeEndsEdit,
-                                cflags);
+                inputNumericBox(value, nullptr, {}, GuiInputFlag_AutoSelectAll | GuiInputFlag_EscapeEndsEdit, cflags);
                 if (flags & GuiSliderFlag_ClampOnInput)
                     *value = Math::Clamp(*value, T(mn), T(mx));
                 return *value != pval;
@@ -2919,8 +2937,8 @@ class Gui
         format = getFormat<T>(format);
 
         GuiColor col = GuiColor_DragIdle;
-        const GuiInteractionQueryFlags iflags = queryAndSetInteraction(
-            elm, InteractionFlag_PressedEvenWhenAwayFromHover | InteractionFlag_CombineFlagsOnLastItem);
+        const GuiInteractionQueryFlags iflags =
+            queryAndSetInteraction(elm, InteractionFlag_PressedEvenWhenAwayFromHover);
 
         if (iflags & GuiInteractionQueryFlag_Pressed)
             col = GuiColor_SliderPressed;
@@ -2967,8 +2985,7 @@ class Gui
 
             if (cflags & InputConvertFlag_MustConvert)
             {
-                inputNumericBox(value, nullptr, nullptr, GuiInputFlag_AutoSelectAll | GuiInputFlag_EscapeEndsEdit,
-                                cflags);
+                inputNumericBox(value, nullptr, {}, GuiInputFlag_AutoSelectAll | GuiInputFlag_EscapeEndsEdit, cflags);
                 if (flags & GuiSliderFlag_ClampOnInput)
                     *value = Math::Clamp(*value, T(mn), T(mx));
                 return *value != pval;

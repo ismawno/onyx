@@ -72,6 +72,8 @@ enum StateFlagBit : StateFlags
     StateFlag_DragPayloadAccepted = 1U << 15,
     StateFlag_DragPayloadRejected = 1U << 16,
     StateFlag_ActivePromotedFloatElement = 1U << 17,
+    // used for widgets that use other subwidgets so that the reported LastItem id always belong to the parent widget
+    StateFlag_CompositeWidget = 1U << 18,
 
     // we include all flags except for the active allows interaction. that one is only cleared when active id is cleared
     StateFlagPersist = StateFlag_ActiveAllowsInteraction | StateFlag_PressedAllowsInteraction |
@@ -1296,11 +1298,12 @@ bool Gui::BeginMainMenuBar()
     if (m_MainDockSpace)
         m_MainDockSpaceOffset = m_Active->Size[1];
 
-    m_Active->ContentAreaId = ly->BeginPanel(contentId, LyPnPar{.FillColor = m_Style[GuiColor_MenuBarBackground],
-                                                                .Direction = LayoutDirection_LeftToRight,
-                                                                .Alignment = CenterLeft,
-                                                                .Sizing = {grow(), fit()},
-                                                                .Shape = rect(m_Style[GuiStyle_MenuBarRadius])});
+    m_Active->ContentAreaId = contentId;
+    ly->BeginPanel(contentId, LyPnPar{.FillColor = m_Style[GuiColor_MenuBarBackground],
+                                      .Direction = LayoutDirection_LeftToRight,
+                                      .Alignment = CenterLeft,
+                                      .Sizing = {grow(), fit()},
+                                      .Shape = rect(m_Style[GuiStyle_MenuBarRadius])});
     return true;
 }
 
@@ -1568,11 +1571,12 @@ bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flag
 
     const auto openMenuBar = [&] {
         const usz menuId = TKit::Hash(active->Id, s_BaseId);
-        active->MenuBarId = ly->BeginPanel(menuId, LyPnPar{.FillColor = m_Style[GuiColor_MenuBarBackground],
-                                                           .Direction = LayoutDirection_LeftToRight,
-                                                           .Alignment = CenterLeft,
-                                                           .Sizing = {grow(), fit()},
-                                                           .Shape = rect(m_Style[GuiStyle_MenuBarRadius])});
+        active->MenuBarId = menuId;
+        ly->BeginPanel(menuId, LyPnPar{.FillColor = m_Style[GuiColor_MenuBarBackground],
+                                       .Direction = LayoutDirection_LeftToRight,
+                                       .Alignment = CenterLeft,
+                                       .Sizing = {grow(), fit()},
+                                       .Shape = rect(m_Style[GuiStyle_MenuBarRadius])});
         // To be opened by menu bar calls
         ly->EndPanel();
     };
@@ -1735,8 +1739,9 @@ bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flag
 
         if (!(active->Flags & GuiWindowFlag_NoHeaderBar))
         {
-            active->HeaderId = ly->BeginPanel(
-                IdFromStack("__onyx_id_Header_bar"),
+            active->HeaderId = IdFromStack("__onyx_id_Header_bar");
+            ly->BeginPanel(
+                active->HeaderId,
                 LyPnPar{.FillColor =
                             m_Style[collapsed ? GuiColor_HeaderBackgroundCollapsed : GuiColor_HeaderBackgroundExpanded],
                         .Alignment = CenterLeft,
@@ -1917,8 +1922,8 @@ void Gui::drawWindowBorders(GuiWindow *win)
                                // .ChildOverflow = LayoutOverflow_Spill,
                                .SelfOverflow = LayoutOverflow_Spill});
 
-        const LayoutId id = ly->Panel(IdFromStack("__onyx_id_Left"),
-                                      LyPnPar{.FillColor = m_Style[l ? interaction : idle], .Sizing = hsizing});
+        const LayoutId id = IdFromStack("__onyx_id_Left");
+        ly->Panel(id, LyPnPar{.FillColor = m_Style[l ? interaction : idle], .Sizing = hsizing});
         ginfo.Ids[left] = isRoot ? id : LayoutId{NullLayoutId};
         ly->EndPanel();
     };
@@ -1929,8 +1934,8 @@ void Gui::drawWindowBorders(GuiWindow *win)
                                // .ChildOverflow = LayoutOverflow_Spill,
                                .SelfOverflow = LayoutOverflow_Spill});
         ly->Panel(LyPnPar{.Sizing = grow()});
-        const LayoutId id = ly->Panel(IdFromStack("__onyx_id_Right"),
-                                      LyPnPar{.FillColor = m_Style[r ? interaction : idle], .Sizing = hsizing});
+        const LayoutId id = IdFromStack("__onyx_id_Right");
+        ly->Panel(id, LyPnPar{.FillColor = m_Style[r ? interaction : idle], .Sizing = hsizing});
         ginfo.Ids[right] = gw ? LayoutId{NullLayoutId} : id;
         ly->EndPanel();
     };
@@ -1941,8 +1946,8 @@ void Gui::drawWindowBorders(GuiWindow *win)
                                // .ChildOverflow = LayoutOverflow_Spill,
                                .SelfOverflow = LayoutOverflow_Spill});
 
-        const LayoutId id = ly->Panel(IdFromStack("__onyx_id_Bottom"),
-                                      LyPnPar{.FillColor = m_Style[b ? interaction : idle], .Sizing = vsizing});
+        const LayoutId id = IdFromStack("__onyx_id_Bottom");
+        ly->Panel(id, LyPnPar{.FillColor = m_Style[b ? interaction : idle], .Sizing = vsizing});
         ginfo.Ids[bottom] = gh ? LayoutId{NullLayoutId} : id;
         ly->EndPanel();
     };
@@ -1953,8 +1958,8 @@ void Gui::drawWindowBorders(GuiWindow *win)
                                // .ChildOverflow = LayoutOverflow_Spill,
                                .SelfOverflow = LayoutOverflow_Spill});
         ly->Panel(LyPnPar{.Sizing = grow()});
-        const LayoutId id = ly->Panel(IdFromStack("__onyx_id_Top"),
-                                      LyPnPar{.FillColor = m_Style[t ? interaction : idle], .Sizing = vsizing});
+        const LayoutId id = IdFromStack("__onyx_id_Top");
+        ly->Panel(id, LyPnPar{.FillColor = m_Style[t ? interaction : idle], .Sizing = vsizing});
         ginfo.Ids[top] = isRoot ? id : LayoutId{NullLayoutId};
         ly->EndPanel();
     };
@@ -1978,6 +1983,8 @@ GuiInteractionQueryFlags Gui::iconButtonWithInteraction(const LayoutId id, const
                                                         const GuiColor idle, const InteractionFlags flags)
 {
     Layout *ly = m_Active->GetActiveLayout();
+    if (!IsCompositeWidget())
+        m_LastItem = {id};
     const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id), flags);
 
     GuiColor col = idle;
@@ -1986,9 +1993,9 @@ GuiInteractionQueryFlags Gui::iconButtonWithInteraction(const LayoutId id, const
     else if (iflags & GuiInteractionQueryFlag_Hovered)
         col = GuiColor_ButtonHovered;
 
-    m_LastItem.Id = ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
-                                               .Alignment = Center,
-                                               .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), ysizing}});
+    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
+                               .Alignment = Center,
+                               .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), ysizing}});
 
     ly->Unicode(NullLayoutId, code, getUnicodeParams());
     ly->EndPanel();
@@ -2016,12 +2023,16 @@ u32 Gui::processWindows()
     TKIT_ASSERT(m_WindowStack.IsEmpty(), "[ONYX][GUI] Window stack not properly closed! {} windows remaining",
                 m_WindowStack.GetSize());
     TKIT_ASSERT(m_TabBarStack.IsEmpty(), "[ONYX][GUI] A currently opened tab bar has been detected!");
+    TKIT_ASSERT(m_CompositeWidgetCounter == 0,
+                "[ONYX][GUI] A PushCompositeWidget() call was not matched with a PopCompositeWidget() call, as the "
+                "composite widget counter is {}",
+                m_CompositeWidgetCounter);
 
     u32 modalWindow = 0;
     for (u32 i = 0; i < m_ActiveWindows.GetSize(); ++i)
     {
         m_Active = m_ActiveWindows[i];
-        if ((m_Active->Flags & GuiWindowFlag_PopupModal) && !(m_Active->Flags & GuiWindowFlag_PopupModalNoDimmingGui))
+        if ((m_Active->Flags & GuiWindowFlag_PopupModal) && !(m_Active->Flags & GuiWindowFlag_PopupModalNoDimming))
             modalWindow = i + 1;
 
         if (m_Active->IsDockHost())
@@ -3292,10 +3303,10 @@ void Gui::buildDockHostHierarchy(GuiWindow *dockHost)
 
     Layout *ly = dockHost->GetActiveLayout();
     // invisible header bar
-    dockHost->HeaderId = ly->Panel(
-        IdFromStack("__onyx_id_Invisible_header_bar"),
-        LyPnPar{.Sizing = sfix({dockHost->Size[0], dockHost->MinSize[1]}),
-                .Floating = {.Enable = true, .DrawOnTop = false, .Attachment = TopLeft, .Alignment = TopLeft}});
+    dockHost->HeaderId = IdFromStack("__onyx_id_Invisible_header_bar");
+    ly->Panel(dockHost->HeaderId,
+              LyPnPar{.Sizing = sfix({dockHost->Size[0], dockHost->MinSize[1]}),
+                      .Floating = {.Enable = true, .DrawOnTop = false, .Attachment = TopLeft, .Alignment = TopLeft}});
 
     // this is the first time the dock host (the window that host all docked windows) is getting appended to.
     // before setting up the actual window that is being started by the user, we have to setup the dock tree panel
@@ -3353,12 +3364,13 @@ void Gui::buildDockHostHierarchy(GuiWindow *dockHost)
                 sizing = p->Axis == LayoutAxis_Horizontal ? srel({1.f, ratio}) : srel({ratio, 1.f});
             }
 
-            node->ContentId = ly->BeginPanel(nodeId, LyPnPar{.FillColor = bckg,
-                                                             .Direction = LayoutDirection_TopToBottom,
-                                                             .Alignment = TopLeft,
-                                                             .Sizing = sizing,
-                                                             .Padding = cpadding,
-                                                             .ChildGap = cgap});
+            node->ContentId = nodeId;
+            ly->BeginPanel(nodeId, LyPnPar{.FillColor = bckg,
+                                           .Direction = LayoutDirection_TopToBottom,
+                                           .Alignment = TopLeft,
+                                           .Sizing = sizing,
+                                           .Padding = cpadding,
+                                           .ChildGap = cgap});
             if (!empty)
             {
                 GuiTabBarFlags tflags = GuiTabBarFlag_Reorderable | GuiTabBarFlag_NoBottomLine | TabBarFlag_ForDocking;
@@ -3402,8 +3414,8 @@ void Gui::buildDockHostHierarchy(GuiWindow *dockHost)
                 resizing &= bool(dockHost->Grab.Flags & ResizeFlag_DockVertical);
             }
 
-            node->ContentId =
-                ly->BeginPanel(nodeId, LyPnPar{.Direction = dir, .Alignment = TopLeft, .Sizing = sfix(size)});
+            node->ContentId = nodeId;
+            ly->BeginPanel(nodeId, LyPnPar{.Direction = dir, .Alignment = TopLeft, .Sizing = sfix(size)});
 
             if (ratio != 1.f && ratio != 0.f)
                 borderData.Append(node, borderSize, borderOffset,
@@ -3424,18 +3436,19 @@ void Gui::buildDockHostHierarchy(GuiWindow *dockHost)
         ly->OpenPanel(node->ContentId);
 
         PushId(node);
-        node->BorderId = ly->Panel(IdFromStack("__onyx_id_Dock_axis"), LyPnPar{.FillColor = m_Style[bdata.BorderColor],
-                                                                               .Sizing = bdata.BorderSize,
-                                                                               .SelfOffset = bdata.BorderOffset,
-                                                                               .Floating =
-                                                                                   {
-                                                                                       .Enable = true,
-                                                                                       .DrawOnTop = false,
-                                                                                       .Clip = true,
-                                                                                       .Attachment = Center,
-                                                                                       .Alignment = Center,
-                                                                                   },
-                                                                               .SelfOverflow = LayoutOverflow_Spill});
+        node->BorderId = IdFromStack("__onyx_id_Dock_axis");
+        ly->Panel(node->BorderId, LyPnPar{.FillColor = m_Style[bdata.BorderColor],
+                                          .Sizing = bdata.BorderSize,
+                                          .SelfOffset = bdata.BorderOffset,
+                                          .Floating =
+                                              {
+                                                  .Enable = true,
+                                                  .DrawOnTop = false,
+                                                  .Clip = true,
+                                                  .Attachment = Center,
+                                                  .Alignment = Center,
+                                              },
+                                          .SelfOverflow = LayoutOverflow_Spill});
         if (nw->Window->IsKeyPressed(Graph::Key_LeftControl) && node->CanUndock())
         {
             const LayoutElementQueryInfo *elm = ly->QueryElement(node->BorderId);
@@ -4043,6 +4056,8 @@ bool Gui::Button(const GuiLabel label, const GuiButtonFlags flags)
 {
     Layout *ly = m_Active->GetActiveLayout();
     const LayoutId id = PushId(label.Id);
+    if (!IsCompositeWidget())
+        m_LastItem = {id};
 
     const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
 
@@ -4063,11 +4078,11 @@ bool Gui::Button(const GuiLabel label, const GuiButtonFlags flags)
 
     const LySz2 sizing = spanFull ? LySz2{flex(mnSize), fit()} : LySz2{fit(mnSize), fit()};
 
-    m_LastItem.Id = ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
-                                               .Alignment = Center,
-                                               .Sizing = sizing,
-                                               .Shape = rect(m_Style[GuiStyle_ButtonRadius]),
-                                               .Padding = padding});
+    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
+                               .Alignment = Center,
+                               .Sizing = sizing,
+                               .Shape = rect(m_Style[GuiStyle_ButtonRadius]),
+                               .Padding = padding});
 
     titleText(ly, label.Title);
     ly->EndPanel();
@@ -4079,6 +4094,8 @@ bool Gui::RadioButton(const GuiLabel label, const bool active)
 {
     Layout *ly = m_Active->GetActiveLayout();
     const LayoutId id = PushId(label.Id);
+    if (!IsCompositeWidget())
+        m_LastItem = {id};
 
     const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
 
@@ -4088,9 +4105,7 @@ bool Gui::RadioButton(const GuiLabel label, const bool active)
     else if (iflags & GuiInteractionQueryFlag_Hovered)
         col = GuiColor_CheckBoxHovered;
 
-    m_LastItem.Id =
-        ly->BeginPanel(id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
-
+    ly->BeginPanel(id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
     ly->BeginPanel(LyPnPar{.FillColor = m_Style[col],
                            .Alignment = Center,
                            .Sizing = sfix(m_Style[GuiStyle_WidgetSize]),
@@ -4114,6 +4129,8 @@ bool Gui::CheckBox(const GuiLabel label, bool *enable)
 {
     Layout *ly = m_Active->GetActiveLayout();
     const LayoutId id = PushId(label.Id);
+    if (!IsCompositeWidget())
+        m_LastItem = {id};
 
     const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(id));
 
@@ -4126,9 +4143,7 @@ bool Gui::CheckBox(const GuiLabel label, bool *enable)
     if (iflags & GuiInteractionQueryFlag_LeftClicked)
         *enable = !*enable;
 
-    m_LastItem.Id =
-        ly->BeginPanel(id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
-
+    ly->BeginPanel(id, LyPnPar{.Alignment = CenterLeft, .Sizing = fit(), .ChildGap = m_Style[GuiStyle_ChildGap]});
     ly->BeginPanel(LyPnPar{.FillColor = m_Style[col],
                            .Alignment = Center,
                            .Sizing = sfix(m_Style[GuiStyle_WidgetSize]),
@@ -4152,6 +4167,8 @@ bool Gui::BeginSelectable(LayoutId id, const bool enabled, const GuiSelectableFl
 {
     Layout *ly = m_Active->GetActiveLayout();
     id = PushId(id);
+    if (!IsCompositeWidget())
+        m_LastItem = {id};
     const LayoutElementQueryInfo *elm = ly->QueryElement(id);
 
     const GuiInteractionQueryFlags iflags = queryAndSetInteraction(elm);
@@ -4174,11 +4191,11 @@ bool Gui::BeginSelectable(LayoutId id, const bool enabled, const GuiSelectableFl
     const LySz xsizing = fwidth ? flex() : grow();
     const LySz2 sizing = {spanLabel ? fit() : xsizing, fit()};
 
-    m_LastItem.Id = ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
-                                               .Direction = LayoutDirection_RightToLeft,
-                                               .Alignment = CenterLeft,
-                                               .Sizing = sizing,
-                                               .Shape = rect(m_Style[GuiStyle_SelectableRadius])});
+    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
+                               .Direction = LayoutDirection_RightToLeft,
+                               .Alignment = CenterLeft,
+                               .Sizing = sizing,
+                               .Shape = rect(m_Style[GuiStyle_SelectableRadius])});
 
     const f32 padding = m_Style[GuiStyle_WidgetPadding];
     if (cb)
@@ -4402,8 +4419,9 @@ void Gui::ColorPreview(const GuiLabel label, const Color &col, const GuiColorFla
     PushId(label.Id);
     const bool alpha = !(flags & GuiColorFlag_NoAlpha);
 
-    m_LastItem = {};
-    m_LastItem.Id = drawColorPreview(col, previewSize, alpha);
+    const LayoutId id = drawColorPreview(col, previewSize, alpha);
+    if (!IsCompositeWidget())
+        m_LastItem = {id};
     const bool tooltip = !(flags & GuiColorFlag_NoTooltip);
     if (tooltip && BeginItemTooltip(GuiFocusFlag_ShortDelay))
     {
@@ -4419,6 +4437,10 @@ bool Gui::ColorPicker(const GuiLabel label, const GuiColorHandle color, const Co
     PushId(label.Id);
     f32 *colPtr = color.Data;
 
+    if (!IsCompositeWidget())
+        m_LastItem = {label.Id};
+
+    PushCompositeWidget();
     const bool alpha = !(flags & GuiColorFlag_NoAlpha);
     const Color col =
         alpha ? Color{colPtr[0], colPtr[1], colPtr[2], colPtr[3]} : Color{colPtr[0], colPtr[1], colPtr[2]};
@@ -4439,6 +4461,7 @@ bool Gui::ColorPicker(const GuiLabel label, const GuiColorHandle color, const Co
 
         changed |= colorHexInput(colPtr, col, flags);
     }
+    PopCompositeWidget();
     PopId();
     return changed;
 }
@@ -4454,6 +4477,7 @@ bool Gui::ColorButton(const GuiLabel label, const GuiColorHandle color, const Gu
     bool changed = false;
 
     const LayoutId id = PushId(label.Id);
+    PushCompositeWidget();
     if (!(flags & GuiColorFlag_NoPicker) &&
         BeginPopupContextItem(label,
                               GuiWindowFlag_AutoResize | GuiWindowFlag_NoHeaderBar | GuiWindowFlag_BringToTop |
@@ -4469,6 +4493,7 @@ bool Gui::ColorButton(const GuiLabel label, const GuiColorHandle color, const Gu
     }
     else
         m_WidgetStates[id] = 0;
+    PopCompositeWidget();
     PopId();
 
     return changed;
@@ -4493,6 +4518,7 @@ bool Gui::ColorEditor(const GuiLabel label, const GuiColorHandle color, const Gu
     const Color col =
         alpha ? Color{colPtr[0], colPtr[1], colPtr[2], colPtr[3]} : Color{colPtr[0], colPtr[1], colPtr[2]};
 
+    PushCompositeWidget();
     if (inputs)
     {
         if (flags & GuiColorFlag_Hex)
@@ -4502,7 +4528,6 @@ bool Gui::ColorEditor(const GuiLabel label, const GuiColorHandle color, const Gu
     }
 
     const f32 lh = getLineHeight() + 2.f * m_Style[GuiStyle_WidgetPadding];
-    const LastItemData oldItem = m_LastItem;
 
     if (!(flags & GuiColorFlag_NoPreview))
     {
@@ -4512,8 +4537,7 @@ bool Gui::ColorEditor(const GuiLabel label, const GuiColorHandle color, const Gu
         PopStyleVar(2);
     }
 
-    m_LastItem = oldItem;
-
+    PopCompositeWidget();
     endHorizontalWidget(label.Title);
     PopId();
 
@@ -4769,12 +4793,14 @@ bool Gui::colorPicker(const GuiLabel label, f32 *colPtr, const Color &col, const
     const LayoutElementQueryInfo *hueBarElm = ly->QueryElement(hueBarId);
     const LayoutElementQueryInfo *alphaBarElm = ly->QueryElement(alphaBarId);
 
-    const InteractionFlags pickerFlags = queryAndSetInteraction(
-        pickerElm, InteractionFlag_PressedEvenWhenAwayFromHover | InteractionFlag_DoNotSetLastItem);
-    const InteractionFlags hueBarFlags = queryAndSetInteraction(
-        hueBarElm, InteractionFlag_PressedEvenWhenAwayFromHover | InteractionFlag_DoNotSetLastItem);
-    const InteractionFlags alphaBarFlags = queryAndSetInteraction(
-        alphaBarElm, InteractionFlag_PressedEvenWhenAwayFromHover | InteractionFlag_DoNotSetLastItem);
+    PushCompositeWidget();
+    const InteractionFlags pickerFlags =
+        queryAndSetInteraction(pickerElm, InteractionFlag_PressedEvenWhenAwayFromHover);
+    const InteractionFlags hueBarFlags =
+        queryAndSetInteraction(hueBarElm, InteractionFlag_PressedEvenWhenAwayFromHover);
+    const InteractionFlags alphaBarFlags =
+        queryAndSetInteraction(alphaBarElm, InteractionFlag_PressedEvenWhenAwayFromHover);
+    PopCompositeWidget();
 
     constexpr f32 barWidth = 32.f;
 
@@ -4978,14 +5004,15 @@ LayoutId Gui::drawColorPreview(const Color &col, const f32 size, bool alpha)
         ly->Panel(LyPnPar{.FillColor = Color{s_CheckboardLight}, .Sizing = sfix(hsize)});
 
         ly->EndPanel();
-
-        const LayoutId id = ly->Panel(IdFromStack("__onyx_id_Preview"),
-                                      {.FillColor = col, .Sizing = sfix(size), .SelfOffset = ofix({0.f, size})});
+        const LayoutId id = IdFromStack("__onyx_id_Preview");
+        ly->Panel(id, {.FillColor = col, .Sizing = sfix(size), .SelfOffset = ofix({0.f, size})});
 
         ly->EndPanel();
         return id;
     }
-    return ly->Panel(IdFromStack("__onyx_id_Preview"), {.FillColor = Color{col, 1.f}, .Sizing = sfix(size)});
+    const LayoutId id = IdFromStack("__onyx_id_Preview");
+    ly->Panel(id, {.FillColor = Color{col, 1.f}, .Sizing = sfix(size)});
+    return id;
 }
 
 void Gui::beginTabBar(TabBarData *data, const LayoutId id, const GuiTabBarFlags flags)
@@ -5005,8 +5032,7 @@ void Gui::beginTabBar(TabBarData *data, const LayoutId id, const GuiTabBarFlags 
 
     if (!permaHide)
     {
-        const GuiInteractionQueryFlags iflags =
-            queryAndSetInteraction(ly->QueryElement(hideId), InteractionFlag_DoNotSetLastItem);
+        const GuiInteractionQueryFlags iflags = queryAndSetInteraction(ly->QueryElement(hideId));
         if (iflags & GuiInteractionQueryFlag_Pressed)
             col = GuiColor_SelectableIdle;
         else if (iflags & GuiInteractionQueryFlag_Hovered)
@@ -5238,8 +5264,10 @@ bool Gui::beginTab(TabBarData *data, const GuiLabel label, bool *enabled, const 
     const LayoutId tabId = forDocking ? label.Id : IdFromStack(label.Id);
 
     u32 idx = data->GetTabById(tabId);
-    m_LastItem = {};
-    m_LastItem.Id = label.Id;
+    Layout *ly = m_Active->GetActiveLayout();
+    // should be tabId maybe??
+    if (!IsCompositeWidget())
+        m_LastItem = {label.Id};
 
     if (idx == TKIT_U32_MAX)
     {
@@ -5252,7 +5280,6 @@ bool Gui::beginTab(TabBarData *data, const GuiLabel label, bool *enabled, const 
     tab.Id = tabId;
     tab.TitleText = label.Title.Text;
     tab.TitleCodePoint = label.Title.CodePoint;
-    Layout *ly = m_Active->GetActiveLayout();
 
     const bool mustStartOpen = (flags & GuiTabFlag_StartOpen) && data->OpenId == NullLayoutId;
     const bool opened = data->OpenId == tabId || mustStartOpen;
@@ -5317,8 +5344,9 @@ void Gui::endTab(TabBarData *data)
 void Gui::beginHorizontalWidget(const LayoutId id, const LySz2 &outerSizing, const LySz2 &innerSizing)
 {
     Layout *ly = m_Active->GetActiveLayout();
-    m_LastItem.Id = ly->BeginPanel(
-        id, LyPnPar{.Alignment = CenterLeft, .Sizing = outerSizing, .ChildGap = m_Style[GuiStyle_ChildGap]});
+    ly->BeginPanel(id, LyPnPar{.Alignment = CenterLeft, .Sizing = outerSizing, .ChildGap = m_Style[GuiStyle_ChildGap]});
+    if (!IsCompositeWidget())
+        m_LastItem = {id};
 
     ly->BeginPanel(LyPnPar{.Alignment = CenterLeft, .Sizing = innerSizing, .ChildGap = m_Style[GuiStyle_ChildGap]});
 }
@@ -5992,10 +6020,7 @@ void Gui::TextRaw(const LayoutTextMode mode, const TKit::StringView text)
     const LayoutId id = hasId ? m_NextItem.TextId : LayoutId{NullLayoutId};
     ly->Text(id, text, params);
     if (hasId)
-    {
-        m_LastItem = {};
-        m_LastItem.Id = id;
-    }
+        m_LastItem = {id};
     m_NextItem.Flags = 0;
 }
 void Gui::TextIconRaw(const CodePoint icon, const LayoutTextMode mode, const TKit::StringView text)
@@ -6418,13 +6443,13 @@ void Gui::BeginScroll(const GuiLabel label, const f32v2 &maxSize, const GuiScrol
     if (flags & GuiScrollFlag_Title)
         titleText(ly, label.Title);
 
-    m_LastItem = {};
-    m_LastItem.Id = beginScroll({.Id = id,
-                                 .OuterSizing = outer,
-                                 .ContentSizing = content,
-                                 .ContentPadding = tight ? 0.f : padding,
-                                 .ChildGap = tight ? 0.f : m_Style[GuiStyle_ChildGap],
-                                 .Flags = flags});
+    const LayoutId scid = beginScroll({.Id = id,
+                                       .OuterSizing = outer,
+                                       .ContentSizing = content,
+                                       .ContentPadding = tight ? 0.f : padding,
+                                       .ChildGap = tight ? 0.f : m_Style[GuiStyle_ChildGap],
+                                       .Flags = flags});
+    m_LastItem = {scid};
 }
 void Gui::HorizontalSeparator(const TKit::StringView title)
 {
@@ -6445,11 +6470,30 @@ void Gui::HorizontalSeparator(const TKit::StringView title)
     ly->EndPanel();
 }
 
+void Gui::PushCompositeWidget()
+{
+    if (!IsCompositeWidget())
+        m_LastItem.Element = m_Active->GetActiveLayout()->QueryElement(m_LastItem.Id);
+    m_StateFlags |= StateFlag_CompositeWidget;
+    ++m_CompositeWidgetCounter;
+}
+void Gui::PopCompositeWidget()
+{
+    if (--m_CompositeWidgetCounter == 0)
+        m_StateFlags &= ~StateFlag_CompositeWidget;
+}
+bool Gui::IsCompositeWidget() const
+{
+    return m_StateFlags & StateFlag_CompositeWidget;
+}
+
 bool Gui::PushTree(const GuiLabel label, const GuiTreeFlags flags)
 {
     const LayoutId id = PushId(label.Id);
     Layout *ly = m_Active->GetActiveLayout();
     const bool framed = flags & GuiTreeFlag_Framed;
+    if (!IsCompositeWidget())
+        m_LastItem = {id};
 
     GuiColor col = framed ? GuiColor_TreeIdle : GuiColor_None;
 
@@ -6474,19 +6518,18 @@ bool Gui::PushTree(const GuiLabel label, const GuiTreeFlags flags)
                            .Sizing = sizing,
                            .ChildGap = m_Style[GuiStyle_ChildGap]});
 
-    m_LastItem.Id = ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
-                                               .Alignment = CenterLeft,
-                                               .Sizing = sizing,
-                                               .Shape = rect(m_Style[GuiStyle_TreeRadius]),
-                                               .Padding = m_Style[GuiStyle_HeaderPadding],
-                                               .ChildGap = m_Style[GuiStyle_ChildGap]});
+    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
+                               .Alignment = CenterLeft,
+                               .Sizing = sizing,
+                               .Shape = rect(m_Style[GuiStyle_TreeRadius]),
+                               .Padding = m_Style[GuiStyle_HeaderPadding],
+                               .ChildGap = m_Style[GuiStyle_ChildGap]});
 
     const bool startOpen = flags & GuiTreeFlag_StartOpen;
     const bool opened = checkWidgetState(id, WidgetStateFlag_Opened, startOpen ? WidgetStateFlag_Opened : 0);
 
-    const LayoutId buttonId =
-        ly->BeginPanel(IdFromStack("__onyx_id_Tree_collapse"),
-                       LyPnPar{.Alignment = Center, .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), fit()}});
+    const LayoutId buttonId = IdFromStack("__onyx_id_Tree_collapse");
+    ly->BeginPanel(buttonId, LyPnPar{.Alignment = Center, .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), fit()}});
 
     bool toggleOpen = iflags & GuiInteractionQueryFlag_LeftClicked;
     if (toggleOpen)
@@ -6905,11 +6948,10 @@ GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInf
         if (flags & InteractionFlag_DoNotSetLastItem)
             return outFlags;
 
-        if (flags & InteractionFlag_CombineFlagsOnLastItem)
+        if (IsCompositeWidget())
         {
             m_LastItem.InteractionFlags |= outFlags;
             m_LastItem.FocusFlags |= fflags;
-            m_LastItem.Element = nullptr;
         }
         else
         {
@@ -7938,7 +7980,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         gui->DropDown("Widget", &widget,
                       "Button#CheckBox#RadioButton#Tree#Selectable#HorizontalSlider#HorizontalDrag#"
                       "VerticalSlider#VerticalDrag#ColorEditor#ColorButton#DropDown#InputText#InputNumeric#"
-                      "ProgressBar#Text#ColorPreview#ColorPicker");
+                      "Text#ColorPreview#ColorPicker");
 
         enum : u32
         {
@@ -8033,6 +8075,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
 
         gui->HorizontalSeparator("Hovering info");
         gui->Text("Hovered: {}", hovered);
+        gui->Text("Natively hovered: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_Hovered));
         gui->Text("Blocked by window: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByWindow));
         gui->Text("Blocked by window grab: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByWindowGrab));
         gui->Text("Blocked by pressed item: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByPressedItem));
@@ -8040,7 +8083,6 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         gui->Text("Blocked by popup : {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByPopup));
         gui->Text("Blocked by popup collapse : {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByPopupCollapse));
         gui->Text("Blocked by disabled : {}", bool(fqflags & Onyx::GuiFocusQueryFlag_BlockedByDisabled));
-        gui->Text("Natively hovered: {}", bool(fqflags & Onyx::GuiFocusQueryFlag_Hovered));
 
         gui->HorizontalSeparator("Interaction info");
 
@@ -8061,7 +8103,7 @@ static void drawDemoContents(Gui *gui, GuiFlags &flags, const GuiWindowFlags wfl
         if (iqflags & Onyx::GuiInteractionQueryFlag_Deactivated)
             deactClock.Restart();
 
-        gui->Text("Hovered: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_Hovered));
+        gui->Text("Natively hovered: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_Hovered));
         gui->Text("Pressed: {}", bool(iqflags & Onyx::GuiInteractionQueryFlag_Pressed));
         gui->Text("Left clicked: {:.1f} seconds ago", lclickClock.GetElapsed().AsSeconds());
         gui->Text("Right clicked: {:.1f} seconds ago", rclickClock.GetElapsed().AsSeconds());
