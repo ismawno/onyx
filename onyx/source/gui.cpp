@@ -184,6 +184,9 @@ GuiStyleVariables CreateDefaultGuiVariables()
     vars[GuiStyle_ColorPickerPreviewSize] = 64.f;
     vars[GuiStyle_ColorPickerTooltipSize] = 96.f;
 
+    vars[GuiStyle_ColorPreviewRadius] = 0.f;
+    vars[GuiStyle_WindowRadius] = 0.f;
+
     return vars;
 }
 
@@ -1719,11 +1722,17 @@ bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flag
                 color = collapsed ? GuiColor_WindowBackgroundCollapsed : GuiColor_WindowBackgroundExpanded;
         }
 
+        // only non docked, non native windows are rounded. dock hosts are covered
+        // by their (square) dock nodes and a window with a native window of its own fills it
+        const bool rounded = !ownsNative && !active->IsDockHost();
+        const f32 radius = rounded ? m_Style[GuiStyle_WindowRadius] : 0.f;
+
         ly->BeginPanel(active->Id, LyPnPar{.FillColor = m_Style[color],
                                            .Direction = LayoutDirection_TopToBottom,
                                            .Alignment = TopLeft,
                                            .Sizing = sizing,
                                            .SelfOffset = ofix(pos),
+                                           .Shape = rect(radius),
                                            .ChildOverflow = isRoot ? LayoutOverflow_Clip : LayoutOverflow_Spill,
                                            // .SelfOverflow = isRoot ? LayoutOverflow_None : LayoutOverflow_Spill,
                                            .Padding = active->IsDockHost() ? 0.f : wpadding,
@@ -1735,7 +1744,7 @@ bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flag
                                             InteractionFlag_DoNotSetLastItem);
 
         if (!active->IsDockHost() && !(active->Flags & GuiWindowFlag_NoBorders))
-            drawWindowBorders(active);
+            drawWindowBorders(active, radius, m_Style[color]);
 
         if (!(active->Flags & GuiWindowFlag_NoHeaderBar))
         {
@@ -1884,7 +1893,7 @@ void Gui::addActiveWindow(GuiWindow *win)
     return;
 }
 
-void Gui::drawWindowBorders(GuiWindow *win)
+void Gui::drawWindowBorders(GuiWindow *win, const f32 radius, const Color &background)
 {
     Layout *ly = win->GetActiveLayout();
     const GuiColor interaction = win->Grab.InteractionColor;
@@ -1897,8 +1906,9 @@ void Gui::drawWindowBorders(GuiWindow *win)
     const bool b = ginfo.Flags & ResizeFlag_Bottom;
     const bool t = ginfo.Flags & ResizeFlag_Top;
 
-    const LySz2 hsizing = {sfix(m_Style[GuiStyle_WindowBorderWidth]), grow()};
-    const LySz2 vsizing = {grow(), sfix(m_Style[GuiStyle_WindowBorderWidth])};
+    const f32 bwidth = m_Style[GuiStyle_WindowBorderWidth];
+    const LySz2 hsizing = {sfix(bwidth), grow()};
+    const LySz2 vsizing = {grow(), sfix(bwidth)};
 
     const ResizeEdge left = ResizeEdge_Left;
     const ResizeEdge right = ResizeEdge_Right;
@@ -1907,75 +1917,75 @@ void Gui::drawWindowBorders(GuiWindow *win)
 
     const LayoutFloatingParameters fparams = {.Enable = true, .DrawOnTop = false, .Clip = true};
 
+    // a rounded window gets its idle border from a ring under its contents: a rounded panel of the border color with a
+    // rounded panel of the window background inside it, inset by the border width. the edges then are invisible grab
+    // areas, and the hover/grab highlight is drawn on top of them, stopping short of the corners so that it never
+    // sticks out of the rounding
+    const bool ring = !Math::ApproachesZero(radius) && !Math::ApproachesZero(background.rgba[3]);
+    if (ring)
+    {
+        ly->BeginPanel(LyPnPar{.FillColor = m_Style[idle],
+                               .Sizing = sprop(1.f),
+                               .Shape = rect(radius),
+                               .Floating = fparams,
+                               .SelfOverflow = LayoutOverflow_Spill,
+                               .Padding = bwidth});
+        ly->Panel(LyPnPar{.FillColor = background, .Sizing = grow(), .Shape = rect(Math::Max(radius - bwidth, 0.f))});
+        ly->EndPanel();
+    }
+
     // user data is only used in this case for floating panel promotions not to trigger. we dont want borders promoting
     // to their own windows just because they are floats
 
     const bool isRoot = win->IsRoot();
     const bool gw = !isRoot && (win->Flags & GuiWindowFlag_ChildGrowWidth);
     const bool gh = !isRoot && (win->Flags & GuiWindowFlag_ChildGrowHeight);
-    const auto drawLeftBorder = [&] {
-        ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_LeftToRight,
+
+    // draws one edge. with a null id, it is a highlight only, shortened by inset at both ends
+    const auto drawEdge = [&](const ResizeEdge edge, const LayoutId id, const Color &color, const f32 inset) {
+        const bool vertical = edge == left || edge == right;
+        const bool atEnd = edge == right || edge == top;
+        ly->BeginPanel(LyPnPar{.Direction = vertical ? LayoutDirection_LeftToRight : LayoutDirection_BottomToTop,
                                .Sizing = sprop(1.f),
                                .Floating = fparams,
                                // removed because it doesnt seem to have an effect and tampers with popup resize
                                // announcements (see processWindows() function)
 
                                // .ChildOverflow = LayoutOverflow_Spill,
-                               .SelfOverflow = LayoutOverflow_Spill});
-
-        const LayoutId id = IdFromStack("__onyx_id_Left");
-        ly->Panel(id, LyPnPar{.FillColor = m_Style[l ? interaction : idle], .Sizing = hsizing});
-        ginfo.Ids[left] = isRoot ? id : LayoutId{NullLayoutId};
+                               .SelfOverflow = LayoutOverflow_Spill,
+                               .Padding = vertical ? f32v4{0.f, 0.f, inset, inset} : f32v4{inset, inset, 0.f, 0.f}});
+        if (atEnd)
+            ly->Panel(LyPnPar{.Sizing = grow()});
+        if (id == NullLayoutId)
+            ly->Panel(LyPnPar{.FillColor = color, .Sizing = vertical ? hsizing : vsizing});
+        else
+            ly->Panel(id, LyPnPar{.FillColor = color, .Sizing = vertical ? hsizing : vsizing});
         ly->EndPanel();
     };
-    const auto drawRightBorder = [&] {
-        ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_LeftToRight,
-                               .Sizing = sprop(1.f),
-                               .Floating = fparams,
-                               // .ChildOverflow = LayoutOverflow_Spill,
-                               .SelfOverflow = LayoutOverflow_Spill});
-        ly->Panel(LyPnPar{.Sizing = grow()});
-        const LayoutId id = IdFromStack("__onyx_id_Right");
-        ly->Panel(id, LyPnPar{.FillColor = m_Style[r ? interaction : idle], .Sizing = hsizing});
-        ginfo.Ids[right] = gw ? LayoutId{NullLayoutId} : id;
-        ly->EndPanel();
-    };
-    const auto drawBottomBorder = [&] {
-        ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_BottomToTop,
-                               .Sizing = sprop(1.f),
-                               .Floating = fparams,
-                               // .ChildOverflow = LayoutOverflow_Spill,
-                               .SelfOverflow = LayoutOverflow_Spill});
-
-        const LayoutId id = IdFromStack("__onyx_id_Bottom");
-        ly->Panel(id, LyPnPar{.FillColor = m_Style[b ? interaction : idle], .Sizing = vsizing});
-        ginfo.Ids[bottom] = gh ? LayoutId{NullLayoutId} : id;
-        ly->EndPanel();
-    };
-    const auto drawTopBorder = [&] {
-        ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_BottomToTop,
-                               .Sizing = sprop(1.f),
-                               .Floating = fparams,
-                               // .ChildOverflow = LayoutOverflow_Spill,
-                               .SelfOverflow = LayoutOverflow_Spill});
-        ly->Panel(LyPnPar{.Sizing = grow()});
-        const LayoutId id = IdFromStack("__onyx_id_Top");
-        ly->Panel(id, LyPnPar{.FillColor = m_Style[t ? interaction : idle], .Sizing = vsizing});
-        ginfo.Ids[top] = isRoot ? id : LayoutId{NullLayoutId};
-        ly->EndPanel();
+    const auto drawBorder = [&](const ResizeEdge edge, const bool hovered, const char *name, const bool grabbable) {
+        const LayoutId id = IdFromStack(name);
+        ginfo.Ids[edge] = grabbable ? id : LayoutId{NullLayoutId};
+        if (ring)
+        {
+            drawEdge(edge, id, Color_Transparent, 0.f);
+            if (hovered)
+                drawEdge(edge, NullLayoutId, m_Style[interaction], radius);
+        }
+        else
+            drawEdge(edge, id, m_Style[hovered ? interaction : idle], 0.f);
     };
 
     for (u32 pass = 0; pass < 2; ++pass)
     {
         const bool wantHovered = pass == 1;
         if (l == wantHovered)
-            drawLeftBorder();
+            drawBorder(left, l, "__onyx_id_Left", isRoot);
         if (r == wantHovered)
-            drawRightBorder();
+            drawBorder(right, r, "__onyx_id_Right", !gw);
         if (b == wantHovered)
-            drawBottomBorder();
+            drawBorder(bottom, b, "__onyx_id_Bottom", !gh);
         if (t == wantHovered)
-            drawTopBorder();
+            drawBorder(top, t, "__onyx_id_Top", isRoot);
     }
 }
 
@@ -4641,10 +4651,16 @@ bool Gui::colorDrag(f32 *colPtr, const Color &col, const GuiColorFlags flags)
     {
         PushId(i);
 
+        // the marker is a panel of the marker color with the box inside it, shifted right by the marker width. sharing
+        // the box's radius, the marker follows its rounded corners instead of a square strip leaving gaps at them
         if (markers)
         {
-            ly->BeginPanel(LyPnPar{.Alignment = CenterLeft, .Sizing = {flex(), fit()}});
-            ly->Panel(LyPnPar{.FillColor = colors[i % 4], .Sizing = {sfix(2.f), grow()}});
+            const f32 markerWidth = 2.f;
+            ly->BeginPanel(LyPnPar{.FillColor = colors[i % 4],
+                                   .Alignment = CenterLeft,
+                                   .Sizing = {flex(), fit()},
+                                   .Shape = rect(m_Style[GuiStyle_DragRadius]),
+                                   .Padding = f32v4{markerWidth, 0.f, 0.f, 0.f}});
         }
         if (flags & GuiColorFlag_Float)
             changed |= horizontalDragBox(&colVals[i], 0.01f, 0.f, 1.f, formats->At(i), GuiSliderFlag_ClampOnInput);
@@ -5002,34 +5018,43 @@ bool Gui::colorPicker(const GuiLabel label, f32 *colPtr, const Color &col, const
 LayoutId Gui::drawColorPreview(const Color &col, const f32 size, bool alpha)
 {
     Layout *ly = m_Active->GetActiveLayout();
+    const f32 hsize = 0.5f * size;
+    const f32 radius = Math::Min(m_Style[GuiStyle_ColorPreviewRadius], hsize);
     if (alpha)
     {
-        const f32 hsize = 0.5f * size;
-        ly->BeginPanel(LyPnPar{.Direction = LayoutDirection_TopToBottom, .Alignment = TopLeft, .Sizing = sfix(size)});
+        // the light squares are the rounded background itself. a dark square must only be rounded at its outer corner,
+        // so it is drawn larger than its quadrant, aligned to that corner, and the quadrant clips the other three
+        const auto darkSquare = [&](const vec2<Alignment> &outerCorner) {
+            ly->BeginPanel(LyPnPar{.Alignment = outerCorner, .Sizing = sfix(hsize)});
+            ly->Panel(
+                LyPnPar{.FillColor = Color{s_CheckboardDark}, .Sizing = sfix(hsize + radius), .Shape = rect(radius)});
+            ly->EndPanel();
+        };
+        ly->BeginPanel(LyPnPar{.FillColor = Color{s_CheckboardLight},
+                               .Direction = LayoutDirection_TopToBottom,
+                               .Alignment = TopLeft,
+                               .Sizing = sfix(size),
+                               .Shape = rect(radius)});
 
         // top horizontal checkboard strip
         ly->BeginPanel(LyPnPar{.Sizing = sfix({size, hsize})});
-
-        ly->Panel(LyPnPar{.FillColor = Color{s_CheckboardLight}, .Sizing = sfix(hsize)});
-        ly->Panel(LyPnPar{.FillColor = Color{s_CheckboardDark}, .Sizing = sfix(hsize)});
-
+        ly->Panel(LyPnPar{.Sizing = sfix(hsize)});
+        darkSquare(TopRight);
         ly->EndPanel();
 
         // bottom horizontal checkboard strip
         ly->BeginPanel(LyPnPar{.Sizing = sfix({size, hsize})});
-
-        ly->Panel(LyPnPar{.FillColor = Color{s_CheckboardDark}, .Sizing = sfix(hsize)});
-        ly->Panel(LyPnPar{.FillColor = Color{s_CheckboardLight}, .Sizing = sfix(hsize)});
-
+        darkSquare(BottomLeft);
         ly->EndPanel();
+
         const LayoutId id = IdFromStack("__onyx_id_Preview");
-        ly->Panel(id, {.FillColor = col, .Sizing = sfix(size), .SelfOffset = ofix({0.f, size})});
+        ly->Panel(id, {.FillColor = col, .Sizing = sfix(size), .SelfOffset = ofix({0.f, size}), .Shape = rect(radius)});
 
         ly->EndPanel();
         return id;
     }
     const LayoutId id = IdFromStack("__onyx_id_Preview");
-    ly->Panel(id, {.FillColor = Color{col, 1.f}, .Sizing = sfix(size)});
+    ly->Panel(id, {.FillColor = Color{col, 1.f}, .Sizing = sfix(size), .Shape = rect(radius)});
     return id;
 }
 
@@ -8735,6 +8760,7 @@ void Gui::ShowStyleEditor()
         varSlider("MinimumMenuWidth", GuiStyle_MinimumMenuWidth, 50.f, 500.f);
         varSlider("WindowPadding", GuiStyle_WindowPadding, 0.f, 50.f);
         varSlider("WindowBorderWidth", GuiStyle_WindowBorderWidth, 0.f, 20.f);
+        varSlider("WindowRadius", GuiStyle_WindowRadius, 0.f, 50.f);
         varSlider("HeaderPadding", GuiStyle_HeaderPadding, 0.f, 50.f);
         varSlider("IconWidth", GuiStyle_IconWidth, 0.f, 100.f);
         varSlider("BorderHoverPadding", GuiStyle_BorderHoverPadding, 0.f, 50.f);
@@ -8758,6 +8784,7 @@ void Gui::ShowStyleEditor()
         varSlider("HintOpacity", GuiStyle_HintOpacity, 0.f, 1.f);
         varSlider("CursorOpacity", GuiStyle_CursorOpacity, 0.f, 1.f);
         varSlider("ColorPreviewSize", GuiStyle_ColorPreviewSize, 10.f, 300.f);
+        varSlider("ColorPreviewRadius", GuiStyle_ColorPreviewRadius, 0.f, 50.f);
         varSlider("ColorTooltipSize", GuiStyle_ColorTooltipSize, 10.f, 300.f);
         varSlider("ColorDragTooltipSize", GuiStyle_ColorDragTooltipSize, 10.f, 300.f);
         varSlider("ColorPickerSize", GuiStyle_ColorPickerSize, 50.f, 500.f);

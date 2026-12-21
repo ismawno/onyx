@@ -460,14 +460,14 @@ static ProjectLauncherResult runProjectLauncher()
 }
 
 // TODO(Isma): Steps that need doing:
-// - a more professional looking theme?
-// - finish undo/redo. implement it along the way
-// - project settings. make them a full gui window, add the Window menu item
 // - light entities/shadows etc
-// - image components
-// - materials
+// - asset browser: filesystem
 // - asset browser: scenes
-// - asset browser: images/textures
+// - asset browser: images
+// - asset browser: materials
+// - image slots
+// - material slots
+// - material editor
 // - shader hooks/hot reload
 // TODO(Isma): igual no usar onyx device/graph device como una env var?? exponerlo como param
 // TODO(Isma): wireframe

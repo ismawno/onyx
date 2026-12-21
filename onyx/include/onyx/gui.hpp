@@ -444,6 +444,10 @@ enum GuiStyleVariable : u8
     GuiStyle_ColorPickerPreviewSize,
     GuiStyle_ColorPickerTooltipSize,
 
+    GuiStyle_ColorPreviewRadius,
+
+    GuiStyle_WindowRadius,
+
     GuiStyle_Count,
 
     GuiStyle_DragRadius = GuiStyle_SliderRadius,
@@ -2588,7 +2592,7 @@ class Gui
     void assignNativeWindowSomehow(GuiWindow *win, bool avoidPromotion = false);
 
     void addActiveWindow(GuiWindow *win);
-    void drawWindowBorders(GuiWindow *win);
+    void drawWindowBorders(GuiWindow *win, f32 radius = 0.f, const Color &background = Color_Transparent);
     GuiInteractionQueryFlags iconButtonWithInteraction(LayoutId id, CodePoint code, LySz ysizing = LySz::Fit(),
                                                        GuiColor idle = GuiColor_None, InteractionFlags flags = 0);
     bool iconButton(const LayoutId id, const CodePoint code, const LySz ysizing = LySz::Fit(),
