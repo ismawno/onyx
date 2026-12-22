@@ -2022,7 +2022,9 @@ void Gui::drawWindowBorders(GuiWindow *win, const f32 radius, const Color &backg
 // Alignment_Center for neither (BottomCenter squares the bottom, BottomRight the bottom and the right). the pieces do
 // not overlap, so that translucent colors do not blend twice: the rounded fill shifted by the radius toward the square
 // sides, clipped to the panel, and a square strip as thick as the radius covering what is left on each square side.
-// they all draw under the contents
+// they all draw under the contents. every edge where two pieces meet is a clip edge, never the edge of a drawn shape:
+// clip rects are half open, so a pixel whose center falls exactly on such an edge is drawn by exactly one piece, while
+// a shape edge and a clip edge at the same spot may both leave it out (a 1px seam at half pixel positions)
 void Gui::fillRoundedExcept(Layout *ly, const Color &color, const f32 radius, const LyAlg2 &square)
 {
     const LayoutFloatingParameters fparams = {.Enable = true, .DrawOnTop = false, .Clip = true};
@@ -2057,10 +2059,17 @@ void Gui::fillRoundedExcept(Layout *ly, const Color &color, const f32 radius, co
         if (axis == 0)
             offset[1] = shift[1];
 
+        // the strip is a clip region. the fill inside reaches past its inner edge (twice as thick, aligned to the side)
+        // and is moved back by the same offset, so that only clip edges are left where the strip meets other pieces
+        LySz2 fsizing = grow();
+        fsizing[axis] = sfix(2.f * radius);
+
         LayoutFloatingParameters sparams = fparams;
         sparams.Attachment = side;
         sparams.Alignment = side;
-        ly->Panel(LyPnPar{.FillColor = color, .Sizing = sizing, .SelfOffset = ofix(offset), .Floating = sparams});
+        ly->BeginPanel(LyPnPar{.Alignment = side, .Sizing = sizing, .SelfOffset = ofix(offset), .Floating = sparams});
+        ly->Panel(LyPnPar{.FillColor = color, .Sizing = fsizing, .SelfOffset = ofix(-offset)});
+        ly->EndPanel();
     }
 }
 

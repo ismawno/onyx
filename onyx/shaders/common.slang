@@ -108,7 +108,8 @@ bool CheckWorldClip(const f32v2 worldPos, const WorldRect2D rect)
     const f32 e0 = dot(edg0, edg0);
     const f32 e1 = dot(edg1, edg1);
 
-    return d0 > 0.f && d0 < e0 && d1 > 0.f && d1 < e1;
+    // half open: a fragment exactly on the edge shared by two adjacent clip rects belongs to exactly one of them
+    return d0 >= 0.f && d0 < e0 && d1 >= 0.f && d1 < e1;
 }
 
 bool CheckWorldClip(const f32v3 worldPos, const WorldRect3D rect)
@@ -131,7 +132,8 @@ bool CheckWorldClip(const f32v3 worldPos, const WorldRect3D rect)
     const f32 e1 = dot(edg1, edg1);
     const f32 e2 = dot(edg2, edg2);
 
-    return d0 > 0.f && d0 < e0 && d1 > 0.f && d1 < e1 && d2 > 0.f && d2 < e2;
+    // half open: a fragment exactly on the edge shared by two adjacent clip rects belongs to exactly one of them
+    return d0 >= 0.f && d0 < e0 && d1 >= 0.f && d1 < e1 && d2 >= 0.f && d2 < e2;
 }
 
 f32 ComputeDepth(const u32 depthCounter)
