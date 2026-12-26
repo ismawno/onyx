@@ -228,7 +228,8 @@ static bool drawProjectLauncher(Onyx::Gui *gui, ProjectLauncherDrawInfo &info, P
         const bool exists = TKit::PathExists(ppath);
         const auto create = [&] {
             res.Project.Path = ppath;
-            res.Project.Assets.RegisterBuiltins();
+            res.Project.Assets.Registry.RegisterBuiltins();
+            res.Project.Assets.ChangeDir(res.Project.GetAssetsPath());
             if (info.DefaultScene)
             {
                 if (info.StartDimension == D2)
@@ -461,9 +462,14 @@ static ProjectLauncherResult runProjectLauncher()
 }
 
 // TODO(Isma): Improve rounded tabs, have the borders a bit wider
+// TODO(Isma): Expose circle parameters in layout.hpp, in the shapes, then ask for the transparent window bckg fix,
+// regarding the borders and the rings
+// TODO(Isma): We need selection boxes for the asset browser and entities :(
 // TODO(Isma): Steps that need doing:
 // - light entities/shadows etc
 // - asset browser: filesystem
+// - asset browser: create file/create dir/delete file/delete dir - icons to create/delete
+// - asset browser: breadcrums/double click navigate to other folders
 // - asset browser: scenes
 // - asset browser: images
 // - asset browser: materials
@@ -501,10 +507,20 @@ static void setProject(const Project &p)
     s_Editor->Project = p;
 }
 
+constexpr Onyx::CodePoint FolderIcon = 0x1F5C0;
+constexpr Onyx::CodePoint FileIcon = 0x1F5CE;
+constexpr Onyx::CodePoint PlusIcon = 0x1F7A3;
+constexpr Onyx::CodePoint BinIcon = 0x1F5D1;
+
 bool Initialize()
 {
     Onyx::Initialize();
-    Onyx::Resources_CreateDefault();
+    Onyx::DefaultResourcesOptions opts{};
+    opts.FontOpts.CharSet.Load(FolderIcon);
+    opts.FontOpts.CharSet.Load(FileIcon);
+    opts.FontOpts.CharSet.Load(PlusIcon);
+    opts.FontOpts.CharSet.Load(BinIcon);
+    Onyx::Resources_CreateDefault(opts);
 
     s_Editor.Construct();
 
@@ -1072,7 +1088,7 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
                 TKit::StackArray<TKit::TierString> names{};
                 TKit::StackArray<Uuid> uuids{};
 
-                AssetRegistry &assets = s_Editor->Project.Assets;
+                AssetRegistry &assets = s_Editor->Project.Assets.Registry;
                 names.Reserve(assets.Entries.GetSize());
                 uuids.Reserve(assets.Entries.GetSize());
 
@@ -1393,7 +1409,7 @@ static void drawEntityWindow()
 
         if (gui->BeginPopup("Components"))
         {
-            AssetRegistry &assets = s_Editor->Project.Assets;
+            AssetRegistry &assets = s_Editor->Project.Assets.Registry;
             const Onyx::DefaultResources &defRes = Onyx::Resources_GetDefault();
             const MeshComponent<D2> defMesh2 = {assets.Load(BuiltinResource_Quad2), defRes.Resources2.Stadium};
             const MeshComponent<D3> defMesh3 = {assets.Load(BuiltinResource_Quad3), defRes.Resources3.Capsule};
@@ -1457,6 +1473,81 @@ static void drawAssetBrowserWindow()
     PanelInfo &pinfo = s_Editor->Panels[Panel_AssetBrowser];
     if (gui->BeginWindow(pinfo.Label, &pinfo.Enabled))
     {
+        static Onyx::CodePoint creatingIcon = Onyx::NullCodePoint;
+        AssetBrowser &browser = s_Editor->Project.Assets;
+        if (gui->BeginPopup("Create##Asset"))
+        {
+            if (gui->MenuItem("New directory"))
+                creatingIcon = FolderIcon;
+            gui->EndPopup();
+        }
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+        if (gui->Button(PlusIcon))
+            gui->OpenPopup("Create##Asset");
+        gui->BeginDisabled(browser.SelectedEntry.IsEmpty());
+        if (gui->Button(BinIcon))
+        {
+            const auto res = TKit::RemoveAll(browser.SelectedEntry);
+            TKIT_LOG_ERROR_IF(!res, "[ONYX][ENGINE] Failed to delete entry at '{}' with error: {}",
+                              browser.SelectedEntry, TKit::ToString(res.GetError()));
+            browser.SelectedEntry = {};
+        }
+        gui->EndDisabled();
+        gui->PopPanel();
+
+        constexpr f32 iconSize = 72.f;
+
+        const auto forEach = [&](const TKit::TierPath &path) {
+            const Onyx::CodePoint icon = TKit::IsDirectory(path) ? FolderIcon : FileIcon;
+            const bool selected = path == browser.SelectedEntry;
+            if (gui->BeginSelectable(path.GetString(), selected, Onyx::GuiSelectableFlag_SpanLabelWidth))
+                browser.SelectedEntry = selected ? TKit::TierPath{} : path;
+
+            gui->PushPanel(Onyx::Alignment_Center, Onyx::LayoutSizing::Fit());
+
+            gui->PushStyleVar(Onyx::GuiStyle_UnicodeSize, iconSize);
+            gui->Icon(icon);
+            gui->PopStyleVar();
+
+            gui->TextRaw(path.GetFilename().GetString());
+            gui->PopPanel();
+
+            gui->EndSelectable();
+        };
+
+        gui->PushPanel(Onyx::LayoutDirection_LeftToRight);
+        if (creatingIcon != Onyx::NullCodePoint)
+        {
+            gui->PushPanel(Onyx::Alignment_Center, Onyx::LayoutSizing::Fit());
+            gui->PushStyleVar(Onyx::GuiStyle_UnicodeSize, iconSize);
+            gui->Icon(creatingIcon);
+            gui->PopStyleVar();
+
+            static char buf[32] = {0};
+            gui->SetNextItemActive(Onyx::GuiCondition_Appearing);
+            if (gui->InputText("##Name", buf, 32, "Name",
+                               Onyx::GuiInputFlag_EnterReturnsTrue | Onyx::GuiInputFlag_EscapeEndsEdit))
+            {
+                const TKit::TierPath path = browser.CurrentDir / buf;
+                if (!path.IsEmpty())
+                {
+                    const auto res = TKit::CreateDirectory(path);
+                    TKIT_LOG_ERROR_IF(!res, "[ONYX][ENGINE] Failed to create at '{}' directory with error: {}", path,
+                                      TKit::ToString(res.GetError()));
+                }
+                buf[0] = 0;
+                creatingIcon = Onyx::NullCodePoint;
+            }
+            else if (gui->IsItemDeactivated())
+            {
+                buf[0] = 0;
+                creatingIcon = Onyx::NullCodePoint;
+            }
+            gui->PopPanel();
+        }
+        ONYX_LOG_EXPRESSION_ERROR(browser.ForEachDir(forEach));
+        gui->PopPanel();
+
         gui->EndWindow();
     }
 }
@@ -1516,7 +1607,7 @@ static bool drawListBox(ListBox &params)
     {
         const bool canAdd = params.CanAdd;
         gui->BeginDisabled(!canAdd);
-        if (gui->Button("+"))
+        if (gui->Button(PlusIcon))
             params.OnAdd();
         gui->EndDisabled();
 
@@ -1528,7 +1619,7 @@ static bool drawListBox(ListBox &params)
     {
         const bool exceeds = *selected >= labels.GetSize();
         gui->BeginDisabled(!params.CanRemove || exceeds);
-        if (gui->Button("-", Onyx::GuiButtonFlag_SpanFullWidth))
+        if (gui->Button(BinIcon, Onyx::GuiButtonFlag_SpanFullWidth))
             params.OnRemove();
         gui->EndDisabled();
 

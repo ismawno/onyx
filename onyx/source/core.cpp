@@ -172,7 +172,7 @@ Graph::CommandPool GetTransientGraphicsCommandPool()
 
 struct DescriptorData
 {
-    ten<Graph::DescriptorSetLayout, D_Count, RenderPass_Count> Layouts{};
+    ten<Graph::DescriptorSetLayout, Dimension_Count, RenderPass_Count> Layouts{};
     TKit::FixedArray<Graph::DescriptorSetLayout, StandalonePass_Count> StandaloneLayouts{};
 };
 

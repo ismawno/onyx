@@ -336,8 +336,8 @@ struct StandalonePipelineData
 
 struct LayoutData
 {
-    ten<Graph::PipelineLayout, D_Count, RenderPass_Count> Layouts{};
-    ten<ShaderData, D_Count, RenderPass_Count> Shaders{};
+    ten<Graph::PipelineLayout, Dimension_Count, RenderPass_Count> Layouts{};
+    ten<ShaderData, Dimension_Count, RenderPass_Count> Shaders{};
 
     Graph::Shader FullPassVertexShader = Graph::NullHandle;
     TKit::FixedArray<StandalonePipelineData, StandalonePass_Count> Standalone{};
@@ -949,7 +949,7 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
     gatherShaderArgs(args, searchPaths);
 #    endif
 
-    const TKit::FixedArray<TKit::TierString, D_Count> dimNames = {"2D", "3D"};
+    const TKit::FixedArray<TKit::TierString, Dimension_Count> dimNames = {"2D", "3D"};
     const TKit::FixedArray<TKit::TierString, Geometry_Count> geoNames = {"circle", "static", "parametric", "dynamic",
                                                                          "glyph"};
     const TKit::FixedArray<TKit::TierString, RenderPass_Count> passNames = {"flat", "shaded", "shadow"};
@@ -984,7 +984,7 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
     constexpr Graph::EntryPoint fragmentEntry = {"mainFS", Graph::ShaderStageFlag_Fragment};
 
     // module names and the module array must not reallocate, since the compilation specs point into them
-    constexpr u32 combinations = u32(Geometry_Count) * u32(RenderPass_Count) * u32(D_Count);
+    constexpr u32 combinations = u32(Geometry_Count) * u32(RenderPass_Count) * u32(Dimension_Count);
     TKit::FixedArray<TKit::TierString, combinations> names{};
     // one extra for the full vertex pass, and another extra for possible hook module
     TKit::FixedArray<Graph::ShaderModule, combinations + StandalonePass_Count + 2> modules{};
@@ -992,7 +992,7 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
     u32 index = 0;
     for (u32 geo = 0; geo < Geometry_Count; ++geo)
         for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
-            for (u32 dim = 0; dim < D_Count; ++dim)
+            for (u32 dim = 0; dim < Dimension_Count; ++dim)
                 // ahh yes, the cache friendliness here
                 if (opts.Variants[dim][rpass][geo])
                 {
@@ -1242,7 +1242,7 @@ static void createShaders()
 #ifdef ONYX_COMPILE_SHADERS_AT_RUNTIME
     ONYX_CHECK_RESULT(Renderer_CompileShaders(ShaderCompileInfo{ShaderCompileOptions::Full()}));
 #else
-    for (u32 dim = 0; dim < D_Count; ++dim)
+    for (u32 dim = 0; dim < Dimension_Count; ++dim)
         for (u32 geo = 0; geo < Geometry_Count; ++geo)
             for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
             {

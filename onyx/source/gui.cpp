@@ -1553,14 +1553,14 @@ bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flag
     const bool hasCond = active->HasCondition(m_NextWindow.Condition);
     if ((nwFlags & NextWindowFlag_Size) && hasCond)
     {
-        active->AvailableConditions &= ~m_NextWindow.Condition;
+        active->UpdateConditions(m_NextWindow.Condition);
         active->Size = m_NextWindow.Size;
         if (ownsNative)
             active->SyncNativeSize();
     }
     if (activeOwnsLayout && (nwFlags & NextWindowFlag_Position) && hasCond)
     {
-        active->AvailableConditions &= ~m_NextWindow.Condition;
+        active->UpdateConditions(m_NextWindow.Condition);
         const f32v2 pos = m_NextWindow.ScreenPos + m_NextWindow.RelativeOffset * active->Size;
         if (ownsNative)
         {
@@ -1723,10 +1723,14 @@ bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flag
                 color = collapsed ? GuiColor_WindowBackgroundCollapsed : GuiColor_WindowBackgroundExpanded;
         }
 
-        // only non docked, non native windows are rounded. dock hosts are covered
-        // by their (square) dock nodes and a window with a native window of its own fills it
-        const bool rounded = !ownsNative && !active->IsDockHost();
-        const f32 radius = rounded ? m_Style[GuiStyle_WindowRadius] : 0.f;
+        // only non docked, non native windows are rounded: a window with a native window of its own fills it. see
+        // getDockHostRadius() for dock hosts
+        const bool isHost = active->IsDockHost();
+        f32 radius = 0.f;
+        if (isHost)
+            radius = getDockHostRadius(active);
+        else if (!ownsNative)
+            radius = m_Style[GuiStyle_WindowRadius];
 
         ly->BeginPanel(active->Id, LyPnPar{.FillColor = m_Style[color],
                                            .Direction = LayoutDirection_TopToBottom,
@@ -1744,7 +1748,8 @@ bool Gui::beginWindow(GuiWindow *active, bool *opened, const GuiWindowFlags flag
                                             InteractionFlag_DoNotSetActiveId | InteractionFlag_DoNotSetDraggedId |
                                             InteractionFlag_DoNotSetLastItem);
 
-        if (!active->IsDockHost() && !(active->Flags & GuiWindowFlag_NoBorders))
+        // the borders of a square dock host are drawn on top of its nodes instead, in beginDockHost()
+        if (!(active->Flags & GuiWindowFlag_NoBorders) && (!isHost || !Math::ApproachesZero(radius)))
             drawWindowBorders(active, radius, m_Style[color]);
 
         if (!(active->Flags & GuiWindowFlag_NoHeaderBar))
@@ -2045,32 +2050,33 @@ void Gui::fillRoundedExcept(Layout *ly, const Color &color, const f32 radius, co
     ly->EndPanel();
 
     for (u32 axis = 0; axis < 2; ++axis)
-    {
-        if (square[axis] == Alignment_Center)
-            continue;
-        LySz2 sizing = sprop(1.f);
-        sizing[axis] = sfix(radius);
-        LyAlg2 side = Center;
-        side[axis] = square[axis];
+        if (square[axis] != Alignment_Center)
+        {
+            LySz2 sizing = sprop(1.f);
+            sizing[axis] = sfix(radius);
+            LyAlg2 side = Center;
+            side[axis] = square[axis];
 
-        // with both a left/right and a top/bottom square side, the left/right strip moves off the top/bottom one by the
-        // radius (and the panel clips it) so that the two strips do not overlap at the shared corner
-        f32v2 offset{0.f};
-        if (axis == 0)
-            offset[1] = shift[1];
+            // with both a left/right and a top/bottom square side, the left/right strip moves off the top/bottom one by
+            // the radius (and the panel clips it) so that the two strips do not overlap at the shared corner
+            f32v2 offset{0.f};
+            if (axis == 0)
+                offset[1] = shift[1];
 
-        // the strip is a clip region. the fill inside reaches past its inner edge (twice as thick, aligned to the side)
-        // and is moved back by the same offset, so that only clip edges are left where the strip meets other pieces
-        LySz2 fsizing = grow();
-        fsizing[axis] = sfix(2.f * radius);
+            // the strip is a clip region. the fill inside reaches past its inner edge (twice as thick, aligned to the
+            // side) and is moved back by the same offset, so that only clip edges are left where the strip meets other
+            // pieces
+            LySz2 fsizing = grow();
+            fsizing[axis] = sfix(2.f * radius);
 
-        LayoutFloatingParameters sparams = fparams;
-        sparams.Attachment = side;
-        sparams.Alignment = side;
-        ly->BeginPanel(LyPnPar{.Alignment = side, .Sizing = sizing, .SelfOffset = ofix(offset), .Floating = sparams});
-        ly->Panel(LyPnPar{.FillColor = color, .Sizing = fsizing, .SelfOffset = ofix(-offset)});
-        ly->EndPanel();
-    }
+            LayoutFloatingParameters sparams = fparams;
+            sparams.Attachment = side;
+            sparams.Alignment = side;
+            ly->BeginPanel(
+                LyPnPar{.Alignment = side, .Sizing = sizing, .SelfOffset = ofix(offset), .Floating = sparams});
+            ly->Panel(LyPnPar{.FillColor = color, .Sizing = fsizing, .SelfOffset = ofix(-offset)});
+            ly->EndPanel();
+        }
 }
 
 // TODO(Isma): Too much repetition between this and Button()
@@ -2557,6 +2563,11 @@ u32 Gui::processWindows()
             m_DockSource = m_Grabbed;
             p += md;
             gpos = p;
+
+            // undocking the opened tab brings up the window that was hidden behind it, which raises itself above the
+            // window being dragged. doing this, we bring the dragged to front constantly
+            if (m_Grabbed->GetLayer() + 1 != m_LayerCount)
+                m_Grabbed->SetLayer(toTop());
         }
         else if (resize)
         {
@@ -3195,7 +3206,8 @@ bool DockNode::CanUndock() const
         for (GuiWindow *win : Windows)
             if (win->Flags & GuiWindowFlag_NoUndocking)
                 return false;
-        return true;
+        // we cannot undock nodes that are empty
+        return !Windows.IsEmpty();
     }
     return Children[0]->CanUndock() && Children[1]->CanUndock();
 }
@@ -3369,6 +3381,16 @@ bool Gui::canDockingHappen(const GuiWindow *target) const
 {
     const GuiWindow *source = m_DockSource;
     const bool dockingEnabled = Flags & GuiFlag_Docking;
+
+    // the target is the second hovered window, which is usually under the source. but if something else covers the
+    // source (it can happen right after undocking, before the source is brought to top. for example when grabbing an
+    // opened tab outside in a 2-tab bar, the other becomes a full window, and is brought to the top in the next frame,
+    // on top of the one that just undocked), the second one is the source itself or something that lives inside of it,
+    // and a window cannot be docked into itself
+    for (const GuiWindow *win = target; source && win; win = win->IsDocked() ? win->DockRoot->Host : win->Parent)
+        if (win == source)
+            return false;
+
     const bool dockAttempt = dockingEnabled && source && (source->Flags & WindowInternalFlag_HeaderGrabbed);
 
     const bool dockAllowed = dockAttempt && !((source->Flags | target->Flags) & GuiWindowFlag_NoDocking);
@@ -3376,6 +3398,28 @@ bool Gui::canDockingHappen(const GuiWindow *target) const
     const bool submissionOk = dockAllowed && (!(target->Flags & WindowInternalFlag_DockSpaceSubmissionOrderMatters) ||
                                               target->SubmissionOrder < source->SubmissionOrder);
     return submissionOk;
+}
+
+// borderless hosts stay square, which includes the full screen dockspace. so do transparent ones, as the rounded border
+// is a ring that needs a background to be drawn against
+f32 Gui::getDockHostRadius(const GuiWindow *host) const
+{
+    if (host->Flags &
+        (GuiWindowFlags(WindowInternalFlag_OwnsNative) | GuiWindowFlag_NoBorders | GuiWindowFlag_NoBackground))
+        return 0.f;
+
+    const GuiColor color =
+        (host->Flags & WindowInternalFlag_DockSpace) ? GuiColor_DockSpaceBackground : GuiColor_WindowBackgroundExpanded;
+    return Math::ApproachesZero(m_Style[color].rgba[3]) ? 0.f : m_Style[GuiStyle_WindowRadius];
+}
+
+// the value a variable had before any PushStyleVar()
+f32 Gui::getBaseStyleVar(const GuiStyleVariable var) const
+{
+    for (const StyleBackup &b : m_StyleStack)
+        if (b.Index == var)
+            return b.Old;
+    return m_Style[var];
 }
 
 void Gui::beginDockHost(GuiWindow *host, const GuiWindowFlags flags, const bool redirectedByHostedWindow)
@@ -3388,16 +3432,17 @@ void Gui::beginDockHost(GuiWindow *host, const GuiWindowFlags flags, const bool 
                     flags | GuiWindowFlag_NoHeaderBar | GuiWindowFlag_NoCollapse | GuiWindowFlag_NoCloseButton, {},
                     redirectedByHostedWindow),
         true, "[ONYX][GUI] If a window is docked, its parent window must not be collapsed");
-    buildDockHostHierarchy(host);
+    buildDockHostHierarchy(host, redirectedByHostedWindow);
 
-    if (!(host->Flags & (GuiWindowFlags(WindowInternalFlag_MultipleAppends) | GuiWindowFlag_NoBorders)))
+    if (!(host->Flags & (GuiWindowFlags(WindowInternalFlag_MultipleAppends) | GuiWindowFlag_NoBorders)) &&
+        Math::ApproachesZero(getDockHostRadius(host)))
         drawWindowBorders(host);
 
     PopId();
     m_IdStack = std::move(backup);
 }
 
-void Gui::buildDockHostHierarchy(GuiWindow *dockHost)
+void Gui::buildDockHostHierarchy(GuiWindow *dockHost, const bool redirectedByHostedWindow)
 {
     ASSERT_WITH_WINDOW(dockHost, !dockHost->IsDocked(), "[ONYX][GUI] A dock host cannot be directly docked");
     ASSERT_WITH_WINDOW(dockHost, dockHost->IsDockHost(), "[ONYX][GUI] Passed window must be a dock host");
@@ -3416,8 +3461,53 @@ void Gui::buildDockHostHierarchy(GuiWindow *dockHost)
     const bool hostAllowsBckg =
         dockHost->Flags & (GuiWindowFlag_NoBackground | GuiWindowFlags(WindowInternalFlag_DockSpace));
 
-    const f32 cpadding = m_Style[GuiStyle_ContentAreaPadding];
-    const f32 cgap = m_Style[GuiStyle_ChildGap];
+    // when redirected, the host is begun by whichever of its windows comes first, and the style the user pushed for
+    // that window must not leak into the nodes of all the others
+    const auto getVar = [&](const GuiStyleVariable var) {
+        return redirectedByHostedWindow ? getBaseStyleVar(var) : m_Style[var];
+    };
+    const f32 cpadding = getVar(GuiStyle_ContentAreaPadding);
+    const f32 cgap = getVar(GuiStyle_ChildGap);
+
+    const f32 radius = getDockHostRadius(dockHost);
+    const bool rounded = !Math::ApproachesZero(radius);
+
+    // the background of a leaf node in a rounded host. it leaves the host's borders uncovered, which are drawn below,
+    // and rounds the corners it shares with the host
+    const auto drawRoundedBackground = [&](const DockNode *node, const Color &color) {
+        const DockNode *root = dockHost->DockRoot;
+        const f32v2 &rpos = root->ReadOnlyPosition;
+        const f32v2 &rsize = root->ReadOnlySize;
+        const f32v2 &ppos = node->Parent ? node->Parent->ReadOnlyPosition : rpos;
+
+        // positions are top left corners, with y pointing upwards
+        f32v2 pos = node->ReadOnlyPosition;
+        f32v2 size = node->ReadOnlySize;
+
+        const bool l = Math::Approximately(pos[0], rpos[0], 0.5f);
+        const bool r = Math::Approximately(pos[0] + size[0], rpos[0] + rsize[0], 0.5f);
+        const bool t = Math::Approximately(pos[1], rpos[1], 0.5f);
+        const bool b = Math::Approximately(pos[1] - size[1], rpos[1] - rsize[1], 0.5f);
+
+        const f32 bwidth = m_Style[GuiStyle_WindowBorderWidth];
+        pos += f32v2{l ? bwidth : 0.f, t ? -bwidth : 0.f};
+        size -= f32v2{f32(l + r) * bwidth, f32(t + b) * bwidth};
+
+        LyAlg2 square = Center;
+        if (l != r)
+            square[0] = l ? Alignment_Right : Alignment_Left;
+        if (t != b)
+            square[1] = t ? Alignment_Bottom : Alignment_Top;
+
+        const bool hasCorner = (l || r) && (t || b);
+        ly->BeginPanel(LyPnPar{
+            .Sizing = sfix(Math::Max(size, f32v2{0.f})),
+            .SelfOffset = ofix(pos - ppos),
+            .Floating = {
+                .Enable = true, .DrawOnTop = false, .Clip = true, .Attachment = TopLeft, .Alignment = TopLeft}});
+        fillRoundedExcept(ly, color, hasCorner ? Math::Max(radius - bwidth, 0.f) : 0.f, square);
+        ly->EndPanel();
+    };
 
     // this is done because borders must be drawn on top of everything, but cannot be floats drawn on top because they
     // would draw on top of other windows
@@ -3465,8 +3555,11 @@ void Gui::buildDockHostHierarchy(GuiWindow *dockHost)
                 sizing = p->Axis == LayoutAxis_Horizontal ? srel({1.f, ratio}) : srel({ratio, 1.f});
             }
 
+            if (rounded && childHasBckg)
+                drawRoundedBackground(node, bckg);
+
             node->ContentId = nodeId;
-            ly->BeginPanel(nodeId, LyPnPar{.FillColor = bckg,
+            ly->BeginPanel(nodeId, LyPnPar{.FillColor = rounded ? Color_Transparent : bckg,
                                            .Direction = LayoutDirection_TopToBottom,
                                            .Alignment = TopLeft,
                                            .Sizing = sizing,
@@ -7115,7 +7208,7 @@ GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInf
     GuiFocusQueryFlags fflags = GuiFocusQueryFlag_Queried;
 
     const auto finish = [&] {
-        m_NextItem.Flags &= ~NextItemFlag_HasActivationKey;
+        m_NextItem.Flags &= ~(NextItemFlag_HasActivationKey | NextItemFlag_Active);
         if (flags & InteractionFlag_DoNotSetLastItem)
             return outFlags;
 
@@ -7133,7 +7226,11 @@ GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInf
         return outFlags;
     };
     if (!elm)
+    {
+        if (m_NextItem.Flags & NextItemFlag_Active)
+            m_NextItem.AvailableConditions |= GuiCondition_Appearing;
         return finish();
+    }
 
     TKIT_ASSERT(m_CurrentPopupDepth <= m_PopupStack.GetSize(),
                 "[ONYX][GUI] Popup depth ({}) must not be greater than popup stack ({})", m_CurrentPopupDepth,
@@ -7325,6 +7422,11 @@ GuiInteractionQueryFlags Gui::queryAndSetInteraction(const LayoutElementQueryInf
     {
         m_StateFlags |= StateFlag_DraggedIdMustPersist;
         outFlags |= GuiInteractionQueryFlag_DragSource;
+    }
+    if ((m_NextItem.Flags & NextItemFlag_Active) && m_NextItem.ConditionsMet())
+    {
+        m_NextItem.UpdateConditions();
+        m_ActiveId = elm->Id;
     }
 
     if (m_ActiveId == elm->Id)

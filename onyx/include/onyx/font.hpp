@@ -181,7 +181,7 @@ struct FontInfo
 
         if (text.IsEmpty())
         {
-            TKIT_EACH_LIKE_DECIDE(func(WalkInfo{nullptr, TKIT_U32_MAX, 0, TKIT_U32_MAX, 0.f, 0.f, 0.f, 0.f, true}));
+            TKIT_EACH_LIKE_DECIDE(func(WalkInfo{nullptr, TKIT_U32_MAX, 0, NullCodePoint, 0.f, 0.f, 0.f, 0.f, true}));
             TKIT_EACH_LIKE_END(true);
         }
 
@@ -197,7 +197,7 @@ struct FontInfo
         for (u32 i = 0; i < text.GetSize();)
         {
             const u32 nextIdx = i + bcount;
-            const CodePoint nextCode = nextIdx < text.GetSize() ? DecodeUTF8(&text[nextIdx], &bcount) : TKIT_U32_MAX;
+            const CodePoint nextCode = nextIdx < text.GetSize() ? DecodeUTF8(&text[nextIdx], &bcount) : NullCodePoint;
             const bool nline = code == '\n';
             if (nline || code == '\r')
             {
@@ -234,7 +234,7 @@ struct FontInfo
         }
 
         TKIT_EACH_LIKE_DECIDE(
-            func(WalkInfo{nullptr, TKIT_U32_MAX, lindex, TKIT_U32_MAX, pen, 0.f, inkLeft, inkRight, true}));
+            func(WalkInfo{nullptr, TKIT_U32_MAX, lindex, NullCodePoint, pen, 0.f, inkLeft, inkRight, true}));
         TKIT_EACH_LIKE_END(true);
     }
 

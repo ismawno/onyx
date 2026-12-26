@@ -31,7 +31,7 @@ Result<> Project::LoadScene(const Uuid id)
                 const auto res = std::from_chars(str.begin(), str.end(), candidate.Value);
                 if (res.ec == std::errc{} && candidate == id)
                 {
-                    const auto res = SceneData::Deserialize(path, Assets);
+                    const auto res = SceneData::Deserialize(path, Assets.Registry);
                     TKIT_RETURN_ON_ERROR(res);
                     CurrentScene = *res;
                     return Result<>::Ok();
@@ -78,38 +78,6 @@ Result<> Project::Serialize()
     const TKit::TierPath dataPath = GetDataPath();
     const TKit::TierPath settingsPath = GetSettingsPath();
 
-    const bool projectExisted = TKit::PathExists(Path);
-    TKit::TierPath temp;
-    if (projectExisted)
-    {
-        const auto tempRes = TKit::GetTempDirectoryPath();
-        ONYX_RETURN_ERROR_IF(!tempRes, Error_SerializationFailed,
-                             "[ONYX][ENGINE] Failed to save project: Could not query a temp directory");
-
-        temp = *tempRes / "onyx-temp-project";
-        ONYX_CHECK_FILESYSTEM_ERROR(TKit::Copy(Path, temp, TKit::CopyOptionFlag_OverwriteExisting),
-                                    "[ONYX][ENGINE] Failed to save project: Could not create temporary backup copy of "
-                                    "project at '{}' with error: {}",
-                                    temp, TKit::ToString(res.GetError()));
-        ONYX_CHECK_FILESYSTEM_ERROR(
-            TKit::RemoveAll(Path),
-            "[ONYX][ENGINE] Failed to save project: Could not remove current project folder at '{}' with error: {}",
-            scenePath, TKit::ToString(res.GetError()));
-    }
-
-    TKIT_ERROR_DEFER_SCOPE();
-    TKIT_ERROR_DEFER({
-        if (projectExisted)
-        {
-            [[maybe_unused]] const auto res = TKit::Copy(temp, Path, TKit::CopyOptionFlag_OverwriteExisting);
-            TKIT_LOG_ERROR_IF(!res,
-                              "[ONYX][ENGINE] Failed to recover old project save on a failed save at '{}'! This is "
-                              "very bad, project save is likely corrupted. You may try to recover your project from "
-                              "the temporary directory at '{}'. The error is {}",
-                              Path, temp, TKit::ToString(res.GetError()));
-        }
-    });
-
     ONYX_CHECK_FILESYSTEM_ERROR(
         TKit::CreateDirectories(scenePath),
         "[ONYX][ENGINE] Failed to save scene: Could not to create directories at '{}' with error: {}", scenePath,
@@ -130,7 +98,6 @@ Result<> Project::Serialize()
         settingsPath, TKit::ToString(res.GetError()));
 
     TKIT_RETURN_IF_FAILED(CurrentScene.Serialize(scenePath));
-    TKIT_ERROR_DEFER_COMMIT();
     return Result<>::Ok();
 }
 
@@ -142,7 +109,8 @@ Result<Project> Project::Deserialize(const TKit::TierPath &ppath)
 
     Project project{};
     project.Path = ppath;
-    project.Assets.RegisterBuiltins();
+    project.Assets.Registry.RegisterBuiltins();
+    project.Assets.ChangeDir(project.GetAssetsPath());
 
     const TKit::TierPath scenePath = project.GetScenesPath();
     const TKit::TierPath settingsPath = project.GetSettingsPath();
@@ -170,8 +138,8 @@ Result<Project> Project::Deserialize(const TKit::TierPath &ppath)
     const YamlTree &tree = *res;
     const ConstYamlNode root = tree.GetRoot();
 
-    ENGINE_TRY_READ_DECLARE(Uuid, currentScene, root, "Current scene");
-    ENGINE_TRY_READ(project.Settings, root, "Settings");
+    ENGINE_TRY_READ_VALUE_DECLARE(Uuid, currentScene, root, "Current scene");
+    ENGINE_TRY_READ_VALUE(project.Settings, root, "Settings");
     TKIT_RETURN_IF_FAILED(project.LoadScene(currentScene));
     TKIT_ERROR_DEFER_COMMIT();
     return project;

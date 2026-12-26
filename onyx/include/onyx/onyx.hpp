@@ -75,7 +75,7 @@ void Quit(QuitFlags flags = 0);
 #ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
 struct ShaderCompileOptions
 {
-    ten<bool, D_Count, RenderPass_Count, Geometry_Count> Variants{};
+    ten<bool, Dimension_Count, RenderPass_Count, Geometry_Count> Variants{};
     ten<bool, StandalonePass_Count> Standalone{};
 
     static constexpr void Full(const TKit::Span<bool> arr)
