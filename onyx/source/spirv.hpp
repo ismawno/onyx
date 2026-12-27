@@ -120931,7 +120931,7 @@ struct ShaderBinary
 };
 struct ShaderBinaryData
 {
-    ten<ShaderBinary, D_Count, RenderPass_Count, Geometry_Count> VertexShaders;ten<ShaderBinary, D_Count, RenderPass_Count, Geometry_Count> OpaqueFragmentShaders;ten<ShaderBinary, D_Count, RenderPass_Count, Geometry_Count> TransparentFragmentShaders;
+    ten<ShaderBinary, Dimension_Count, RenderPass_Count, Geometry_Count> VertexShaders;ten<ShaderBinary, Dimension_Count, RenderPass_Count, Geometry_Count> OpaqueFragmentShaders;ten<ShaderBinary, Dimension_Count, RenderPass_Count, Geometry_Count> TransparentFragmentShaders;
     ShaderBinary Blend;
     ShaderBinary Compositor;
     ShaderBinary Outline;

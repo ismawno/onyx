@@ -10,6 +10,8 @@
 
 namespace Onyx
 {
+TKIT_REFLECT_DECLARE_ENUM(HookStage)
+TKIT_YAML_SERIALIZE_DECLARE_ENUM(HookStage)
 enum HookStage : u8
 {
     HookStage_Vertex,
@@ -17,6 +19,8 @@ enum HookStage : u8
     HookStage_Count,
 };
 
+TKIT_REFLECT_DECLARE_ENUM(HookInterp)
+TKIT_YAML_SERIALIZE_DECLARE_ENUM(HookInterp)
 enum HookInterp : u8
 {
     HookInterp_Smooth,
@@ -24,22 +28,21 @@ enum HookInterp : u8
     HookInterp_NoPerspective,
 };
 
+TKIT_REFLECT_DECLARE_ENUM(HookType)
+TKIT_YAML_SERIALIZE_DECLARE_ENUM(HookType)
 enum HookType : u8
 {
     HookType_F32,
-    HookType_F32V1 = HookType_F32,
     HookType_F32V2,
     HookType_F32V3,
     HookType_F32V4,
 
     HookType_I32,
-    HookType_I32V1 = HookType_I32,
     HookType_I32V2,
     HookType_I32V3,
     HookType_I32V4,
 
     HookType_U32,
-    HookType_U32V1 = HookType_U32,
     HookType_U32V2,
     HookType_U32V3,
     HookType_U32V4,
@@ -47,6 +50,8 @@ enum HookType : u8
 
 struct HookVarying
 {
+    TKIT_REFLECT_DECLARE(HookVarying)
+    TKIT_YAML_SERIALIZE_DECLARE(HookVarying)
     TKit::TierString Name;
     HookType Type;
     HookInterp Interpolation;

@@ -712,8 +712,10 @@ using GuiConditions = u8;
 enum GuiCondition : GuiConditions
 {
     GuiCondition_Always = 0,
-    GuiCondition_OncePerRuntime = 1U << 1,
+    GuiCondition_Once = 1U << 1,
+    // only relevant for windows
     GuiCondition_OnBirth = 1U << 2,
+    //
     GuiCondition_Appearing = 1U << 3,
 };
 
@@ -957,7 +959,13 @@ struct GuiWindow
     f32 LastHeight = 240.f;
     u32 PopupDepth = 0;
     CodePoint HeaderIcon;
-    GuiConditions AvailableConditions = GuiCondition_OncePerRuntime | GuiCondition_OnBirth;
+    GuiConditions AvailableConditions = GuiCondition_Once | GuiCondition_OnBirth;
+
+    void UpdateConditions(const GuiCondition cond)
+    {
+        // gui condition appearing is set automatically
+        AvailableConditions &= ~(cond & ~GuiCondition_Appearing);
+    }
 
     // when windows are parented/docked, the effective native window may not be the one assigned to them. this getter
     // accounts for that. it will be used intermttently and skipped when innecessary (context ensures ->Native is the
@@ -1407,6 +1415,7 @@ enum NextItemFlagBit : NextWindowFlags
     NextItemFlag_HasTextId = 1 << 0,
     // the next item can also be pressed and clicked with a key
     NextItemFlag_HasActivationKey = 1 << 1,
+    NextItemFlag_Active = 1 << 2,
 };
 
 /////////////////////////////////////////////
@@ -1431,6 +1440,21 @@ struct NextItemData
     Graph::Key ActivationKey = Graph::Key_None;
     GuiFocusFlags ActivationFlags = 0;
     NextItemFlags Flags = 0;
+    GuiCondition Condition = GuiCondition_Always;
+    GuiConditions AvailableConditions = 0;
+
+    bool ConditionsMet() const
+    {
+        return Condition == 0 || (AvailableConditions & Condition);
+    }
+    // we simplify here: we update even the _Appearing condition. its too much of a hassle to update that one "properly"
+    // (as that condition depends on the state of the element, not when the condition got triggered) and so _Appearing
+    // may have latency if the time of the condition being triggered happens before of the actual appearance (if done
+    // properly, those cases should not trigger at all)
+    void UpdateConditions()
+    {
+        AvailableConditions &= ~Condition;
+    }
 };
 
 struct ScrollBarInfo
@@ -1997,6 +2021,13 @@ class Gui
         m_NextItem.ActivationFlags = flags;
         m_NextItem.Flags |= NextItemFlag_HasActivationKey;
     }
+    // on birth and once conds are equivalent in this case
+    void SetNextItemActive(const GuiCondition cond = GuiCondition_Always)
+    {
+        m_NextItem.Flags |= NextItemFlag_Active;
+        m_NextItem.Condition = cond;
+        m_NextItem.AvailableConditions |= GuiCondition_Once | GuiCondition_OnBirth;
+    }
 
     void TextRaw(LayoutTextMode mode, TKit::StringView text);
     void TextRaw(const TKit::StringView text)
@@ -2031,6 +2062,11 @@ class Gui
     void TextIcon(const CodePoint icon, const fmt::format_string<Args...> str, Args &&...args)
     {
         TextIcon(icon, TextMode_Unbounded, str, std::forward<Args>(args)...);
+    }
+
+    void Icon(const CodePoint icon)
+    {
+        m_Active->GetActiveLayout()->Unicode(NullLayoutId, icon, getUnicodeParams());
     }
 
     void Image(const Texture texture, const LySz2 &size, const f32v2 &offset = f32v2{0.f},
@@ -2717,7 +2753,9 @@ class Gui
     bool canDockingHappen(const GuiWindow *target) const;
 
     void beginDockHost(GuiWindow *host, GuiWindowFlags flags = 0, bool redirectedByHostedWindow = false);
-    void buildDockHostHierarchy(GuiWindow *host);
+    void buildDockHostHierarchy(GuiWindow *dockHost, bool redirectedByHostedWindow);
+    f32 getDockHostRadius(const GuiWindow *host) const;
+    f32 getBaseStyleVar(GuiStyleVariable var) const;
 
     void detachNodeFromParent(DockNode *node);
     void undockWindow(GuiWindow *win);

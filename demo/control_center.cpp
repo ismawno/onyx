@@ -984,7 +984,7 @@ struct TestRunner
 // post process passes. Onyx takes any set of variants; the panel builds them from rows of check boxes
 struct ReloadSelection
 {
-    TKit::FixedArray<bool, Onyx::D_Count> Dimensions{};
+    TKit::FixedArray<bool, Onyx::Dimension_Count> Dimensions{};
     TKit::FixedArray<bool, Onyx::RenderPass_Count> RenderPasses{};
     TKit::FixedArray<bool, Onyx::Geometry_Count> Geometries{};
     TKit::FixedArray<bool, Onyx::StandalonePass_Count> Standalone{};
@@ -4991,7 +4991,7 @@ template <typename F> static auto measureMilliseconds(f32 &milliseconds, F &&cal
 
 #ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
 // indexed like the toggles of Onyx::ShaderCompileOptions
-constexpr const char *DimensionNames[Onyx::D_Count] = {"2D", "3D"};
+constexpr const char *DimensionNames[Onyx::Dimension_Count] = {"2D", "3D"};
 constexpr const char *RenderPassNames[Onyx::RenderPass_Count] = {"Flat", "Shaded", "Shadow"};
 constexpr const char *GeometryNames[Onyx::Geometry_Count] = {"Circle", "Static", "Parametric", "Dynamic", "Glyph"};
 constexpr const char *StandaloneNames[Onyx::StandalonePass_Count] = {"Ray march", "Blend", "Outline", "FXAA",
@@ -5001,7 +5001,7 @@ constexpr const char *StandaloneNames[Onyx::StandalonePass_Count] = {"Ray march"
 static Onyx::ShaderCompileOptions toCompileOptions(const ReloadSelection &sel)
 {
     Onyx::ShaderCompileOptions opts{};
-    for (u32 dim = 0; dim < Onyx::D_Count; ++dim)
+    for (u32 dim = 0; dim < Onyx::Dimension_Count; ++dim)
         for (u32 rpass = 0; rpass < Onyx::RenderPass_Count; ++rpass)
             for (u32 geo = 0; geo < Onyx::Geometry_Count; ++geo)
                 opts.Variants[dim][rpass][geo] = sel.Dimensions[dim] && sel.RenderPasses[rpass] && sel.Geometries[geo];
@@ -5013,7 +5013,7 @@ static Onyx::ShaderCompileOptions toCompileOptions(const ReloadSelection &sel)
 static u32 geometryVariants(const Onyx::ShaderCompileOptions &opts)
 {
     u32 count = 0;
-    for (u32 dim = 0; dim < Onyx::D_Count; ++dim)
+    for (u32 dim = 0; dim < Onyx::Dimension_Count; ++dim)
         for (u32 rpass = 0; rpass < Onyx::RenderPass_Count; ++rpass)
             for (u32 geo = 0; geo < Onyx::Geometry_Count; ++geo)
                 count += opts.Variants[dim][rpass][geo];

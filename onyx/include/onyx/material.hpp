@@ -7,7 +7,6 @@
 namespace Onyx
 {
 template <Dimension D> struct MaterialData;
-
 template <> struct MaterialData<D2>
 {
     static constexpr Dimension Dim = D2;
@@ -41,8 +40,8 @@ template <> struct MaterialData<D3>
     f32 OcclusionStrength = 1.f;
     f32 NormalScale = 1.f;
 
-    TKit::FixedArray<Sampler, TextureSlot_Count> Samplers{NullHandle, NullHandle, NullHandle, NullHandle, NullHandle};
-    TKit::FixedArray<Texture, TextureSlot_Count> Textures{NullHandle, NullHandle, NullHandle, NullHandle, NullHandle};
+    TKit::FixedArray<Sampler, TextureSlot_Count> Samplers{};
+    TKit::FixedArray<Texture, TextureSlot_Count> Textures{};
 };
 
 const char *ToString(TextureSlot slot);

@@ -90,7 +90,7 @@ struct HookData
 static constexpr TKit::FixedArray<u32, HookStage_Count> s_MaxHooks{ONYX_MAX_VERTEX_HOOKS, ONYX_MAX_FRAGMENT_HOOKS};
 #endif
 
-static TKit::Storage<TKit::FixedArray<HookData, D_Count>> s_Data{};
+static TKit::Storage<TKit::FixedArray<HookData, Dimension_Count>> s_Data{};
 
 void Hook_Initialize()
 {

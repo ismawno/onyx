@@ -22,7 +22,7 @@ struct Project
     ProjectSettings Settings{};
 
     SceneData CurrentScene{};
-    AssetRegistry Assets{};
+    AssetBrowser Assets{};
 
     void LoadNewScene(const TKit::TierString &name);
     ONYX_NO_DISCARD Result<> LoadScene(Uuid id);
@@ -48,6 +48,10 @@ struct Project
     TKit::TierPath GetDataPath() const
     {
         return Path / "data";
+    }
+    TKit::TierPath GetAssetsPath() const
+    {
+        return Path / "assets";
     }
     TKit::TierPath GetSettingsPath() const
     {

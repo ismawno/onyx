@@ -9,6 +9,8 @@ namespace Onyx
 {
 struct SamplerData
 {
+    TKIT_REFLECT_DECLARE(SamplerData)
+    TKIT_YAML_SERIALIZE_DECLARE(SamplerData)
     Graph::SamplerMode Mode = Graph::SamplerMode_Linear;
 
     Graph::Filter MagFilter = Graph::Filter_Linear;

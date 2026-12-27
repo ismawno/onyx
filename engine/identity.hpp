@@ -15,6 +15,7 @@ enum BuiltinResource : u8
     BuiltinResource_Box,
     BuiltinResource_Sphere,
     BuiltinResource_Cylinder,
+    BuiltinResource_DefaultSampler,
     BuiltinResource_DefaultFont,
 };
 

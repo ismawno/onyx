@@ -29,10 +29,8 @@ namespace Engine
 namespace Math = TKit::Math;
 using namespace TKit::Alias;
 using namespace TKit::Literals;
-using TKit::D2;
-using TKit::D3;
-using TKit::D_Count;
 using TKit::Dimension;
+using enum TKit::Dimension;
 using YamlTree = TKit::YamlTree;
 using ConstYamlNode = TKit::ConstYamlNode;
 using YamlNode = TKit::YamlNode;

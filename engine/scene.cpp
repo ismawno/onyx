@@ -542,9 +542,9 @@ static bool isEmpty(const ConstYamlNode node, const char *cname)
     return !node.HasChild(cname) || (forUndo() && !node[cname].HasChild("Indices"));
 }
 
-#define ENGINE_TRY_READ_INDICES_IDS(indName, idName, node, idType)                                                     \
-    ENGINE_TRY_READ_DECLARE(TKit::StackArray<u32>, indName, node, "Indices");                                          \
-    ENGINE_TRY_READ_DECLARE(TKit::StackArray<idType>, idName, node, "Ids");                                            \
+#define ENGINE_TRY_READ_VALUE_INDICES_IDS(indName, idName, node, idType)                                                     \
+    ENGINE_TRY_READ_VALUE_DECLARE(TKit::StackArray<u32>, indName, node, "Indices");                                          \
+    ENGINE_TRY_READ_VALUE_DECLARE(TKit::StackArray<idType>, idName, node, "Ids");                                            \
     TKIT_RETURN_IF_FAILED(checkHiveLayout(indName, idName, node));
 
 template <typename Id>
@@ -576,10 +576,10 @@ ONYX_NO_DISCARD static Result<Identity<Camera>> deserializeCamera(SceneData &sce
     EditorCamera<D> &camera = cams[cam];
 
     camera.Handle = tier->Create<Onyx::Camera<D>>();
-    ENGINE_TRY_READ(camera.Id, node, "Id");
-    ENGINE_TRY_READ(camera.Name, node, "Name");
-    ENGINE_TRY_READ(camera.RefCount, node, "RefCount");
-    ENGINE_TRY_READ(*camera.Handle, node, "Camera");
+    ENGINE_TRY_READ_VALUE(camera.Id, node, "Id");
+    ENGINE_TRY_READ_VALUE(camera.Name, node, "Name");
+    ENGINE_TRY_READ_VALUE(camera.RefCount, node, "RefCount");
+    ENGINE_TRY_READ_VALUE(*camera.Handle, node, "Camera");
 
     TKIT_ASSERT(cam == camera.Id.Id,
                 "[ONYX][ENGINE] Camera recorded id ({}) differs from the one assigned at creation ({})", camera.Id,
@@ -597,7 +597,7 @@ ONYX_NO_DISCARD static Result<> deserializeCameras(SceneData &scene, const char 
     ConstYamlNode cameras;
     if (forUndo())
     {
-        ENGINE_TRY_READ_INDICES_IDS(indices, ids, camRoot, Camera);
+        ENGINE_TRY_READ_VALUE_INDICES_IDS(indices, ids, camRoot, Camera);
         scene.GetCameras<D>() = TKit::TierHive<EditorCamera<D>, Camera>{indices, ids};
 
         if (!camRoot.HasChild("Cameras"))
@@ -619,17 +619,17 @@ ONYX_NO_DISCARD static Result<> deserializeCameras(SceneData &scene, const char 
 template <Dimension D>
 ONYX_NO_DISCARD static Result<Identity<View>> deserializeView(SceneData &scene, const ConstYamlNode node)
 {
-    ENGINE_TRY_READ_DECLARE(Identity<View>, rvId, node, "Id");
-    ENGINE_TRY_READ_DECLARE(Identity<Viewport>, vpId, node, "Viewport");
-    ENGINE_TRY_READ_DECLARE(Onyx::RenderViewFlags, flags, node, "Flags");
-    ENGINE_TRY_READ_DECLARE(Onyx::Viewport, vp, node, "Viewport data");
-    ENGINE_TRY_READ_DECLARE(Onyx::SizingPolicy, vpPol, node, "Viewport sizing");
-    ENGINE_TRY_READ_DECLARE(Onyx::Scissor, sc, node, "Scissor data");
-    ENGINE_TRY_READ_DECLARE(Onyx::SizingPolicy, scPol, node, "Scissor sizing");
+    ENGINE_TRY_READ_VALUE_DECLARE(Identity<View>, rvId, node, "Id");
+    ENGINE_TRY_READ_VALUE_DECLARE(Identity<Viewport>, vpId, node, "Viewport");
+    ENGINE_TRY_READ_VALUE_DECLARE(Onyx::RenderViewFlags, flags, node, "Flags");
+    ENGINE_TRY_READ_VALUE_DECLARE(Onyx::Viewport, vp, node, "Viewport data");
+    ENGINE_TRY_READ_VALUE_DECLARE(Onyx::SizingPolicy, vpPol, node, "Viewport sizing");
+    ENGINE_TRY_READ_VALUE_DECLARE(Onyx::Scissor, sc, node, "Scissor data");
+    ENGINE_TRY_READ_VALUE_DECLARE(Onyx::SizingPolicy, scPol, node, "Scissor sizing");
 
 #ifdef ONYX_IS_EDITOR
-    ENGINE_TRY_READ_DECLARE(Identity<Camera>, cam, node, "Editor camera");
-    ENGINE_TRY_READ_DECLARE(TKit::TierString, rname, node, "Name");
+    ENGINE_TRY_READ_VALUE_DECLARE(Identity<Camera>, cam, node, "Editor camera");
+    ENGINE_TRY_READ_VALUE_DECLARE(TKit::TierString, rname, node, "Name");
     ONYX_RETURN_ERROR_IF(!scene.GetCameras<D>().Contains(cam.Id), Error_DeserializationFailed,
                          "[ONYX][ENGINE] Failed to load scene: View '{}' at '{}' references {}D camera {}, which does "
                          "not exist in this scene",
@@ -660,14 +660,14 @@ ONYX_NO_DISCARD static Result<Identity<View>> deserializeView(SceneData &scene, 
     rview.Name = rname;
     rview.EditorCamera = cam;
 
-    ENGINE_TRY_READ(rview.Handle->ClearColor, node, "Clear color");
+    ENGINE_TRY_READ_VALUE(rview.Handle->ClearColor, node, "Clear color");
     if (node.HasChild("Target of"))
     {
         const ConstYamlNode targetOf = node["Target of"];
         const TKit::TierHive<ContextData<D>, Context> &ctxs = scene.GetContexts<D>();
         for (const ConstYamlNode of : targetOf)
         {
-            ENGINE_TRY_READ_DECLARE(Context, rc, of);
+            ENGINE_TRY_READ_VALUE_DECLARE(Context, rc, of);
             if (ctxs.Contains(rc))
                 ctxs[rc].Handle->AddTarget(rview.Handle);
         }
@@ -688,7 +688,7 @@ ONYX_NO_DISCARD static Result<> deserializeViews(SceneData &scene, ViewportData 
     ConstYamlNode views;
     if (forUndo())
     {
-        ENGINE_TRY_READ_INDICES_IDS(indices, ids, viewsRoot, View);
+        ENGINE_TRY_READ_VALUE_INDICES_IDS(indices, ids, viewsRoot, View);
         rviews = TKit::TierHive<ViewData<D>, View>{indices, ids};
 
         if (!viewsRoot.HasChild("Views"))
@@ -707,8 +707,8 @@ ONYX_NO_DISCARD static Result<> deserializeViews(SceneData &scene, ViewportData 
 
 ONYX_NO_DISCARD static Result<Identity<Viewport>> deserializeViewport(SceneData &scene, const ConstYamlNode node)
 {
-    ENGINE_TRY_READ_DECLARE(u32v2, resolution, node, "Resolution");
-    ENGINE_TRY_READ_DECLARE(Identity<Viewport>, vpId, node, "Id");
+    ENGINE_TRY_READ_VALUE_DECLARE(u32v2, resolution, node, "Resolution");
+    ENGINE_TRY_READ_VALUE_DECLARE(Identity<Viewport>, vpId, node, "Id");
 
     const Viewport vp = scene.Viewports.Insert();
     ViewportData &viewport = scene.Viewports[vp];
@@ -725,9 +725,9 @@ ONYX_NO_DISCARD static Result<Identity<Viewport>> deserializeViewport(SceneData 
     viewport.Resolution = resolution;
 
 #ifdef ONYX_IS_EDITOR
-    ENGINE_TRY_READ(viewport.Name, node, "Name");
-    ENGINE_TRY_READ(viewport.Aspect, node, "Aspect");
-    ENGINE_TRY_READ(viewport.Visible, node, "Visible");
+    ENGINE_TRY_READ_VALUE(viewport.Name, node, "Name");
+    ENGINE_TRY_READ_VALUE(viewport.Aspect, node, "Aspect");
+    ENGINE_TRY_READ_VALUE(viewport.Visible, node, "Visible");
 #endif
 
     TKIT_RETURN_IF_FAILED(deserializeViews<D2>(scene, viewport, "2D Views", node));
@@ -744,7 +744,7 @@ ONYX_NO_DISCARD static Result<> deserializeViewports(SceneData &scene, const Con
     ConstYamlNode viewports;
     if (forUndo())
     {
-        ENGINE_TRY_READ_INDICES_IDS(indices, ids, vpRoot, Viewport);
+        ENGINE_TRY_READ_VALUE_INDICES_IDS(indices, ids, vpRoot, Viewport);
         scene.Viewports = TKit::TierHive<ViewportData, Viewport>{indices, ids};
         if (!vpRoot.HasChild("Viewports"))
             return Result<>::Ok();
@@ -767,9 +767,9 @@ ONYX_NO_DISCARD static Result<Identity<Context>> deserializeContext(SceneData &s
     const Context rc = ctxs.Insert();
     ContextData<D> &ctx = ctxs[rc];
 
-    ENGINE_TRY_READ(ctx.Name, node, "Name");
-    ENGINE_TRY_READ(ctx.Id, node, "Id");
-    ENGINE_TRY_READ(ctx.DrawAxes, node, "Draw axes");
+    ENGINE_TRY_READ_VALUE(ctx.Name, node, "Name");
+    ENGINE_TRY_READ_VALUE(ctx.Id, node, "Id");
+    ENGINE_TRY_READ_VALUE(ctx.DrawAxes, node, "Draw axes");
 
     TKIT_ASSERT(rc == ctx.Id.Id,
                 "[ONYX][ENGINE] Render context recorded id ({}) differs from the one assigned at creation ({})", ctx.Id,
@@ -783,8 +783,8 @@ ONYX_NO_DISCARD static Result<Identity<Context>> deserializeContext(SceneData &s
     if (node.HasChild("Targets"))
         for (const ConstYamlNode target : node["Targets"])
         {
-            ENGINE_TRY_READ_DECLARE(Identity<Viewport>, vp, target, "Viewport");
-            ENGINE_TRY_READ_DECLARE(Identity<View>, rv, target, "View");
+            ENGINE_TRY_READ_VALUE_DECLARE(Identity<Viewport>, vp, target, "Viewport");
+            ENGINE_TRY_READ_VALUE_DECLARE(Identity<View>, rv, target, "View");
 
             const ViewportData *viewport = scene.Viewports.Get(vp.Id);
             ONYX_RETURN_ERROR_IF(!viewport, Error_DeserializationFailed,
@@ -805,7 +805,7 @@ ONYX_NO_DISCARD static Result<Identity<Context>> deserializeContext(SceneData &s
     if (node.HasChild("Target entities"))
         for (const ConstYamlNode eNode : node["Target entities"])
         {
-            ENGINE_TRY_READ_DECLARE(Entity, e, eNode);
+            ENGINE_TRY_READ_VALUE_DECLARE(Entity, e, eNode);
             ContextComponent<D> *ctxComp = scene.Registry.GetComponent<ContextComponent<D>>(e);
             if (ctxComp)
                 ctxComp->Context = ctx.Id;
@@ -824,7 +824,7 @@ ONYX_NO_DISCARD static Result<> deserializeContexts(SceneData &scene, const char
     ConstYamlNode contexts;
     if (forUndo())
     {
-        ENGINE_TRY_READ_INDICES_IDS(indices, ids, ctxRoot, Context);
+        ENGINE_TRY_READ_VALUE_INDICES_IDS(indices, ids, ctxRoot, Context);
         scene.GetContexts<D>() = TKit::TierHive<ContextData<D>, Context>{indices, ids};
         if (!ctxRoot.HasChild("Contexts"))
             return Result<>::Ok();
@@ -846,7 +846,7 @@ ONYX_NO_DISCARD static Result<> deserializeComponent(const char *name, const Con
 {
     if (node.HasChild(name))
     {
-        ENGINE_TRY_READ_DECLARE(C, comp, node, name);
+        ENGINE_TRY_READ_VALUE_DECLARE(C, comp, node, name);
         r.AddComponent<C>(e, comp);
     }
     return Result<>::Ok();
@@ -880,7 +880,7 @@ ONYX_NO_DISCARD static Result<> deserializeEntities(SceneData &scene, const Cons
 
     if (forUndo())
     {
-        ENGINE_TRY_READ_INDICES_IDS(entIdxs, entIds, enttRoot, Entity);
+        ENGINE_TRY_READ_VALUE_INDICES_IDS(entIdxs, entIds, enttRoot, Entity);
         r.EstablishEntityIndicesAndIds(entIdxs, entIds);
         if (!enttRoot.HasChild("Entities"))
             return Result<>::Ok();
@@ -938,14 +938,14 @@ Result<SceneData> SceneData::Deserialize(const YamlTree &tree)
 
     TKIT_RETURN_IF_FAILED(deserializeEntities(scene, root));
 
-    ENGINE_TRY_READ(scene.Name, root, "Name");
+    ENGINE_TRY_READ_VALUE(scene.Name, root, "Name");
     TKIT_ERROR_DEFER_COMMIT();
     return scene;
 }
 
 ONYX_NO_DISCARD static Result<> resolveId(const ConstYamlNode node, UuidMap &umap, Handle &hnd)
 {
-    ENGINE_TRY_READ_DECLARE(Uuid, id, node, "Id");
+    ENGINE_TRY_READ_VALUE_DECLARE(Uuid, id, node, "Id");
     umap.Insert(id, hnd);
     hnd.Value++;
     return Result<>::Ok();

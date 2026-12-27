@@ -188,9 +188,9 @@ with hpp.scope("namespace Onyx", indent=0):
 
     with hpp.scope("struct ShaderBinaryData", closer="};"):
         hpp(
-            "ten<ShaderBinary, D_Count, RenderPass_Count, Geometry_Count> VertexShaders;"
-            "ten<ShaderBinary, D_Count, RenderPass_Count, Geometry_Count> OpaqueFragmentShaders;"
-            "ten<ShaderBinary, D_Count, RenderPass_Count, Geometry_Count> TransparentFragmentShaders;"
+            "ten<ShaderBinary, Dimension_Count, RenderPass_Count, Geometry_Count> VertexShaders;"
+            "ten<ShaderBinary, Dimension_Count, RenderPass_Count, Geometry_Count> OpaqueFragmentShaders;"
+            "ten<ShaderBinary, Dimension_Count, RenderPass_Count, Geometry_Count> TransparentFragmentShaders;"
         )
         for shader in standalone:
             hpp(f"ShaderBinary {Convoy.to_pascal_case(shader)};")

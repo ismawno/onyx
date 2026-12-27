@@ -258,6 +258,8 @@ tkit_register_for_yaml_serialization(
   include/onyx/camera.hpp
   include/onyx/view.hpp
   include/onyx/instance.hpp
+  include/onyx/hook.hpp
+  include/onyx/gltf.hpp
   include/onyx/context.hpp)
 tkit_register_for_reflection(
   onyx
@@ -266,6 +268,8 @@ tkit_register_for_reflection(
   include/onyx/camera.hpp
   include/onyx/view.hpp
   include/onyx/instance.hpp
+  include/onyx/hook.hpp
+  include/onyx/gltf.hpp
   include/onyx/context.hpp)
 
 if(ONYX_COMPILE_SHADERS_AT_RUNTIME)
