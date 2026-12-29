@@ -8,6 +8,7 @@
 #endif
 #include "onyx/onyx.hpp"
 #include "graph/descriptor.hpp"
+#include "tkit/container/hash_map.hpp"
 
 namespace Onyx
 {
@@ -116,7 +117,8 @@ ONYX_NO_DISCARD Result<> Renderer_WriteShaderCacheManifest(const TKit::TierPath 
 #endif
 
 // this fails if the cache changed, so whatever failure rejects the cache
-ONYX_NO_DISCARD Result<> Renderer_ReadShaderCacheManifest(const TKit::TierPath &keyDir);
+ONYX_NO_DISCARD Result<> Renderer_ReadShaderCacheManifest(
+    const TKit::TierPath &keyDir, TKit::TierHashMap<TKit::TierPath, usz> *visitedDeps = nullptr);
 ONYX_NO_DISCARD Result<> Renderer_ReadShaderFromCache(const TKit::TierPath &filePath, ShaderBlob &shader);
 
 #ifdef ONYX_ENABLE_HOOKS

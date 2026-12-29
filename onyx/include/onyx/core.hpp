@@ -341,5 +341,13 @@ const Specs &GetSpecs();
 // for Pop, you use TKit::Pop.
 // NOTE(Isma): Should implement Pop for consistency
 
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+const char *GetNativeShadersPath();
+inline bool CanCompileNativeShaders()
+{
+    return GetNativeShadersPath();
+}
+#endif
+
 TKit::ITaskManager *GetTaskManager();
 }; // namespace Onyx

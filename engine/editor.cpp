@@ -707,6 +707,21 @@ static void drawEditorWindow()
                     gui->MenuItem(pinfo.Label, &pinfo.Enabled);
                 gui->EndMenu();
             }
+            if (gui->BeginMenu("Tools"))
+            {
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+                const bool canReload = Onyx::CanCompileNativeShaders();
+#else
+                const bool canReload = false;
+#endif
+                gui->BeginDisabled(!canReload);
+                if (gui->MenuItem("Reload shaders"))
+                {
+                    ONYX_LOG_EXPRESSION_ERROR(Onyx::ReloadShaders(Onyx::ShaderCompileOptions::Full()));
+                }
+                gui->EndDisabled();
+                gui->EndMenu();
+            }
             gui->EndMenuBar();
         }
         gui->EndWindow();

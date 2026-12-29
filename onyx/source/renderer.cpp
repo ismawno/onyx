@@ -834,7 +834,8 @@ usz Renderer_CreateHookCompilationKey(const TKit::StringView source, const HookS
 
 #endif
 
-Result<> Renderer_ReadShaderCacheManifest(const TKit::TierPath &keyDir)
+Result<> Renderer_ReadShaderCacheManifest(const TKit::TierPath &keyDir,
+                                          TKit::TierHashMap<TKit::TierPath, usz> *visitedDeps)
 {
     const TKit::TierPath manifest = keyDir / "manifest.yaml";
     const auto treeRes = TKit::YamlTree::FromFile(manifest);
@@ -858,21 +859,29 @@ Result<> Renderer_ReadShaderCacheManifest(const TKit::TierPath &keyDir)
     };
     for (const TKit::ConstYamlNode entry : yamlDeps)
     {
-        const TKit::StackArray path = entry.GetKey();
+        const TKit::TierPath path = entry.GetKey();
         usz hash;
         ONYX_RETURN_ERROR_IF(!entry.TryRead(hash), Error_LoadFailed,
                              "[ONYX][RENDERER] Cache rejected: Failed to read hash - {} - {}",
                              TKit::YamlGeneratePath(entry), TKit::YamlDescribeNode(entry));
 
-        const auto res = TKit::ReadFile(path);
-        if (!res)
+        usz actualHash;
+        if (visitedDeps && visitedDeps->Contains(path))
+            actualHash = visitedDeps->At(path);
+        else
         {
-            removeKeyDir();
-            return ONYX_EMIT_ERROR(Error_LoadFailed,
-                                   "[ONYX][RENDERER] Cache rejected: Failed to read dependency file at '{}'");
+            const auto res = TKit::ReadFile(path);
+            if (!res)
+            {
+                removeKeyDir();
+                return ONYX_EMIT_ERROR(Error_LoadFailed,
+                                       "[ONYX][RENDERER] Cache rejected: Failed to read dependency file at '{}'");
+            }
+            actualHash = TKit::Hash(*res);
+            if (visitedDeps)
+                visitedDeps->Insert(path, actualHash);
         }
 
-        const usz actualHash = TKit::Hash(*res);
         if (hash != actualHash)
         {
             removeKeyDir();
@@ -982,6 +991,7 @@ static usz createShaderKey(const TKit::StringView source)
 // ("-transparent")
 // TODO(Isma): Consider using a hash map to not hash all dependencies over and over
 ONYX_NO_DISCARD static Result<> readShaderCache(const TKit::StringView name, Graph::Shader &shader,
+                                                TKit::TierHashMap<TKit::TierPath, usz> &visitedDeps,
                                                 const char *suffix = "")
 {
     TKIT_ASSERT(CanCompileNativeShaders(),
@@ -999,7 +1009,7 @@ ONYX_NO_DISCARD static Result<> readShaderCache(const TKit::StringView name, Gra
     const usz key = createShaderKey(*res);
     const TKit::TierPath keyDir = dir / "cache" / std::to_string(key);
 
-    TKIT_RETURN_IF_FAILED(Renderer_ReadShaderCacheManifest(keyDir));
+    TKIT_RETURN_IF_FAILED(Renderer_ReadShaderCacheManifest(keyDir, &visitedDeps));
 
     const TKit::TierPath filePath = keyDir / (fullName + suffix);
     ShaderBlob blob;
@@ -1194,10 +1204,11 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
         toReplace = replacement;
     };
 
+    TKit::TierHashMap<TKit::TierPath, usz> visitedDeps{};
     const auto readCache = [&](Graph::Shader &current, const TKit::StringView moduleName,
                                const TKit::StringView debugName, const char *suffix = "") {
         Graph::Shader shader;
-        if (readShaderCache(moduleName, shader, suffix))
+        if (readShaderCache(moduleName, shader, visitedDeps, suffix))
         {
             replaceShader(current, shader);
             if (Graph::IsValidationEnabled())

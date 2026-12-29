@@ -297,16 +297,19 @@ template <Dimension D> void SetHookGlobalData(const void *data, const u32 size)
 ONYX_NO_DISCARD Result<> ReloadShaders(const ShaderCompileOptions &opts)
 {
     ONYX_RETURN_ERROR_IF(
-        CanCompileNativeShaders(), Error_CompilationFailed,
+        !CanCompileNativeShaders(), Error_CompilationFailed,
         "[ONYX] Cannot reload shaders as the native shader path could not be resolved (did not exist). Check "
         "initialization logs for an error. The app developer should expose (and likely set) this path at "
         "onyx's initialization for runtime native shader compilation to be possible");
 
     const auto result = Renderer_CompileShaders({.Options = opts});
-#    ifdef ONYX_ENABLE_HOOKS
     if (result)
+    {
+#    ifdef ONYX_ENABLE_HOOKS
         Hook_ResetAll(opts);
 #    endif
+        return Result<>::Ok();
+    }
     return result;
 }
 #endif
