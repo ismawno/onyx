@@ -6,9 +6,7 @@
 #include "resources.hpp"
 #include "renderer.hpp"
 #include "conversion.hpp"
-#ifndef ONYX_COMPILE_SHADERS_AT_RUNTIME
-#    include "spirv.hpp"
-#endif
+#include "spirv.hpp"
 #include "graph/shader.hpp"
 #include "graph/pipeline.hpp"
 #include "graph/shader.hpp"
@@ -300,9 +298,17 @@ template <Dimension D> struct RendererData
 
 struct ShaderData
 {
+    // plz keep in this order
     TKit::FixedArray<Graph::Shader, Geometry_Count> VertexShaders{};
     TKit::FixedArray<Graph::Shader, Geometry_Count> OpaqueFragmentShaders{};
     TKit::FixedArray<Graph::Shader, Geometry_Count> TransparentFragmentShaders{};
+    //
+
+    // this is crazy
+    TKit::FixedArray<Graph::Shader, Geometry_Count> &GetShaders(const u32 attribIdx)
+    {
+        return *(&VertexShaders + attribIdx);
+    }
 
     ShaderData()
     {
@@ -446,42 +452,35 @@ static void createPipelineLayouts()
     }
 }
 
-#ifndef ONYX_COMPILE_SHADERS_AT_RUNTIME
 static Graph::Shader shaderFromBinary(const ShaderBinary &binary)
 {
     return Graph::Shader_Create(rcast<const u32 *>(binary.Code), binary.Count);
 }
-#endif
 
-#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
 struct RemoveStalePipelinesOptions
 {
     RenderPass Pass;
     Geometry Geo;
-#    ifdef ONYX_ENABLE_HOOKS
+#ifdef ONYX_ENABLE_HOOKS
     RenderState HookBitField = 0;
     HookStage Stage = HookStage_Count;
-#    endif
+#endif
 };
 
-// this is absolutely diabolical
-static bool s_ShouldWaitWhenRemovingStalePipeline = true;
-//
-
-template <Dimension D> static void removeStalePipelines(const RemoveStalePipelinesOptions &opts)
+template <Dimension D> static void removeStalePipelines(const RemoveStalePipelinesOptions &opts, bool &waitDevice)
 {
     const RenderPass rpass = opts.Pass;
     const Geometry geo = opts.Geo;
 
     const bool isShadow = rpass == RenderPass_Shadow;
     RendererData<D> &rdata = getRendererData<D>();
-    const auto clearPipeline = [](Graph::Pipeline &pip) {
+    const auto clearPipeline = [&](Graph::Pipeline &pip) {
         if (pip != Graph::NullHandle)
         {
-            if (s_ShouldWaitWhenRemovingStalePipeline)
+            if (waitDevice)
             {
                 Graph::DeviceWaitIdle();
-                s_ShouldWaitWhenRemovingStalePipeline = false;
+                waitDevice = false;
             }
             Graph::Pipeline_Destroy(pip);
             pip = Graph::NullHandle;
@@ -494,13 +493,13 @@ template <Dimension D> static void removeStalePipelines(const RemoveStalePipelin
         // pretty much all pipelines in the case of no hook
         RenderState mask = FillMode_Mask;
         RenderState value = FillMode_Shaded;
-#    ifdef ONYX_ENABLE_HOOKS
+#ifdef ONYX_ENABLE_HOOKS
         if (opts.HookBitField != 0)
         {
             mask |= VertexHook_Mask;
             value |= opts.HookBitField;
         }
-#    endif
+#endif
         pips.Query(value, mask, [&](Graph::Pipeline &pip) { clearPipeline(pip); });
     }
     else
@@ -508,98 +507,36 @@ template <Dimension D> static void removeStalePipelines(const RemoveStalePipelin
         GeometryPipelineFieldMap<Graph::Pipeline, D> &pips = rdata.Pipelines[geo];
         RenderState mask = FillMode_Mask;
         RenderState value = rpass == RenderPass_Shaded ? FillMode_Shaded : FillMode_Flat;
-#    ifdef ONYX_ENABLE_HOOKS
+#ifdef ONYX_ENABLE_HOOKS
         if (opts.HookBitField != 0)
         {
             const bool isVertex = opts.Stage == HookStage_Vertex;
             mask |= isVertex ? VertexHook_Mask : FragmentHook_Mask;
             value |= opts.HookBitField;
         }
-#    endif
+#endif
         pips.Query(value, mask, [&](Graph::Pipeline &pip) { clearPipeline(pip); });
         // outline only pipelines (no fill) are built for the flat pass too
         if (rpass == RenderPass_Flat)
             pips.Query(value & ~FillMode_Mask, mask, [&](Graph::Pipeline &pip) { clearPipeline(pip); });
     }
 }
-static bool isOldMesa()
-{
-    const Graph::DeviceInfo dev = Graph::GetRenderBackendInfo().Device;
-    if (dev.Driver != Graph::Driver_MesaANV && dev.Driver != Graph::Driver_MesaLLVMPipe)
-        return false;
 
-    u32 major;
-    u32 minor;
-    u32 patch;
-
-#    ifdef TKIT_COMPILER_MSVC
-    if (sscanf_s(dev.DriverInfo, "Mesa %u.%u.%u", &major, &minor, &patch) != 3)
-        return false;
-#    else
-    if (std::sscanf(dev.DriverInfo, "Mesa %u.%u.%u", &major, &minor, &patch) != 3)
-        return false;
-#    endif
-
-    if (major > 25)
-        return false;
-    if (major == 25 && minor > 3)
-        return false;
-    if (major == 25 && minor == 3 && patch >= 3)
-        return false;
-    return true;
-}
-#    ifdef ONYX_ENABLE_HOOKS
-static void gatherShaderArgs(const HookCompileInfo *hinfo, TKit::StaticArray<Graph::ShaderArgument, 4> &args,
-                             TKit::StaticArray<const char *, 2> &searchPaths)
-#    else
-static void gatherShaderArgs(TKit::StaticArray<Graph::ShaderArgument, 4> &args,
-                             TKit::StaticArray<const char *, 2> &searchPaths)
-#    endif
-{
-    if (isOldMesa())
-    {
-        TKIT_LOG_WARNING("[ONYX][RENDERER] Old mesa version detected (pre-25.3.3) which contains a bug regarding "
-                         "optimized spir-v code. Setting optimizations to 0 as a fix");
-        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_Optimization, 0));
-    }
-    else
-        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_Optimization, 3));
-
-    if (Graph::IsValidationEnabled())
-        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_DebugInformation));
-
-    args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_EmitSpirvViaGLSL));
-
-    searchPaths.Append(ONYX_SHADERS_PATH);
-#    ifdef ONYX_ENABLE_HOOKS
-    if (hinfo)
-    {
-        if (!hinfo->SearchPath.IsEmpty())
-            searchPaths.Append(hinfo->SearchPath.GetData());
-
-        // hook compiles define the dimension macro for the user's code, and the variant wrappers define it again. we
-        // suppress slang warning about this
-        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_DisableWarning, "15400"));
-    }
-#    endif
-}
-
-#    ifdef ONYX_ENABLE_HOOKS
+#ifdef ONYX_ENABLE_HOOKS
 
 template <Dimension D>
 void Renderer_RemoveStaleHookPipelines(const ShaderCompileOptions &opts, const RenderState hookBitField,
                                        const HookStage stage)
 {
 
-    s_ShouldWaitWhenRemovingStalePipeline = true;
+    bool waitDevice = true;
     for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
         if (stage == HookStage_Vertex || rpass != RenderPass_Shadow)
             for (u32 geo = 0; geo < Geometry_Count; ++geo)
                 if (opts.Variants[D - 2][rpass][geo])
-                    removeStalePipelines<D>({.Pass = RenderPass(rpass),
-                                             .Geo = Geometry(geo),
-                                             .HookBitField = hookBitField,
-                                             .Stage = stage});
+                    removeStalePipelines<D>(
+                        {.Pass = RenderPass(rpass), .Geo = Geometry(geo), .HookBitField = hookBitField, .Stage = stage},
+                        waitDevice);
 }
 
 static const char *toShader(const HookType type)
@@ -631,7 +568,7 @@ static const char *toShader(const HookType type)
     case HookType_U32V4:
         return "uint4";
     default:
-        TKIT_FATAL("[ONYX][SHADER-HOOK] Unrecognized shader hook type: {}", u8(type));
+        TKIT_FATAL("[ONYX][RENDERER] Unrecognized shader hook type: {}", u8(type));
         return nullptr;
     }
 }
@@ -716,7 +653,7 @@ static const char *toShader(const Graph::Format format)
         return "int4";
 
     default:
-        TKIT_FATAL("[ONYX][SHADER-HOOK] Format {} cannot be used as a shader hook output", u8(format));
+        TKIT_FATAL("[ONYX][RENDERER] Format {} cannot be used as a shader hook output", u8(format));
         return nullptr;
     }
 }
@@ -731,7 +668,7 @@ static const char *toShader(const HookInterp interp)
     case HookInterp_NoPerspective:
         return "noperspective ";
     default:
-        TKIT_FATAL("[ONYX][SHADER-HOOK] Unrecognized shader hook interpolation: {}", u8(interp));
+        TKIT_FATAL("[ONYX][RENDERER] Unrecognized shader hook interpolation: {}", u8(interp));
         return nullptr;
     }
 }
@@ -882,34 +819,274 @@ static TKit::TierString generateHookTypes(const TKit::Span<const HookVarying> va
     return src;
 }
 
-template <Dimension D> usz Renderer_CreateCompilationKey(const HookCompileInfo &hinfo)
+template <Dimension D>
+usz Renderer_CreateHookCompilationKey(const TKit::StringView source, const HookStage stage,
+                                      const TKit::Span<const HookVarying> varyings)
 {
-    TKit::StaticArray<Graph::ShaderArgument, 4> args{};
-    TKit::StaticArray<const char *, 2> searchPaths{};
-    gatherShaderArgs(&hinfo, args, searchPaths);
-
-    const TKit::StackString version = ONYX_VERSION;
-    usz key = TKit::Hash(version);
-
-    for (const Graph::ShaderArgument &arg : args)
-        TKit::HashCombine(key, arg.Name, arg.Value.Type, arg.Value.Value0, arg.Value.Value1,
-                          TKit::StringView{arg.Value.String0}, TKit::StringView{arg.Value.String1});
-
-    for (const char *path : searchPaths)
-        TKit::HashCombine(key, TKit::StringView{path});
+    // originally, hook compilation key also took shader args and search paths. it was removed because it reduces the
+    // portability of the key: other machines may select other args, and search paths will vary between machines
 
     const auto &specs = GetSpecs().GetSpecific<D>();
-    const TKit::TierString hookTypes = generateHookTypes<D>(hinfo.Varyings, ONYX_ENGINE_TARGET_COUNT);
-    TKit::HashCombine(key, hookTypes, specs.HookGlobalsSize, specs.HookInstanceSize, hinfo.Source, hinfo.Stage);
-
-    return key;
+    const TKit::TierString hookTypes = generateHookTypes<D>(varyings, ONYX_ENGINE_TARGET_COUNT);
+    const TKit::StackString version = ONYX_VERSION;
+    return TKit::Hash(version, hookTypes, specs.HookGlobalsSize, specs.HookInstanceSize, source, stage);
 }
 
+#endif
+
+Result<> Renderer_ReadShaderCacheManifest(const TKit::TierPath &keyDir)
+{
+    const TKit::TierPath manifest = keyDir / "manifest.yaml";
+    const auto treeRes = TKit::YamlTree::FromFile(manifest);
+    ONYX_RETURN_ERROR_IF(!treeRes, Error_LoadFailed,
+                         "[ONYX][RENDERER] Cache rejected: Failed to load existing manifest file at {} with error: {}",
+                         manifest, treeRes.GetError());
+
+    const TKit::YamlTree &tree = *treeRes;
+    const TKit::ConstYamlNode root = tree.GetRoot();
+    ONYX_RETURN_ERROR_IF(!root.HasChild("Dependencies"), Error_LoadFailed,
+                         "[ONYX][RENDERER] Cache rejected: Failed to load dependencies from manifest: the key "
+                         "'Dependencies' is missing: root - {}",
+                         TKit::YamlDescribeNode(root));
+
+    const TKit::ConstYamlNode yamlDeps = root["Dependencies"];
+
+    const auto removeKeyDir = [&] {
+        [[maybe_unused]] const auto remRes = TKit::RemoveAll(keyDir);
+        TKIT_LOG_ERROR_IF(!remRes, "[ONYX][RENDERER] Cache rejected: Failed to remove stale cache at {} with error: {}",
+                          keyDir, TKit::ToString(remRes.GetError()));
+    };
+    for (const TKit::ConstYamlNode entry : yamlDeps)
+    {
+        const TKit::StackArray path = entry.GetKey();
+        usz hash;
+        ONYX_RETURN_ERROR_IF(!entry.TryRead(hash), Error_LoadFailed,
+                             "[ONYX][RENDERER] Cache rejected: Failed to read hash - {} - {}",
+                             TKit::YamlGeneratePath(entry), TKit::YamlDescribeNode(entry));
+
+        const auto res = TKit::ReadFile(path);
+        if (!res)
+        {
+            removeKeyDir();
+            return ONYX_EMIT_ERROR(Error_LoadFailed,
+                                   "[ONYX][RENDERER] Cache rejected: Failed to read dependency file at '{}'");
+        }
+
+        const usz actualHash = TKit::Hash(*res);
+        if (hash != actualHash)
+        {
+            removeKeyDir();
+            return ONYX_EMIT_ERROR(
+                Error_LoadFailed, "[ONYX][RENDERER] Cache rejected: Dependency hash {} differs from the stored hash {}",
+                actualHash, hash);
+        }
+    }
+    return Result<>::Ok();
+}
+
+Result<> Renderer_ReadShaderFromCache(const TKit::TierPath &filePath, ShaderBlob &shader)
+{
+    const auto readRes = TKit::ReadFile(filePath);
+    ONYX_RETURN_ERROR_IF(!readRes, Error_LoadFailed,
+                         "[ONYX][RENDERER] Cache rejected: Failed to read SPIRV cache at '{}' with error: {}", filePath,
+                         TKit::ToString(readRes.GetError()));
+
+    const TKit::TierString &contents = *readRes;
+    const auto isSpirv = [&] {
+        constexpr u32 SpirvMagic = 0x07230203;
+        const void *data = contents.GetData();
+        const u32 size = u32(contents.GetBytes());
+        if (size < 5 * sizeof(u32) || size % sizeof(u32) != 0)
+        {
+            TKIT_LOG_ERROR("[ONYX][RENDERER] Cache rejected: Failed to load cached shader: File at {} is not spirv",
+                           filePath);
+            return false;
+        }
+        u32 magic;
+        std::memcpy(&magic, data,
+                    sizeof(u32)); // memcpy: the file buffer has no alignment guarantee for a u32 read
+        return magic == SpirvMagic;
+    };
+
+    TKit::TierAllocator *tier = TKit::GetTier();
+    const auto copySpirv = [&] {
+        void *mem = tier->Allocate(contents.GetBytes());
+        TKit::ForwardCopy(mem, contents.GetData(), contents.GetBytes());
+        shader.Spirv = {scast<const u32 *>(mem), contents.GetBytes()};
+        shader.Shader = Graph::Shader_Create(shader.Spirv);
+    };
+
+    ONYX_RETURN_ERROR_IF(!isSpirv(), Error_LoadFailed,
+                         "[ONYX][RENDERER] Cache rejected: One of the caches to be read was not spirv");
+
+    copySpirv();
+    return Result<>::Ok();
+}
+
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+
+Result<> Renderer_WriteShaderCacheManifest(const TKit::TierPath &keyDir, const TKit::Span<const ShaderDependency> deps)
+{
+    const auto cres = TKit::CreateDirectories(keyDir);
+    ONYX_RETURN_ERROR_IF(!cres, Error_WriteFailed,
+                         "[ONYX][RENDERER] Failed to create cache key directory at {} with error: {}", keyDir,
+                         TKit::ToString(cres.GetError()));
+    const TKit::TierPath manifest = keyDir / "manifest.yaml";
+
+    TKit::YamlTree tree{};
+    if (TKit::PathExists(manifest))
+    {
+        const auto treeRes = TKit::YamlTree::FromFile(manifest);
+        ONYX_RETURN_ERROR_IF(!treeRes, Error_WriteFailed,
+                             "[ONYX][RENDERER] Failed to load existing manifest file at {} with error: {}", manifest,
+                             treeRes.GetError());
+        tree = *treeRes;
+    }
+
+    TKit::YamlNode root = tree.GetRoot();
+    TKit::YamlNode yamlDeps = root["Dependencies"];
+
+    for (const ShaderDependency &dep : deps)
+        yamlDeps[dep.Path.GetString()] << dep.Hash;
+
+    const auto wmRes = tree.ToFile(manifest);
+    ONYX_RETURN_ERROR_IF(!wmRes, Error_WriteFailed,
+                         "[ONYX][RENDERER] Failed to write updated manifest at {} with error: {}", manifest,
+                         TKit::ToString(wmRes.GetError()));
+    return Result<>::Ok();
+}
+
+ONYX_NO_DISCARD static Result<ShaderDependency> toShaderDependency(const Graph::CompilationDependency &dep)
+{
+    const TKit::TierPath p = dep.Data;
+    const auto res0 = TKit::ReadFile(p);
+    const auto res1 = TKit::Absolute(p);
+    ONYX_RETURN_ERROR_IF(!res0, Error_LoadFailed,
+                         "[ONYX][RENDERER] Failed to read dependency file at {} with error: {}", p,
+                         TKit::ToString(res0.GetError()));
+    ONYX_RETURN_ERROR_IF(!res1, Error_LoadFailed,
+                         "[ONYX][RENDERER] Failed to get absolute dependency file at {} with error: {}", p,
+                         TKit::ToString(res1.GetError()));
+
+    const usz hash = TKit::Hash(*res0);
+    return ShaderDependency{*res1, hash};
+}
+
+static usz createShaderKey(const TKit::StringView source)
+{
+    const TKit::StackString version = ONYX_VERSION;
+    return TKit::Hash(version, source);
+}
+
+// the suffix, to differentiate between vertex (""), opaque fragment ("-opaque") or transparent fragment
+// ("-transparent")
+// TODO(Isma): Consider using a hash map to not hash all dependencies over and over
+ONYX_NO_DISCARD static Result<> readShaderCache(const TKit::StringView name, Graph::Shader &shader,
+                                                const char *suffix = "")
+{
+    TKIT_ASSERT(CanCompileNativeShaders(),
+                "[ONYX][RENDERER] Cannot call readShaderCache() if we cannot compile native shaders!!");
+
+    const TKit::TierPath dir = GetNativeShadersPath();
+
+    const TKit::StackString fullName = name;
+    const TKit::TierPath sourcePath = dir / (fullName + ".slang");
+
+    const auto res = TKit::ReadFile(sourcePath);
+    ONYX_RETURN_ERROR_IF(!res, Error_LoadFailed, "[ONYX][RENDERER] Failed to read source code at '{}' with error: {}",
+                         sourcePath, TKit::ToString(res.GetError()));
+
+    const usz key = createShaderKey(*res);
+    const TKit::TierPath keyDir = dir / "cache" / std::to_string(key);
+
+    TKIT_RETURN_IF_FAILED(Renderer_ReadShaderCacheManifest(keyDir));
+
+    const TKit::TierPath filePath = keyDir / (fullName + suffix);
+    ShaderBlob blob;
+    TKIT_RETURN_IF_FAILED(Renderer_ReadShaderFromCache(filePath, blob));
+
+    shader = blob.Shader;
+    TKit::TierAllocator *tier = TKit::GetTier();
+    tier->Deallocate(scast<const void *>(blob.Spirv.Code), blob.Spirv.Size);
+
+    return Result<>::Ok();
+}
+
+ONYX_NO_DISCARD static Result<> writeShaderCache(const TKit::TierString &name, const ShaderBlob &shader,
+                                                 const TKit::Span<const Graph::CompilationDependency> deps,
+                                                 const char *suffix = "")
+{
+    TKIT_ASSERT(CanCompileNativeShaders(),
+                "[ONYX][RENDERER] Cannot call writeShaderCache() if we cannot compile native shaders!!");
+
+    const TKit::TierPath dir = GetNativeShadersPath();
+    const TKit::TierPath sourcePath = dir / (name + ".slang");
+
+    const auto res = TKit::ReadFile(sourcePath);
+    ONYX_RETURN_ERROR_IF(!res, Error_LoadFailed, "[ONYX][RENDERER] Failed to read source code at '{}' with error: {}",
+                         sourcePath, TKit::ToString(res.GetError()));
+
+    const usz key = createShaderKey(*res);
+
+    TKit::StackArray<ShaderDependency> shDeps{};
+    shDeps.Reserve(deps.GetSize());
+    for (const Graph::CompilationDependency &dep : deps)
+        if (dep.Type == Graph::CompilationDependency_Path)
+        {
+            const auto res = toShaderDependency(dep);
+            ONYX_LOG_RESULT_ERROR(res);
+            if (res)
+                shDeps.Append(*res);
+        }
+
+    const TKit::TierPath keyDir = dir / "cache" / std::to_string(key);
+    TKIT_RETURN_IF_FAILED(Renderer_WriteShaderCacheManifest(keyDir, shDeps));
+
+    const TKit::TierPath filePath = keyDir / (name + suffix);
+    const auto writeRes = TKit::WriteFile(filePath, shader.Spirv.Code, shader.Spirv.Size);
+    ONYX_RETURN_ERROR_IF(!writeRes, Error_WriteFailed,
+                         "[ONYX][RENDERER] Failed to write Spirv code at {} with error: {}", filePath,
+                         TKit::ToString(writeRes.GetError()));
+
+    return Result<>::Ok();
+}
+
+static bool isOldMesa()
+{
+    const Graph::DeviceInfo dev = Graph::GetRenderBackendInfo().Device;
+    if (dev.Driver != Graph::Driver_MesaANV && dev.Driver != Graph::Driver_MesaLLVMPipe)
+        return false;
+
+    u32 major;
+    u32 minor;
+    u32 patch;
+
+#    ifdef TKIT_COMPILER_MSVC
+    if (sscanf_s(dev.DriverInfo, "Mesa %u.%u.%u", &major, &minor, &patch) != 3)
+        return false;
+#    else
+    if (std::sscanf(dev.DriverInfo, "Mesa %u.%u.%u", &major, &minor, &patch) != 3)
+        return false;
 #    endif
+
+    if (major > 25)
+        return false;
+    if (major == 25 && minor > 3)
+        return false;
+    if (major == 25 && minor == 3 && patch >= 3)
+        return false;
+    return true;
+}
 
 Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
 {
-    const ShaderCompileOptions &opts = info.Options;
+    // in this function, when hinfo is null, we consider it is being called to just compile native shaders (for
+    // development for example), and so we may generate a cache for them. else, this is for hooks, and no native shaders
+    // cache will be generated (hooks have their own dedicated cache)
+    TKIT_ASSERT(CanCompileNativeShaders(),
+                "[ONYX][RENDERER] Can only call Renderer_CompileShaders if CanCompileNativeShaders() is true!");
+
+    ShaderCompileOptions opts = info.Options;
     const auto any = [&](const TKit::Span<const bool> arr) {
         for (const bool b : arr)
             if (b)
@@ -943,10 +1120,31 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
 
     TKit::StaticArray<Graph::ShaderArgument, 4> args{};
     TKit::StaticArray<const char *, 2> searchPaths{};
+    if (isOldMesa())
+    {
+        TKIT_LOG_WARNING("[ONYX][RENDERER] Old mesa version detected (pre-25.3.3) which contains a bug regarding "
+                         "optimized spir-v code. Setting optimizations to 0 as a fix");
+        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_Optimization, 0));
+    }
+    else
+        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_Optimization, 3));
+
+    if (Graph::IsValidationEnabled())
+        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_DebugInformation));
+
+    args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_EmitSpirvViaGLSL));
+
+    searchPaths.Append(GetNativeShadersPath());
 #    ifdef ONYX_ENABLE_HOOKS
-    gatherShaderArgs(hinfo, args, searchPaths);
-#    else
-    gatherShaderArgs(args, searchPaths);
+    if (hinfo)
+    {
+        if (!hinfo->SearchPath.IsEmpty())
+            searchPaths.Append(hinfo->SearchPath.GetData());
+
+        // hook compiles define the dimension macro for the user's code, and the variant wrappers define it again. we
+        // suppress slang warning about this
+        args.Append(Graph::ShaderArgument::Create(Graph::ShaderArgument_DisableWarning, "15400"));
+    }
 #    endif
 
     const TKit::FixedArray<TKit::TierString, Dimension_Count> dimNames = {"2D", "3D"};
@@ -990,16 +1188,56 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
     TKit::FixedArray<Graph::ShaderModule, combinations + StandalonePass_Count + 2> modules{};
 
     u32 index = 0;
-    for (u32 geo = 0; geo < Geometry_Count; ++geo)
+    const auto replaceShader = [&](Graph::Shader &toReplace, const Graph::Shader replacement) {
+        if (toReplace != Graph::NullHandle)
+            Graph::Shader_Destroy(toReplace);
+        toReplace = replacement;
+    };
+
+    const auto readCache = [&](Graph::Shader &current, const TKit::StringView moduleName,
+                               const TKit::StringView debugName, const char *suffix = "") {
+        Graph::Shader shader;
+        if (readShaderCache(moduleName, shader, suffix))
+        {
+            replaceShader(current, shader);
+            if (Graph::IsValidationEnabled())
+                Graph::Shader_SetName(current, debugName.GetData());
+            return true;
+        }
+        return false;
+    };
+
+    for (u32 dim = 0; dim < Dimension_Count; ++dim)
         for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
-            for (u32 dim = 0; dim < Dimension_Count; ++dim)
-                // ahh yes, the cache friendliness here
+            for (u32 geo = 0; geo < Geometry_Count; ++geo)
                 if (opts.Variants[dim][rpass][geo])
                 {
                     TKit::TierString &name = names[index];
+                    name = geoNames[geo] + "-" + passNames[rpass] + "-" + dimNames[dim];
+
+#    ifdef ONYX_ENABLE_HOOKS
+                    if (!hinfo)
+#    endif
+                    {
+                        ShaderData &data =
+                            dim == 0 ? getShaders<D2>(RenderPass(rpass)) : getShaders<D3>(RenderPass(rpass));
+
+                        const bool isShadow = rpass == RenderPass_Shadow;
+                        bool hitCache = readCache(data.GetShaders(0)[geo], name, "onyx-vertex-shader-" + name);
+                        hitCache &=
+                            readCache(data.GetShaders(1)[geo], name, "onyx-opaque-fragment-shader-" + name, "-opaque");
+                        if (!isShadow)
+                            hitCache &= readCache(data.GetShaders(2)[geo], name,
+                                                  "onyx-transparent-fragment-shader-" + name, "-transparent");
+
+                        if (hitCache)
+                        {
+                            opts.Variants[dim][rpass][geo] = false;
+                            continue;
+                        }
+                    }
                     Graph::ShaderModule &module = modules[index++];
 
-                    name = geoNames[geo] + "-" + passNames[rpass] + "-" + dimNames[dim];
 #    ifdef ONYX_ENABLE_HOOKS
                     if (hinfo)
                         module = Graph::ShaderModule::Create(name.CString(), geometryEntries);
@@ -1022,9 +1260,23 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
     {
         if (fullVertexShaderMissing)
             modules[index++] = Graph::ShaderModule::Create("full-vertex", fullVertexEntry);
+
         for (u32 pass = 0; pass < StandalonePass_Count; ++pass)
             if (opts.Standalone[pass])
-                modules[index++] = Graph::ShaderModule::Create(stndNames[pass], stndEntries[pass]);
+            {
+                const char *name = stndNames[pass];
+#    ifdef ONYX_ENABLE_HOOKS
+                if (!hinfo)
+#    endif
+                {
+                    if (readCache(s_LayoutData->Standalone[pass].Shader, name, name))
+                    {
+                        opts.Standalone[pass] = false;
+                        continue;
+                    }
+                }
+                modules[index++] = Graph::ShaderModule::Create(name, stndEntries[pass]);
+            }
     }
 
     Graph::CompilationSpecs cspecs{};
@@ -1093,26 +1345,40 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
 
     const Graph::Compilation cmp = *res;
 
-    const auto replaceShader = [&](Graph::Shader &toReplace, const Graph::Shader replacement) {
-        if (toReplace != Graph::NullHandle)
-            Graph::Shader_Destroy(toReplace);
-        toReplace = replacement;
+    const u32 moduleCount = index;
+    index = 0;
+
+    struct ShaderCacheInfo
+    {
+        // alive cause its a pointer to names array
+        const char *ModuleName;
+        //
+        ShaderBlob Vertex;
+        ShaderBlob Opaque;
+        ShaderBlob Transparent;
+        bool HasTransparent;
     };
 
-    index = 0;
+    TKit::StackArray<ShaderCacheInfo> cacheInfos{};
+    cacheInfos.Reserve(moduleCount);
+
     const auto createShader = [&](const char *entry, const TKit::StringView name) {
         return Graph::Compilation_CreateShader(cmp, entry, name.GetData());
     };
-    const auto updateShaders = [&]<Dimension D>(const Geometry geo, const RenderPass rpass) {
+    const auto createShaderBlob = [&](const char *entry, const TKit::StringView name) {
+        return ShaderBlob{createShader(entry, name), Graph::Compilation_GetSpirv(cmp, entry, name.GetData())};
+    };
+    const auto updateShaders = [&](const u32 dimIdx, const Geometry geo, const RenderPass rpass) {
         const bool isShadow = rpass == RenderPass_Shadow;
-        ShaderData &data = getShaders<D>(rpass);
+        ShaderData &data = dimIdx == 0 ? getShaders<D2>(rpass) : getShaders<D3>(rpass);
 
+        const Graph::ShaderModule &mod = modules[index];
         const TKit::TierString &name = names[index++];
 
 #    ifdef ONYX_ENABLE_HOOKS
         if (hinfo)
         {
-            const auto setShaderIfNull = [&](HookShader &toReplace, const char *entry) {
+            const auto setShaderIfNull = [&](ShaderBlob &toReplace, const char *entry) {
                 if (toReplace.Shader == Graph::NullHandle)
                 {
                     toReplace.Shader = createShader(entry, name);
@@ -1137,10 +1403,19 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
         else
 #    endif
         {
-            replaceShader(data.VertexShaders[geo], createShader("mainVS", name));
-            replaceShader(data.OpaqueFragmentShaders[geo], createShader("mainFSO", name));
+            ShaderCacheInfo &cacheInfo = cacheInfos.Append();
+            cacheInfo.ModuleName = mod.Name;
+            cacheInfo.HasTransparent = !isShadow;
+
+            cacheInfo.Vertex = createShaderBlob("mainVS", name);
+            cacheInfo.Opaque = createShaderBlob("mainFSO", name);
+            replaceShader(data.VertexShaders[geo], cacheInfo.Vertex.Shader);
+            replaceShader(data.OpaqueFragmentShaders[geo], cacheInfo.Opaque.Shader);
             if (!isShadow)
-                replaceShader(data.TransparentFragmentShaders[geo], createShader("mainFST", name));
+            {
+                cacheInfo.Transparent = createShaderBlob("mainFST", name);
+                replaceShader(data.TransparentFragmentShaders[geo], cacheInfo.Transparent.Shader);
+            }
 
             if (Graph::IsValidationEnabled())
             {
@@ -1158,35 +1433,32 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
     };
 
     // we create/update shaders
-    for (u32 geo = 0; geo < Geometry_Count; ++geo)
+    for (u32 dim = 0; dim < Dimension_Count; ++dim)
         for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
-        {
-            if (opts.Variants[Dim2][rpass][geo])
-                updateShaders.template operator()<D2>(Geometry(geo), RenderPass(rpass));
-            if (opts.Variants[Dim3][rpass][geo])
-                updateShaders.template operator()<D3>(Geometry(geo), RenderPass(rpass));
-        }
+            for (u32 geo = 0; geo < Geometry_Count; ++geo)
+                if (opts.Variants[dim][rpass][geo])
+                    updateShaders(dim, Geometry(geo), RenderPass(rpass));
 
     if (info.RemoveStalePipelines)
     {
-        s_ShouldWaitWhenRemovingStalePipeline = true;
+        bool waitDevice = true;
         // we then recreate pipelines
-        for (u32 geo = 0; geo < Geometry_Count; ++geo)
+        for (u32 dim = 0; dim < Dimension_Count; ++dim)
             for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
-            {
-                RemoveStalePipelinesOptions staleOpts{.Pass = RenderPass(rpass), .Geo = Geometry(geo)};
-#    ifdef ONYX_ENABLE_HOOKS
-                if (hinfo)
+                for (u32 geo = 0; geo < Geometry_Count; ++geo)
                 {
-                    staleOpts.HookBitField = hinfo->HookBitField;
-                    staleOpts.Stage = hinfo->Stage;
-                }
+                    RemoveStalePipelinesOptions staleOpts{.Pass = RenderPass(rpass), .Geo = Geometry(geo)};
+#    ifdef ONYX_ENABLE_HOOKS
+                    if (hinfo)
+                    {
+                        staleOpts.HookBitField = hinfo->HookBitField;
+                        staleOpts.Stage = hinfo->Stage;
+                    }
 #    endif
-                if (opts.Variants[Dim2][rpass][geo])
-                    removeStalePipelines<D2>(staleOpts);
-                if (opts.Variants[Dim3][rpass][geo])
-                    removeStalePipelines<D3>(staleOpts);
-            }
+                    if (opts.Variants[dim][rpass][geo])
+                        dim == 0 ? removeStalePipelines<D2>(staleOpts, waitDevice)
+                                 : removeStalePipelines<D3>(staleOpts, waitDevice);
+                }
     }
 
     if (fullVertexShaderMissing)
@@ -1198,8 +1470,14 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
         for (u32 pass = 0; pass < StandalonePass_Count; ++pass)
             if (opts.Standalone[pass])
             {
-                replaceShader(s_LayoutData->Standalone[pass].Shader,
-                              createShader(stndEntries[pass].Name, stndNames[pass]));
+                const char *name = stndNames[pass];
+                const ShaderBlob sh = createShaderBlob(stndEntries[pass].Name, name);
+                replaceShader(s_LayoutData->Standalone[pass].Shader, sh.Shader);
+
+                if (Graph::IsValidationEnabled())
+                    Graph::Shader_SetName(s_LayoutData->Standalone[pass].Shader, name);
+
+                ONYX_LOG_EXPRESSION_ERROR(writeShaderCache(name, sh, Graph::Compilation_GetDependencies(cmp, name)));
 
                 Graph::Pipeline &pip = s_StandalonePipelines[pass];
                 if (pip != Graph::NullHandle)
@@ -1216,21 +1494,23 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
         for (const Graph::CompilationDependency &dep : deps)
             if (dep.Type == Graph::CompilationDependency_Path)
             {
-                const TKit::TierPath p = dep.Data;
-                const auto res0 = TKit::ReadFile(p);
-                const auto res1 = TKit::Absolute(p);
-                TKIT_LOG_ERROR_IF(!res0, "[ONYX][RENDERER] Failed to read dependency file at {} with error: {}", p,
-                                  TKit::ToString(res0.GetError()));
-                TKIT_LOG_ERROR_IF(!res1, "[ONYX][RENDERER] Failed to get absolute dependency file at {} with error: {}",
-                                  p, TKit::ToString(res1.GetError()));
-                if (res0 && res1)
-                {
-                    const usz hash = TKit::Hash(*res0);
-                    hinfo->Dependencies->Append(*res1, hash);
-                }
+                const auto res = toShaderDependency(dep);
+                ONYX_LOG_RESULT_ERROR(res);
+                if (res)
+                    hinfo->Dependencies->Append(*res);
             }
     }
+    else if (!hinfo)
 #    endif
+        for (const ShaderCacheInfo &cinfo : cacheInfos)
+        {
+            const TKit::TierArray<Graph::CompilationDependency> &deps =
+                Graph::Compilation_GetDependencies(cmp, cinfo.ModuleName);
+
+            ONYX_LOG_EXPRESSION_ERROR(writeShaderCache(cinfo.ModuleName, cinfo.Vertex, deps));
+            ONYX_LOG_EXPRESSION_ERROR(writeShaderCache(cinfo.ModuleName, cinfo.Opaque, deps, "-opaque"));
+            ONYX_LOG_EXPRESSION_ERROR(writeShaderCache(cinfo.ModuleName, cinfo.Transparent, deps, "-transparent"));
+        }
 
     Graph::Compilation_Destroy(cmp);
     return true;
@@ -1239,30 +1519,33 @@ Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info)
 
 static void createShaders()
 {
-#ifdef ONYX_COMPILE_SHADERS_AT_RUNTIME
-    ONYX_CHECK_RESULT(Renderer_CompileShaders(ShaderCompileInfo{ShaderCompileOptions::Full()}));
-#else
-    for (u32 dim = 0; dim < Dimension_Count; ++dim)
-        for (u32 geo = 0; geo < Geometry_Count; ++geo)
-            for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
-            {
-                ShaderData &sdata = s_LayoutData->Shaders[dim][rpass];
-                sdata.VertexShaders[geo] = shaderFromBinary(g_ShaderBinaryData.VertexShaders[dim][rpass][geo]);
-                sdata.OpaqueFragmentShaders[geo] =
-                    shaderFromBinary(g_ShaderBinaryData.OpaqueFragmentShaders[dim][rpass][geo]);
-                if (rpass != RenderPass_Shadow)
-                    sdata.TransparentFragmentShaders[geo] =
-                        shaderFromBinary(g_ShaderBinaryData.TransparentFragmentShaders[dim][rpass][geo]);
-            }
-
-    s_LayoutData->FullPassVertexShader = shaderFromBinary(g_ShaderBinaryData.FullVertex);
-
-    s_LayoutData->Standalone[StandalonePass_RayMarch].Shader = shaderFromBinary(g_ShaderBinaryData.RayMarch);
-    s_LayoutData->Standalone[StandalonePass_Blend].Shader = shaderFromBinary(g_ShaderBinaryData.Blend);
-    s_LayoutData->Standalone[StandalonePass_Outline].Shader = shaderFromBinary(g_ShaderBinaryData.Outline);
-    s_LayoutData->Standalone[StandalonePass_FXAA].Shader = shaderFromBinary(g_ShaderBinaryData.Fxaa);
-    s_LayoutData->Standalone[StandalonePass_Compositor].Shader = shaderFromBinary(g_ShaderBinaryData.Compositor);
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+    if (CanCompileNativeShaders())
+        ONYX_CHECK_RESULT(Renderer_CompileShaders(ShaderCompileInfo{ShaderCompileOptions::Full()}));
+    else
 #endif
+    {
+        for (u32 dim = 0; dim < Dimension_Count; ++dim)
+            for (u32 geo = 0; geo < Geometry_Count; ++geo)
+                for (u32 rpass = 0; rpass < RenderPass_Count; ++rpass)
+                {
+                    ShaderData &sdata = s_LayoutData->Shaders[dim][rpass];
+                    sdata.VertexShaders[geo] = shaderFromBinary(g_ShaderBinaryData.VertexShaders[dim][rpass][geo]);
+                    sdata.OpaqueFragmentShaders[geo] =
+                        shaderFromBinary(g_ShaderBinaryData.OpaqueFragmentShaders[dim][rpass][geo]);
+                    if (rpass != RenderPass_Shadow)
+                        sdata.TransparentFragmentShaders[geo] =
+                            shaderFromBinary(g_ShaderBinaryData.TransparentFragmentShaders[dim][rpass][geo]);
+                }
+
+        s_LayoutData->FullPassVertexShader = shaderFromBinary(g_ShaderBinaryData.FullVertex);
+
+        s_LayoutData->Standalone[StandalonePass_RayMarch].Shader = shaderFromBinary(g_ShaderBinaryData.RayMarch);
+        s_LayoutData->Standalone[StandalonePass_Blend].Shader = shaderFromBinary(g_ShaderBinaryData.Blend);
+        s_LayoutData->Standalone[StandalonePass_Outline].Shader = shaderFromBinary(g_ShaderBinaryData.Outline);
+        s_LayoutData->Standalone[StandalonePass_FXAA].Shader = shaderFromBinary(g_ShaderBinaryData.Fxaa);
+        s_LayoutData->Standalone[StandalonePass_Compositor].Shader = shaderFromBinary(g_ShaderBinaryData.Compositor);
+    }
 }
 
 static void destroyShaders()
@@ -2184,9 +2467,10 @@ void Renderer_Initialize()
     s_RendererData3.Construct();
     s_LayoutData.Construct();
 
-#ifndef ONYX_COMPILE_SHADERS_AT_RUNTIME
-    InitializeBinaries();
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+    if (!CanCompileNativeShaders())
 #endif
+        InitializeBinaries();
 
     for (Graph::Pipeline &pip : s_StandalonePipelines)
         pip = Graph::NullHandle;
@@ -3720,8 +4004,10 @@ template void Renderer_RemoveStaleHookPipelines<D2>(const ShaderCompileOptions &
                                                     HookStage stage);
 template void Renderer_RemoveStaleHookPipelines<D3>(const ShaderCompileOptions &opts, RenderState hookBitField,
                                                     HookStage stage);
-template usz Renderer_CreateCompilationKey<D2>(const HookCompileInfo &hinfo);
-template usz Renderer_CreateCompilationKey<D3>(const HookCompileInfo &hinfo);
+template usz Renderer_CreateHookCompilationKey<D2>(TKit::StringView source, HookStage stage,
+                                                   TKit::Span<const HookVarying> varyings);
+template usz Renderer_CreateHookCompilationKey<D3>(TKit::StringView source, HookStage stage,
+                                                   TKit::Span<const HookVarying> varyings);
 #endif
 
 } // namespace Onyx

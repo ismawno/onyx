@@ -33,6 +33,7 @@ template <Dimension D> struct MeshParameters
     TKIT_YAML_SERIALIZE_DECLARE(MeshParameters)
     Onyx::StadiumParameters Stadium{1.f, 0.5f};
     Onyx::RoundedRectParameters RoundedRect{1.f, 1.f, 0.5f};
+    Onyx::ParametricFlags Flags = 0;
 };
 template <> struct MeshParameters<D3>
 {
@@ -42,6 +43,7 @@ template <> struct MeshParameters<D3>
     Onyx::CapsuleParameters Capsule{1.f, 0.5f};
     Onyx::RoundedBoxParameters RoundedBox{1.f, 1.f, 1.f, 0.5f};
     Onyx::TorusParameters Torus{0.5f, 0.5f};
+    Onyx::ParametricFlags Flags = 0;
 };
 
 struct NameComponent

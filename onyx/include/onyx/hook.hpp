@@ -64,14 +64,6 @@ struct HookSpecs
     TKit::TierPath CacheDirectory{};
 };
 
-struct HookShader
-{
-    Graph::Shader Shader = Graph::NullHandle;
-    Graph::SpirvData Spirv{};
-};
-
-using HookShaderCombination = ten<HookShader, RenderPass_Count, Geometry_Count>;
-
 template <Dimension D> Hook Hook_FromSource(HookStage stage, TKit::StringView source, const HookSpecs &specs = {});
 template <Dimension D>
 ONYX_NO_DISCARD Result<Hook> Hook_FromFile(HookStage stage, const TKit::TierPath &filepath,

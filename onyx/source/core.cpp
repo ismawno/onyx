@@ -554,6 +554,18 @@ void Initialize(const Specs &specs)
 {
     TKIT_BEGIN_INFO_CLOCK();
     s_Specs = specs;
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+    if (!s_Specs.NativeShadersPath)
+        s_Specs.NativeShadersPath = ONYX_DEFAULT_SHADERS_PATH;
+    if (!TKit::PathExists(s_Specs.NativeShadersPath))
+    {
+        TKIT_LOG_ERROR("[ONYX][CORE] The native shaders path '{}' does not exist on this machine, so runtime shader "
+                       "compilation will be disabled. If this feature is not required when distributing this binary, "
+                       "you may ignore this error",
+                       s_Specs.NativeShadersPath);
+        s_Specs.NativeShadersPath = nullptr;
+    }
+#endif
 #ifdef ONYX_ENABLE_HOOKS
     const auto roundp2 = [](const u32 size, const u32 round) { return (size + (round - 1)) & ~(round - 1); };
     s_Specs.Specs2.HookGlobalsSize = roundp2(s_Specs.Specs2.HookGlobalsSize, 16);
@@ -640,6 +652,12 @@ bool IsMultiSampled()
 {
     return s_Specs.SampleCount != Graph::SampleCount_1;
 }
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+const char *GetNativeShadersPath()
+{
+    return s_Specs.NativeShadersPath;
+}
+#endif
 
 /////////////////////////////////////////////
 /// END CORE

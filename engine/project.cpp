@@ -2,7 +2,7 @@
 
 namespace Engine
 {
-void Project::LoadNewScene(const TKit::TierString &name)
+void Project::LoadNewScene(const TKit::StringView name)
 {
     CurrentScene.Destroy();
     CurrentScene.Name = name;
@@ -43,7 +43,7 @@ Result<> Project::LoadScene(const Uuid id)
 }
 
 #ifdef ONYX_IS_EDITOR
-template <Dimension D> void Project::LoadDefaultScene(const TKit::TierString &name)
+template <Dimension D> void Project::LoadDefaultScene(const TKit::StringView name)
 {
     LoadNewScene(name);
     const Viewport vp = CurrentScene.CreateViewport(EDITOR_DEFAULT_RESOLUTION).Id;
@@ -59,8 +59,8 @@ template <Dimension D> void Project::LoadDefaultScene(const TKit::TierString &na
     CurrentScene.GetContexts<D>()[rc].Handle->AddTarget(view.Handle);
 }
 
-template void Project::LoadDefaultScene<D2>(const TKit::TierString &name);
-template void Project::LoadDefaultScene<D3>(const TKit::TierString &name);
+template void Project::LoadDefaultScene<D2>(const TKit::StringView name);
+template void Project::LoadDefaultScene<D3>(const TKit::StringView name);
 #endif
 
 } // namespace Engine

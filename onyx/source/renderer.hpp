@@ -54,19 +54,28 @@ Graph::Sampler Renderer_GetNearSampler();
 Graph::Sampler Renderer_GetLinearSampler();
 Graph::Sampler Renderer_GetEdgeSampler();
 
-#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
-struct ShaderCompileInfo;
-#    ifdef ONYX_ENABLE_HOOKS
+#ifdef ONYX_ENABLE_HOOKS
 struct HookGlobalData
 {
     const void *Data;
     u32 Size;
 };
-struct HookDependency
+#endif
+
+struct ShaderBlob
+{
+    Graph::Shader Shader = Graph::NullHandle;
+    Graph::SpirvData Spirv{};
+};
+using ShaderCombination = ten<ShaderBlob, RenderPass_Count, Geometry_Count>;
+
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+struct ShaderDependency
 {
     TKit::TierPath Path;
     usz Hash;
 };
+#    ifdef ONYX_ENABLE_HOOKS
 struct HookCompileInfo
 {
     TKit::StringView Source{};
@@ -76,19 +85,14 @@ struct HookCompileInfo
     TKit::Span<const HookVarying> Varyings{};
 
     // to be filled by Renderer_CompileShaders
-    HookShaderCombination *VertexOrOpaque = nullptr;
-    HookShaderCombination *Transparent = nullptr;
-    TKit::TierArray<HookDependency> *Dependencies = nullptr;
+    ShaderCombination *VertexOrOpaque = nullptr;
+    ShaderCombination *Transparent = nullptr;
+    TKit::TierArray<ShaderDependency> *Dependencies = nullptr;
     //
     HookStage Stage = HookStage_Count;
 
     RenderState HookBitField = 0;
 };
-
-template <Dimension D>
-void Renderer_RemoveStaleHookPipelines(const ShaderCompileOptions &opts, RenderState hookBitField, HookStage stage);
-template <Dimension D> usz Renderer_CreateCompilationKey(const HookCompileInfo &hinfo);
-
 #    endif
 
 struct ShaderCompileInfo
@@ -107,9 +111,20 @@ struct ShaderCompileInfo
 };
 
 ONYX_NO_DISCARD Result<bool> Renderer_CompileShaders(const ShaderCompileInfo &info);
+ONYX_NO_DISCARD Result<> Renderer_WriteShaderCacheManifest(const TKit::TierPath &keyDir,
+                                                           const TKit::Span<const ShaderDependency> deps);
 #endif
 
-// consider having arrays of semaphores to allow for some flexibility
+// this fails if the cache changed, so whatever failure rejects the cache
+ONYX_NO_DISCARD Result<> Renderer_ReadShaderCacheManifest(const TKit::TierPath &keyDir);
+ONYX_NO_DISCARD Result<> Renderer_ReadShaderFromCache(const TKit::TierPath &filePath, ShaderBlob &shader);
+
+#ifdef ONYX_ENABLE_HOOKS
+template <Dimension D>
+void Renderer_RemoveStaleHookPipelines(const ShaderCompileOptions &opts, RenderState hookBitField, HookStage stage);
+template <Dimension D>
+usz Renderer_CreateHookCompilationKey(TKit::StringView source, HookStage stage, TKit::Span<const HookVarying> varyings);
+#endif
 
 // NOTE(Isma): Same family index multi queue support was dropped. passing queues around is in theory no longer needed
 // anymore

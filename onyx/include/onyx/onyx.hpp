@@ -72,7 +72,6 @@ void SetHookGlobalData(const T *data)
 bool Running();
 void Quit(QuitFlags flags = 0);
 
-#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
 struct ShaderCompileOptions
 {
     ten<bool, Dimension_Count, RenderPass_Count, Geometry_Count> Variants{};
@@ -119,6 +118,7 @@ struct ShaderCompileOptions
         return opts;
     }
 };
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
 ONYX_NO_DISCARD Result<> ReloadShaders(const ShaderCompileOptions &opts);
 #endif
 

@@ -24,10 +24,10 @@ struct Project
     SceneData CurrentScene{};
     AssetBrowser Assets{};
 
-    void LoadNewScene(const TKit::TierString &name);
+    void LoadNewScene(const TKit::StringView name);
     ONYX_NO_DISCARD Result<> LoadScene(Uuid id);
 #ifdef ONYX_IS_EDITOR
-    template <Dimension D> void LoadDefaultScene(const TKit::TierString &name);
+    template <Dimension D> void LoadDefaultScene(const TKit::StringView name);
     ONYX_NO_DISCARD Result<> Serialize();
 #endif
 

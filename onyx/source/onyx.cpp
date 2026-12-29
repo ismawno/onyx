@@ -282,7 +282,7 @@ void DestroyRenderTexture(const RenderTexture *rtex)
 template <Dimension D> void SetHookGlobalData(const void *data, const u32 size)
 {
     TKIT_ASSERT(size <= GetSpecs().GetSpecific<D>().HookGlobalsSize,
-                "[ONYX][CONTEXT] Hook instance data has a size of {} but the maximum amount of per-instance hook "
+                "[ONYX] Hook instance data has a size of {} but the maximum amount of per-instance hook "
                 "data .Specs{}.HookGlobalsSize is {}. Raise it in the specs given to Onyx::Initialize",
                 size, u8(D), GetSpecs().GetSpecific<D>().HookGlobalsSize);
 
@@ -296,6 +296,12 @@ template <Dimension D> void SetHookGlobalData(const void *data, const u32 size)
 #ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
 ONYX_NO_DISCARD Result<> ReloadShaders(const ShaderCompileOptions &opts)
 {
+    ONYX_RETURN_ERROR_IF(
+        CanCompileNativeShaders(), Error_CompilationFailed,
+        "[ONYX] Cannot reload shaders as the native shader path could not be resolved (did not exist). Check "
+        "initialization logs for an error. The app developer should expose (and likely set) this path at "
+        "onyx's initialization for runtime native shader compilation to be possible");
+
     const auto result = Renderer_CompileShaders({.Options = opts});
 #    ifdef ONYX_ENABLE_HOOKS
     if (result)

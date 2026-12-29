@@ -48,9 +48,9 @@ int main()
     Onyx::Resources_CreateDefault<D2>();
 
     const Onyx::Hook fragment =
-        Onyx::Hook_FromSource<D2>(Onyx::HookStage_Fragment, FragmentHookSource, {.CacheDirectory = "tmp-1/"});
+        Onyx::Hook_FromSource<D2>(Onyx::HookStage_Fragment, FragmentHookSource, {.CacheDirectory = "tmp/tmp-1/"});
     const Onyx::Hook vertex =
-        Onyx::Hook_FromSource<D2>(Onyx::HookStage_Vertex, VertexHookSource, {.CacheDirectory = "tmp-0/"});
+        Onyx::Hook_FromSource<D2>(Onyx::HookStage_Vertex, VertexHookSource, {.CacheDirectory = "tmp/tmp-0/"});
 
     // optional: hooks also compile on first use. compiling them up front reports errors here instead
     ONYX_CHECK_RESULT(Onyx::Hook_Precompile<D2>(fragment));

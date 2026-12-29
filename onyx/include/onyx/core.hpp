@@ -81,6 +81,7 @@ enum ErrorCode : u8
     Error_IsNotDirectory,
     Error_FontPackFailed,
     Error_CompilationFailed,
+    Error_WriteFailed,
     Error_ReadbackLimitReached,
     Error_AudioInitFailed,
     Error_AudioPlayFailed,
@@ -257,6 +258,13 @@ struct Specs
     const char *Locale = "en_US.UTF-8";
     // null uses tmp dir. only relevant when device fault extension is enabled
     const char *DeviceFaultCrashDump = nullptr;
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+    // if null, will use the default one, which is only valid for the machine that built onyx. clients should consider
+    // exposing this option in case they want to expose onyx native shader compilation capabilities (through hooks, for
+    // example)
+    const char *NativeShadersPath = nullptr;
+    //
+#endif
     TKit::ITaskManager *TaskManager = nullptr;
 
     Graph::Platform Platform = Graph::Platform_Auto;

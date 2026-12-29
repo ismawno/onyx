@@ -46,8 +46,9 @@ template <Dimension D> static void render(const SceneData &scene)
             if (mesh.Kind == MeshKind_Static)
                 ctx->StaticMesh(mesh.StatMesh.Id, t.ComputeTransform());
             else
-                mesh.VisitParam(
-                    [&](const auto &params) { ctx->ParametricMesh(mesh.ParamMesh, params, t.ComputeTransform()); });
+                mesh.VisitParam([&](const auto &params) {
+                    ctx->ParametricMesh(mesh.ParamMesh, params, t.ComputeTransform(), mesh.Parameters.Flags);
+                });
         });
 }
 
@@ -542,9 +543,9 @@ static bool isEmpty(const ConstYamlNode node, const char *cname)
     return !node.HasChild(cname) || (forUndo() && !node[cname].HasChild("Indices"));
 }
 
-#define ENGINE_TRY_READ_VALUE_INDICES_IDS(indName, idName, node, idType)                                                     \
-    ENGINE_TRY_READ_VALUE_DECLARE(TKit::StackArray<u32>, indName, node, "Indices");                                          \
-    ENGINE_TRY_READ_VALUE_DECLARE(TKit::StackArray<idType>, idName, node, "Ids");                                            \
+#define ENGINE_TRY_READ_VALUE_INDICES_IDS(indName, idName, node, idType)                                               \
+    ENGINE_TRY_READ_VALUE_DECLARE(TKit::StackArray<u32>, indName, node, "Indices");                                    \
+    ENGINE_TRY_READ_VALUE_DECLARE(TKit::StackArray<idType>, idName, node, "Ids");                                      \
     TKIT_RETURN_IF_FAILED(checkHiveLayout(indName, idName, node));
 
 template <typename Id>

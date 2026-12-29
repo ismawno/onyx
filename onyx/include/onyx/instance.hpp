@@ -35,6 +35,18 @@ enum ParametricShape : u32
     ParametricShape_Torus,
 };
 
+using ParametricFlags = u32;
+enum ParametricFlagBit : ParametricFlags
+{
+    StadiumFlag_NoTopCap = 1U << 0,
+    StadiumFlag_NoBottomCap = 1U << 1,
+
+    RoundedRectFlag_NoTopLeftCap = 1U << 2,
+    RoundedRectFlag_NoTopRightCap = 1U << 3,
+    RoundedRectFlag_NoBottomLeftCap = 1U << 4,
+    RoundedRectFlag_NoBottomRightCap = 1U << 5,
+};
+
 struct StadiumParameters
 {
     TKIT_REFLECT_DECLARE(StadiumParameters)
@@ -78,12 +90,16 @@ struct TorusParameters
     f32 OuterRadius;
 };
 
-union InstanceParameters {
-    StadiumParameters Stadium;
-    RoundedRectParameters RoundedRect;
-    CapsuleParameters Capsule;
-    RoundedBoxParameters RoundedBox;
-    TorusParameters Torus;
+struct InstanceParameters
+{
+    union {
+        StadiumParameters Stadium;
+        RoundedRectParameters RoundedRect;
+        CapsuleParameters Capsule;
+        RoundedBoxParameters RoundedBox;
+        TorusParameters Torus;
+    };
+    ParametricFlags Flags = 0;
 };
 
 enum Geometry : u8

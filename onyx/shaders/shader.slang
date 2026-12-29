@@ -565,7 +565,7 @@ ONYX_DECLARE_FRAGMENT_SIGNATURE(computeFragment, FragOpaqueOutput)
         discard;
 
 #ifdef ONYX_GEOMETRY_PARAMETRIC
-    if (!CheckParametricFragment(input.LocalPosition, input.ShapeInfo))
+    if (!CheckParametricFragment(input.LocalPosition, input.ShapeInfo, gdata.Parameters.Flags))
         discard;
 #endif
 

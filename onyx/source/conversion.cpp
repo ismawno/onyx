@@ -188,6 +188,8 @@ const char *ToString(const ErrorCode code)
         return "Error_FontPackFailed";
     case Error_CompilationFailed:
         return "Error_CompilationFailed";
+    case Error_WriteFailed:
+        return "Error_WriteFailed";
     case Error_ReadbackLimitReached:
         return "Error_ReadbackLimitReached";
     case Error_AudioInitFailed:

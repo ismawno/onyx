@@ -16,6 +16,19 @@ enum ParametricShape : u32
     ParametricShape_Ring,
 };
 
+typedef u32 ParametricFlags;
+[UnscopedEnum]
+enum ParametricFlagBit : ParametricFlags
+{
+    StadiumFlag_NoTopCap = 1U << 0,
+    StadiumFlag_NoBottomCap = 1U << 1,
+
+    RoundedRectFlag_NoTopLeftCap = 1U << 2,
+    RoundedRectFlag_NoTopRightCap = 1U << 3,
+    RoundedRectFlag_NoBottomLeftCap = 1U << 4,
+    RoundedRectFlag_NoBottomRightCap = 1U << 5,
+};
+
 typedef u32 ParametricRegionFlags;
 
 [UnscopedEnum]
@@ -42,6 +55,7 @@ enum CapsuleRegion : ParametricRegionFlags
 struct InstanceParameters
 {
     f32 Payload[4];
+    ParametricFlags Flags;
     ParametricShape Shape;
 }
 
@@ -175,20 +189,36 @@ f32v3 GetParametricPosition(f32v3 pos, const f32v3 normal, const InstanceParamet
     return pos;
 }
 
-bool CheckParametricFragment(f32v2 pos, const u32v2 shapeInfo)
+bool CheckParametricFragment(f32v2 pos, const u32v2 shapeInfo, const ParametricFlags flags)
 {
     const u32 shape = shapeInfo[0];
     const u32 region = shapeInfo[1];
     if (shape == ParametricShape_Stadium && bool(region & StadiumRegion_Moon))
     {
-        pos.y -= 0.5f * sign(pos.y);
+        const f32 sy = sign(pos.y);
+        if (sy < 0.f && bool(flags & StadiumFlag_NoBottomCap))
+            return true;
+        if (sy > 0.f && bool(flags & StadiumFlag_NoTopCap))
+            return true;
+
+        pos.y -= 0.5f * sy;
         const f32 len = 4.f * dot(pos, pos);
         if (len > 1.f)
             return false;
     }
     else if (shape == ParametricShape_RoundedRect && bool(region & RoundedRectRegion_Moon))
     {
-        pos -= 0.5f * sign(pos);
+        const f32v2 sg = sign(pos);
+        if (sg[0] < 0.f && sg[1] < 0.f && bool(flags & RoundedRectFlag_NoBottomLeftCap))
+            return true;
+        if (sg[0] < 0.f && sg[1] > 0.f && bool(flags & RoundedRectFlag_NoTopLeftCap))
+            return true;
+        if (sg[0] > 0.f && sg[1] < 0.f && bool(flags & RoundedRectFlag_NoBottomRightCap))
+            return true;
+        if (sg[0] > 0.f && sg[1] > 0.f && bool(flags & RoundedRectFlag_NoTopRightCap))
+            return true;
+
+        pos -= 0.5f * sg;
         const f32 len = 4.f * dot(pos, pos);
         if (len > 1.f)
             return false;
@@ -197,14 +227,21 @@ bool CheckParametricFragment(f32v2 pos, const u32v2 shapeInfo)
     return true;
 }
 
-bool CheckParametricFragment(f32v3 pos, const u32v2 shapeInfo)
+bool CheckParametricFragment(f32v3 pos, const u32v2 shapeInfo, const ParametricFlags flags)
 {
     const u32 shape = shapeInfo[0];
     const u32 region = shapeInfo[1];
     if (shape == ParametricShape_Stadium && bool(region & StadiumRegion_Moon))
     {
         f32v2 p = pos.xy;
-        p.y -= 0.5f * sign(p.y);
+
+        const f32 sy = sign(p.y);
+        if (sy < 0.f && bool(flags & StadiumFlag_NoBottomCap))
+            return true;
+        if (sy > 0.f && bool(flags & StadiumFlag_NoTopCap))
+            return true;
+
+        p.y -= 0.5f * sy;
         const f32 len = 4.f * dot(p, p);
         if (len > 1.f)
             return false;
@@ -212,7 +249,17 @@ bool CheckParametricFragment(f32v3 pos, const u32v2 shapeInfo)
     else if (shape == ParametricShape_RoundedRect && bool(region & RoundedRectRegion_Moon))
     {
         f32v2 p = pos.xy;
-        p -= 0.5f * sign(p);
+        const f32v2 sg = sign(p);
+        if (sg[0] < 0.f && sg[1] < 0.f && bool(flags & RoundedRectFlag_NoBottomLeftCap))
+            return true;
+        if (sg[0] < 0.f && sg[1] > 0.f && bool(flags & RoundedRectFlag_NoTopLeftCap))
+            return true;
+        if (sg[0] > 0.f && sg[1] < 0.f && bool(flags & RoundedRectFlag_NoBottomRightCap))
+            return true;
+        if (sg[0] > 0.f && sg[1] > 0.f && bool(flags & RoundedRectFlag_NoTopRightCap))
+            return true;
+
+        p -= 0.5f * sg;
         const f32 len = 4.f * dot(p, p);
         if (len > 1.f)
             return false;

@@ -1,9 +1,11 @@
 # Onyx
+tmp/
 .vscode/
 .vs/
 *build*/
 onyx/shaders/bin/
 onyx/shaders/gen/
+onyx/shaders/cache/
 demo/sandbox/lattice*
 .venv/
 .DS_Store

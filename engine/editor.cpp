@@ -461,7 +461,7 @@ static ProjectLauncherResult runProjectLauncher()
     return res;
 }
 
-// TODO(Isma): Improve rounded tabs, have the borders a bit wider
+// TODO(Isma): We need to have TKit::Hash return the same hash everytime and be fast
 // TODO(Isma): Expose circle parameters in layout.hpp, in the shapes, then ask for the transparent window bckg fix,
 // regarding the borders and the rings
 // TODO(Isma): We need selection boxes for the asset browser and entities :(
@@ -1132,6 +1132,24 @@ template <Dimension D> static void displayComponents(const Entity e, TKit::Regis
                     mc->ParamMesh = defShapes[mc->ParamType];
                     undoRedo_Component(e, prev, *mc, "Shape");
                 }
+
+                const auto checkBoxFlags = [&](const char *name, const Onyx::ParametricFlagBit bit) {
+                    if (gui->CheckBoxFlags(name, &mc->Parameters.Flags, bit))
+                        undoRedo_Component(e, prev, *mc, name);
+                };
+                if (mc->ParamType == ParametricMesh_Stadium)
+                {
+                    checkBoxFlags("No top cap", Onyx::StadiumFlag_NoTopCap);
+                    checkBoxFlags("No bottom cap", Onyx::StadiumFlag_NoBottomCap);
+                }
+                else if (mc->ParamType == ParametricMesh_RoundedRect)
+                {
+                    checkBoxFlags("No top left cap", Onyx::RoundedRectFlag_NoTopLeftCap);
+                    checkBoxFlags("No top right cap", Onyx::RoundedRectFlag_NoTopRightCap);
+                    checkBoxFlags("No bottom left cap", Onyx::RoundedRectFlag_NoBottomLeftCap);
+                    checkBoxFlags("No bottom right cap", Onyx::RoundedRectFlag_NoBottomRightCap);
+                }
+
 #define EDIT_ATTRIB(name)                                                                                              \
     if constexpr (requires(const T &t) { t.name; })                                                                    \
     {                                                                                                                  \

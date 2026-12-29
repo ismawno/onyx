@@ -85,7 +85,7 @@ template <typename Id> struct SortedNameIds
 
 template <typename T, typename Id>
 void FillSortedNameIds(SortedNameIds<Id> &arr, const TKit::TierHive<T, Id> &elements,
-                       const TKit::TierString &prefix = {})
+                       const TKit::StringView prefix = {})
 {
     arr.Names.Reserve(elements.GetSize());
     arr.Ids.Reserve(elements.GetSize());

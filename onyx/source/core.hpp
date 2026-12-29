@@ -21,5 +21,12 @@ void MarkCommandPoolInUse(Graph::CommandPool pool, u64 inFlightValue);
 Graph::CommandPool GetTransientGraphicsCommandPool();
 
 bool IsMultiSampled();
+#ifdef GRAPH_HAS_SHADER_COMPILATION_BACKEND
+const char *GetNativeShadersPath();
+inline bool CanCompileNativeShaders()
+{
+    return GetNativeShadersPath();
+}
+#endif
 
 }; // namespace Onyx

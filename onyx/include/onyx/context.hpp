@@ -468,35 +468,36 @@ template <Dimension D> class alignas(TKIT_CACHE_LINE_SIZE) IRenderContext
             params);
     }
 
-    template <typename T> void ParametricMesh(const Onyx::ParametricMesh mesh, const T &params)
+    template <typename T>
+    void ParametricMesh(const Onyx::ParametricMesh mesh, const T &params, const ParametricFlags flags = 0)
     {
         if constexpr (std::is_same_v<T, StadiumParameters>)
-            ParametricMesh(mesh, InstanceParameters{.Stadium = params});
+            ParametricMesh(mesh, InstanceParameters{.Stadium = params, .Flags = flags});
         else if constexpr (std::is_same_v<T, RoundedRectParameters>)
-            ParametricMesh(mesh, InstanceParameters{.RoundedRect = params});
+            ParametricMesh(mesh, InstanceParameters{.RoundedRect = params, .Flags = flags});
         else if constexpr (D == D3 && std::is_same_v<T, CapsuleParameters>)
-            ParametricMesh(mesh, InstanceParameters{.Capsule = params});
+            ParametricMesh(mesh, InstanceParameters{.Capsule = params, .Flags = flags});
         else if constexpr (D == D3 && std::is_same_v<T, RoundedBoxParameters>)
-            ParametricMesh(mesh, InstanceParameters{.RoundedBox = params});
+            ParametricMesh(mesh, InstanceParameters{.RoundedBox = params, .Flags = flags});
         else if constexpr (D == D3 && std::is_same_v<T, TorusParameters>)
-            ParametricMesh(mesh, InstanceParameters{.Torus = params});
+            ParametricMesh(mesh, InstanceParameters{.Torus = params, .Flags = flags});
         else
             static_assert(false, "[ONYX][CONTEXT] Type T is not a valid instance parameters type");
     }
     template <typename T>
     void ParametricMesh(const Onyx::ParametricMesh mesh, const T &params, const f32m<D> &transform,
-                        const TransformMode mode = Transform_Extrinsic)
+                        const ParametricFlags flags = 0, const TransformMode mode = Transform_Extrinsic)
     {
         if constexpr (std::is_same_v<T, StadiumParameters>)
-            ParametricMesh(mesh, InstanceParameters{.Stadium = params}, transform, mode);
+            ParametricMesh(mesh, InstanceParameters{.Stadium = params, .Flags = flags}, transform, mode);
         else if constexpr (std::is_same_v<T, RoundedRectParameters>)
-            ParametricMesh(mesh, InstanceParameters{.RoundedRect = params}, transform, mode);
+            ParametricMesh(mesh, InstanceParameters{.RoundedRect = params, .Flags = flags}, transform, mode);
         else if constexpr (D == D3 && std::is_same_v<T, CapsuleParameters>)
-            ParametricMesh(mesh, InstanceParameters{.Capsule = params}, transform, mode);
+            ParametricMesh(mesh, InstanceParameters{.Capsule = params, .Flags = flags}, transform, mode);
         else if constexpr (D == D3 && std::is_same_v<T, RoundedBoxParameters>)
-            ParametricMesh(mesh, InstanceParameters{.RoundedBox = params}, transform, mode);
+            ParametricMesh(mesh, InstanceParameters{.RoundedBox = params, .Flags = flags}, transform, mode);
         else if constexpr (D == D3 && std::is_same_v<T, TorusParameters>)
-            ParametricMesh(mesh, InstanceParameters{.Torus = params}, transform, mode);
+            ParametricMesh(mesh, InstanceParameters{.Torus = params, .Flags = flags}, transform, mode);
         else
             static_assert(false, "[ONYX][CONTEXT] Type T is not a valid instance parameters type");
     }

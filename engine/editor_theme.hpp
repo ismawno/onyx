@@ -133,7 +133,7 @@ inline Onyx::GuiStyle CreateEditorStyle()
     v[GuiStyle_SelectableCheckBoxRadius] = 3.f;
     v[GuiStyle_TreeRadius] = 4.f;
     v[GuiStyle_TabRadius] = 4.f;
-    v[GuiStyle_ImageRadius] = 4.f;
+    // v[GuiStyle_ImageRadius] = 4.f;
     v[GuiStyle_ScrollAreaBorderRadius] = 4.f;
     v[GuiStyle_DropDownPopupRadius] = 6.f;
     v[GuiStyle_TooltipRadius] = 6.f;

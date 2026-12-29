@@ -5086,8 +5086,8 @@ static void reloadPanel(App &app)
             "against them. The frame blocks while they compile.");
     if (ui->Button("Reload all"))
         reloadDefaultShaders(app, Onyx::ShaderCompileOptions::Full());
-    tooltip(ui, Theme::Accent, "Recompiles every default shader",
-            formatLine("Every geometry and post process shader, from {}.", ONYX_SHADERS_PATH).View());
+    // tooltip(ui, Theme::Accent, "Recompiles every default shader",
+    //         formatLine("Every geometry and post process shader, from {}.", ONYX_SHADERS_PATH).View());
     if (ui->Button("Check all##checkall", Onyx::GuiButtonFlag_Small))
         sel = ReloadSelection::Full();
     if (ui->Button("Uncheck all##uncheckall", Onyx::GuiButtonFlag_Small))
