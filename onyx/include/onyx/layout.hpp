@@ -146,30 +146,34 @@ struct LayoutShape
     Resource Handle;
     f32 Radius;
     LayoutShapeType Type;
+    ParametricFlags ParamFlags;
+    CircleParameters CircParams{};
 
-    static constexpr LayoutShape Circle()
+    static constexpr LayoutShape Circle(const CircleParameters &params = {})
     {
-        return {NullHandle, 0.f, LayoutShape_Circle};
+        return {NullHandle, 0.f, LayoutShape_Circle, 0, params};
     }
     static constexpr LayoutShape Rectangle(const Resource handle = NullHandle)
     {
-        return {handle, 0.f, LayoutShape_Rectangle};
+        return {handle, 0.f, LayoutShape_Rectangle, 0};
     }
-    static constexpr LayoutShape Rectangle(const f32 radius, const Resource handle = NullHandle)
+    static constexpr LayoutShape Rectangle(const f32 radius, const ParametricFlags flags = 0,
+                                           const Resource handle = NullHandle)
     {
-        return {handle, radius, Math::ApproachesZero(radius) ? LayoutShape_Rectangle : LayoutShape_RoundedRectangle};
+        return {handle, radius, Math::ApproachesZero(radius) ? LayoutShape_Rectangle : LayoutShape_RoundedRectangle,
+                flags};
     }
     static constexpr LayoutShape Glyph(const GlyphMesh handle)
     {
-        return {handle, 0.f, LayoutShape_Glyph};
+        return {handle, 0.f, LayoutShape_Glyph, 0};
     }
     static constexpr LayoutShape Static(const StaticMesh handle)
     {
-        return {handle, 0.f, LayoutShape_Static};
+        return {handle, 0.f, LayoutShape_Static, 0};
     }
     static constexpr LayoutShape Dynamic(const DynamicMesh handle)
     {
-        return {handle, 0.f, LayoutShape_Dynamic};
+        return {handle, 0.f, LayoutShape_Dynamic, 0};
     }
 };
 
@@ -346,12 +350,14 @@ struct LayoutDrawInfo
     Resource Handle;
     Texture Texture;
     Material Material;
+    CircleParameters CircParams;
     f32v2 TexOffset;
     f32v2 TexScale;
     u32 Depth;
     LayoutShapeType ShapeType;
     RenderState RenderState;
     LayoutElementFlags Flags;
+    ParametricFlags ParamFlags;
 };
 
 struct LayoutPanelParameters

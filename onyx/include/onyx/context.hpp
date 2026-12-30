@@ -149,14 +149,6 @@ struct AxesParameters
     f32 Thickness = 0.1f;
     f32 Size = 50.f;
 };
-struct CircleParameters
-{
-    f32 InnerFade = 0.f;
-    f32 OuterFade = 0.f;
-    f32 Hollowness = 0.f;
-    f32 LowerAngle = 0.f;
-    f32 UpperAngle = 2.f * Math::Pi();
-};
 
 template <Dimension D> struct ClipRect
 {

@@ -1948,12 +1948,11 @@ void Gui::drawWindowBorders(GuiWindow *win, const f32 radius, const Color &backg
             // the inner panel is centered instead of padded: padding would also shrink its clip by the border width,
             // leaving highlight lines along the inner sides of the quadrant
             const f32 inner = Math::Max(radius - bwidth, 0.f);
-            ly->BeginPanel(LyPnPar{.FillColor = m_Style[interaction],
-                                   .Alignment = Center,
-                                   .Sizing = sfix(2.f * radius),
-                                   .Shape = rect(radius)});
-            ly->Panel(LyPnPar{.FillColor = background, .Sizing = sfix(2.f * inner), .Shape = rect(inner)});
-            ly->EndPanel();
+            const f32 hollowness = inner / radius;
+            ly->Panel(LyPnPar{.FillColor = m_Style[interaction],
+                              .Alignment = Center,
+                              .Sizing = sfix(2.f * radius),
+                              .Shape = circle({.Hollowness = hollowness})});
             ly->EndPanel();
             ly->EndPanel();
         };
@@ -2022,67 +2021,10 @@ void Gui::drawWindowBorders(GuiWindow *win, const f32 radius, const Color &backg
     }
 }
 
-// a layout shape rounds all of its corners. this fills the current panel (which must be transparent and have no
-// padding) with color, rounded by radius except on the square sides: per axis, the side to keep square, or
-// Alignment_Center for neither (BottomCenter squares the bottom, BottomRight the bottom and the right). the pieces do
-// not overlap, so that translucent colors do not blend twice: the rounded fill shifted by the radius toward the square
-// sides, clipped to the panel, and a square strip as thick as the radius covering what is left on each square side.
-// they all draw under the contents. every edge where two pieces meet is a clip edge, never the edge of a drawn shape:
-// clip rects are half open, so a pixel whose center falls exactly on such an edge is drawn by exactly one piece, while
-// a shape edge and a clip edge at the same spot may both leave it out (a 1px seam at half pixel positions)
-void Gui::fillRoundedExcept(Layout *ly, const Color &color, const f32 radius, const LyAlg2 &square)
-{
-    const LayoutFloatingParameters fparams = {.Enable = true, .DrawOnTop = false, .Clip = true};
-    if (Math::ApproachesZero(radius))
-    {
-        ly->Panel(LyPnPar{.FillColor = color, .Sizing = sprop(1.f), .Floating = fparams});
-        return;
-    }
-    f32v2 shift{0.f};
-    for (u32 axis = 0; axis < 2; ++axis)
-        if (square[axis] != Alignment_Center)
-            shift[axis] = square[axis] == Alignment_Canonical ? radius : -radius;
-
-    // the clip region: the panel moved away from the square sides by the radius, so that the part of the rounded fill
-    // that lies within the radius of those sides falls outside of it
-    ly->BeginPanel(LyPnPar{.Sizing = sprop(1.f), .SelfOffset = ofix(shift), .Floating = fparams});
-    ly->Panel(LyPnPar{.FillColor = color, .Sizing = grow(), .SelfOffset = ofix(-shift), .Shape = rect(radius)});
-    ly->EndPanel();
-
-    for (u32 axis = 0; axis < 2; ++axis)
-        if (square[axis] != Alignment_Center)
-        {
-            LySz2 sizing = sprop(1.f);
-            sizing[axis] = sfix(radius);
-            LyAlg2 side = Center;
-            side[axis] = square[axis];
-
-            // with both a left/right and a top/bottom square side, the left/right strip moves off the top/bottom one by
-            // the radius (and the panel clips it) so that the two strips do not overlap at the shared corner
-            f32v2 offset{0.f};
-            if (axis == 0)
-                offset[1] = shift[1];
-
-            // the strip is a clip region. the fill inside reaches past its inner edge (twice as thick, aligned to the
-            // side) and is moved back by the same offset, so that only clip edges are left where the strip meets other
-            // pieces
-            LySz2 fsizing = grow();
-            fsizing[axis] = sfix(2.f * radius);
-
-            LayoutFloatingParameters sparams = fparams;
-            sparams.Attachment = side;
-            sparams.Alignment = side;
-            ly->BeginPanel(
-                LyPnPar{.Alignment = side, .Sizing = sizing, .SelfOffset = ofix(offset), .Floating = sparams});
-            ly->Panel(LyPnPar{.FillColor = color, .Sizing = fsizing, .SelfOffset = ofix(-offset)});
-            ly->EndPanel();
-        }
-}
-
 // TODO(Isma): Too much repetition between this and Button()
 GuiInteractionQueryFlags Gui::iconButtonWithInteraction(const LayoutId id, const CodePoint code, const LySz ysizing,
                                                         const GuiColor idle, const InteractionFlags flags,
-                                                        const f32 radius, const LyAlg2 &square)
+                                                        const f32 radius, const ParametricFlags paramFlags)
 {
     Layout *ly = m_Active->GetActiveLayout();
     if (!IsCompositeWidget())
@@ -2095,12 +2037,10 @@ GuiInteractionQueryFlags Gui::iconButtonWithInteraction(const LayoutId id, const
     else if (iflags & GuiInteractionQueryFlag_Hovered)
         col = GuiColor_ButtonHovered;
 
-    const bool rounded = !Math::ApproachesZero(radius);
-    ly->BeginPanel(id, LyPnPar{.FillColor = rounded ? Color_Transparent : m_Style[col],
+    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
                                .Alignment = Center,
-                               .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), ysizing}});
-    if (rounded)
-        fillRoundedExcept(ly, m_Style[col], radius, square);
+                               .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), ysizing},
+                               .Shape = rect(radius, paramFlags)});
 
     ly->Unicode(NullLayoutId, code, getUnicodeParams());
     ly->EndPanel();
@@ -3493,20 +3433,21 @@ void Gui::buildDockHostHierarchy(GuiWindow *dockHost, const bool redirectedByHos
         pos += f32v2{l ? bwidth : 0.f, t ? -bwidth : 0.f};
         size -= f32v2{f32(l + r) * bwidth, f32(t + b) * bwidth};
 
-        LyAlg2 square = Center;
+        ParametricFlags pflags = 0;
         if (l != r)
-            square[0] = l ? Alignment_Right : Alignment_Left;
+            pflags = l ? (RoundedRectFlag_NoTopRightCap | RoundedRectFlag_NoBottomRightCap)
+                       : (RoundedRectFlag_NoTopLeftCap | RoundedRectFlag_NoBottomLeftCap);
         if (t != b)
-            square[1] = t ? Alignment_Bottom : Alignment_Top;
+            pflags = t ? (RoundedRectFlag_NoBottomLeftCap | RoundedRectFlag_NoBottomRightCap)
+                       : (RoundedRectFlag_NoTopLeftCap | RoundedRectFlag_NoTopRightCap);
 
-        const bool hasCorner = (l || r) && (t || b);
-        ly->BeginPanel(LyPnPar{
+        ly->Panel(LyPnPar{
+            .FillColor = color,
             .Sizing = sfix(Math::Max(size, f32v2{0.f})),
             .SelfOffset = ofix(pos - ppos),
+            .Shape = rect(radius, pflags),
             .Floating = {
                 .Enable = true, .DrawOnTop = false, .Clip = true, .Attachment = TopLeft, .Alignment = TopLeft}});
-        fillRoundedExcept(ly, color, hasCorner ? Math::Max(radius - bwidth, 0.f) : 0.f, square);
-        ly->EndPanel();
     };
 
     // this is done because borders must be drawn on top of everything, but cannot be floats drawn on top because they
@@ -4373,9 +4314,10 @@ static GuiColor getSelectableColor(const GuiInteractionQueryFlags iflags, const 
 
 bool Gui::BeginSelectable(const LayoutId id, const bool enabled, const GuiSelectableFlags flags)
 {
-    return beginSelectable(id, enabled, flags, Center);
+    return beginSelectable(id, enabled, flags);
 }
-bool Gui::beginSelectable(LayoutId id, const bool enabled, const GuiSelectableFlags flags, const LyAlg2 &square)
+bool Gui::beginSelectable(LayoutId id, const bool enabled, const GuiSelectableFlags flags,
+                          const ParametricFlags paramFlags)
 {
     Layout *ly = m_Active->GetActiveLayout();
     id = PushId(id);
@@ -4394,14 +4336,11 @@ bool Gui::beginSelectable(LayoutId id, const bool enabled, const GuiSelectableFl
     const LySz xsizing = fwidth ? flex() : grow();
     const LySz2 sizing = {spanLabel ? fit() : xsizing, fit()};
 
-    const bool squared = square[0] != Alignment_Center || square[1] != Alignment_Center;
-    ly->BeginPanel(id, LyPnPar{.FillColor = squared ? Color_Transparent : m_Style[col],
+    ly->BeginPanel(id, LyPnPar{.FillColor = m_Style[col],
                                .Direction = LayoutDirection_RightToLeft,
                                .Alignment = CenterLeft,
                                .Sizing = sizing,
-                               .Shape = rect(m_Style[GuiStyle_SelectableRadius])});
-    if (squared)
-        fillRoundedExcept(ly, m_Style[col], m_Style[GuiStyle_SelectableRadius], square);
+                               .Shape = rect(m_Style[GuiStyle_SelectableRadius], paramFlags)});
 
     const f32 padding = m_Style[GuiStyle_WidgetPadding];
     if (cb)
@@ -5303,9 +5242,10 @@ void Gui::beginTabBar(TabBarData *data, const LayoutId id, const GuiTabBarFlags 
     }
 
     const f32 lwidth = m_Style[GuiStyle_TabBarWidth];
-    ly->BeginPanel(hideId, LyPnPar{.Sizing = {grow(), sfix(lwidth)}});
-    fillRoundedExcept(ly, m_Style[col], Math::Min(m_Style[GuiStyle_TabBarRadius], 0.5f * lwidth), TopCenter);
-    ly->EndPanel();
+    ly->Panel(hideId, LyPnPar{.FillColor = m_Style[col],
+                              .Sizing = {grow(), sfix(lwidth)},
+                              .Shape = rect(m_Style[GuiStyle_TabBarRadius],
+                                            RoundedRectFlag_NoTopLeftCap | RoundedRectFlag_NoTopRightCap)});
 
     ly->EndPanel();
 }
@@ -5405,7 +5345,10 @@ void Gui::endTabBar(TabBarData *data, DockNode *node)
             // the button, and the button rounds only its top right corner. it takes the tab's color unless it is
             // hovered or pressed itself
             const GuiSelectableFlags sflags = GuiSelectableFlag_SpanLabelWidth | GuiSelectableFlag_LeftToRight;
-            if (beginSelectable(IdFromStack(tab.Id), opened, sflags, button ? BottomRight : BottomCenter))
+            ParametricFlags pflags = RoundedRectFlag_NoBottomRightCap | RoundedRectFlag_NoBottomLeftCap;
+            if (button)
+                pflags |= RoundedRectFlag_NoTopRightCap;
+            if (beginSelectable(IdFromStack(tab.Id), opened, sflags, pflags))
             {
                 if (tab.Flags & TabFlag_Unselectable)
                     tab.Flags &= ~TabFlag_Unselectable;
@@ -5473,7 +5416,9 @@ void Gui::endTabBar(TabBarData *data, DockNode *node)
             }
 
             if (button && iconButton(butId, getCrossCodePoint(), grow(), getSelectableColor(iflags, opened, sflags), 0,
-                                     m_Style[GuiStyle_SelectableRadius], BottomLeft))
+                                     m_Style[GuiStyle_SelectableRadius],
+                                     RoundedRectFlag_NoTopLeftCap | RoundedRectFlag_NoBottomLeftCap |
+                                         RoundedRectFlag_NoBottomRightCap))
             {
                 tab.Flags |= TabFlag_RequestClose;
                 if (opened)
@@ -6408,16 +6353,14 @@ bool Gui::BeginDropDown(const GuiLabel label, const TKit::StringView preview, co
     const bool dropDownActive = iflags & GuiInteractionQueryFlag_PopupOpen;
     if (!(flags & GuiDropDownFlag_NoArrowButton))
     {
-        GuiColor buttonCol = dropDownActive ? GuiColor_DropDownButton : GuiColor_DropDownHovered;
+        const GuiColor buttonCol = dropDownActive ? GuiColor_DropDownButton : GuiColor_DropDownHovered;
         // the button closes the box on the right, so it rounds like it. with a preview to its left, its left corners
         // stay square
         const f32 radius = m_Style[GuiStyle_DropDownRadius];
-        ly->BeginPanel(LyPnPar{.FillColor = hasPreview ? Color_Transparent : m_Style[buttonCol],
+        ly->BeginPanel(LyPnPar{.FillColor = m_Style[buttonCol],
                                .Alignment = Center,
                                .Sizing = {sfix(m_Style[GuiStyle_IconWidth]), flex()},
-                               .Shape = rect(radius)});
-        if (hasPreview)
-            fillRoundedExcept(ly, m_Style[buttonCol], radius, CenterLeft);
+                               .Shape = rect(radius, RoundedRectFlag_NoTopLeftCap | RoundedRectFlag_NoBottomLeftCap)});
         ly->Unicode(NullLayoutId, getArrowDownCodePoint(), getUnicodeParams());
         ly->EndPanel();
     }

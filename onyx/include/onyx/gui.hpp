@@ -2632,17 +2632,15 @@ class Gui
 
     void addActiveWindow(GuiWindow *win);
     void drawWindowBorders(GuiWindow *win, f32 radius = 0.f, const Color &background = Color_Transparent);
-    void fillRoundedExcept(Layout *ly, const Color &color, f32 radius, const LyAlg2 &square);
-    bool beginSelectable(LayoutId id, bool enabled, GuiSelectableFlags flags, const LyAlg2 &square);
-    // with a radius, the button rounds except on the square sides (see fillRoundedExcept())
+    bool beginSelectable(LayoutId id, bool enabled, GuiSelectableFlags flags, ParametricFlags paramFlags = 0);
     GuiInteractionQueryFlags iconButtonWithInteraction(LayoutId id, CodePoint code, LySz ysizing = LySz::Fit(),
                                                        GuiColor idle = GuiColor_None, InteractionFlags flags = 0,
-                                                       f32 radius = 0.f, const LyAlg2 &square = Center);
+                                                       f32 radius = 0.f, ParametricFlags paramFlags = 0);
     bool iconButton(const LayoutId id, const CodePoint code, const LySz ysizing = LySz::Fit(),
                     const GuiColor idle = GuiColor_None, const InteractionFlags flags = 0, const f32 radius = 0.f,
-                    const LyAlg2 &square = Center)
+                    const ParametricFlags paramFlags = 0)
     {
-        return iconButtonWithInteraction(id, code, ysizing, idle, flags, radius, square) &
+        return iconButtonWithInteraction(id, code, ysizing, idle, flags, radius, paramFlags) &
                GuiInteractionQueryFlag_LeftClicked;
     }
     void popWindowStack();
@@ -3479,13 +3477,13 @@ class Gui
     {
         return LyOf::Relative(size);
     }
-    static constexpr LayoutShape rect(const f32 radius = 0.f)
+    static constexpr LayoutShape rect(const f32 radius = 0.f, const ParametricFlags paramFlags = 0)
     {
-        return LayoutShape::Rectangle(radius);
+        return LayoutShape::Rectangle(radius, paramFlags);
     }
-    static constexpr LayoutShape circle()
+    static constexpr LayoutShape circle(const CircleParameters &params = {})
     {
-        return LayoutShape::Circle();
+        return LayoutShape::Circle(params);
     }
     static constexpr LayoutShape dynamic(const DynamicMesh handle)
     {

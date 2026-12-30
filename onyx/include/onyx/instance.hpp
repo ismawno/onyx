@@ -3,6 +3,7 @@
 #include "onyx/dimension.hpp"
 #include "onyx/handle.hpp"
 #include "onyx/state.hpp"
+#include "onyx/math.hpp"
 #include "graph/resources.hpp"
 #include "tkit/container/bit_set.hpp"
 #include "tkit/container/bit_field_map.hpp"
@@ -24,6 +25,14 @@ struct FadeData
     f32 Hollowness;
     f32 InnerFade;
     f32 OuterFade;
+};
+struct CircleParameters
+{
+    f32 InnerFade = 0.f;
+    f32 OuterFade = 0.f;
+    f32 Hollowness = 0.f;
+    f32 LowerAngle = 0.f;
+    f32 UpperAngle = 2.f * Math::Pi();
 };
 
 enum ParametricShape : u32

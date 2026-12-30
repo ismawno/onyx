@@ -749,7 +749,7 @@ void IRenderContext<D>::LayoutElement(const LayoutDrawInfo &element, u32 *depthC
     case LayoutShape_Circle:
         translateLayoutElement(element, depthCounter3D);
         scaleLayoutElement(element);
-        Circle();
+        Circle(element.CircParams);
         break;
 
     case LayoutShape_Static:
@@ -769,7 +769,8 @@ void IRenderContext<D>::LayoutElement(const LayoutDrawInfo &element, u32 *depthC
         translateLayoutElement(element, depthCounter3D);
         ParametricMesh(
             element.Handle,
-            RoundedRectParameters{.Width = element.Size[0], .Height = element.Size[1], .Radius = element.Radius});
+            RoundedRectParameters{.Width = element.Size[0], .Height = element.Size[1], .Radius = element.Radius},
+            element.ParamFlags);
         break;
     case LayoutShape_Glyph:
         translateLayoutElement(element, depthCounter3D);

@@ -748,6 +748,7 @@ void Layout::generateDrawInfo(u32 *depthCounter, u32 *floatDepthCounter)
         switch (elm.Shape.Type)
         {
         case LayoutShape_Circle:
+            info.CircParams = elm.Shape.CircParams;
         case LayoutShape_Rectangle:
         case LayoutShape_Glyph:
         case LayoutShape_Static:
@@ -756,6 +757,7 @@ void Layout::generateDrawInfo(u32 *depthCounter, u32 *floatDepthCounter)
             info.Size = elm.Size;
             break;
         case LayoutShape_RoundedRectangle:
+            info.ParamFlags = elm.Shape.ParamFlags;
             info.Handle = elm.Shape.Handle;
             info.Radius = Math::Min(elm.Shape.Radius, 0.5f * Math::Min(elm.Size[0], elm.Size[1]));
             info.Size = elm.Size - 2.f * info.Radius;
