@@ -25,7 +25,7 @@ const TestInfo *GetTests()
 const TestInfo *FindTest(const char *id)
 {
     for (const TestInfo *test = s_First; test; test = test->Next)
-        if (std::strcmp(test->Id, id) == 0)
+        if (strcmp(test->Id, id) == 0)
             return test;
     return nullptr;
 }

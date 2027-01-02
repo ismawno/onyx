@@ -912,7 +912,7 @@ Result<> Renderer_ReadShaderFromCache(const TKit::TierPath &filePath, ShaderBlob
             return false;
         }
         u32 magic;
-        std::memcpy(&magic, data,
+        TKit::ForwardCopy(&magic, data,
                     sizeof(u32)); // memcpy: the file buffer has no alignment guarantee for a u32 read
         return magic == SpirvMagic;
     };

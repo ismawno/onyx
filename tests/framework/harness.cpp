@@ -41,7 +41,7 @@ bool WriteFile(const Path &path, const StringView text)
 }
 bool WriteFile(const Path &path, const char *text)
 {
-    return WriteFile(path, StringView{text, usize(std::strlen(text))});
+    return WriteFile(path, StringView{text, usize(strlen(text))});
 }
 bool MakeDirectory(const Path &path)
 {

@@ -36,7 +36,7 @@ namespace Detail
 void AppendEscaped(String &line, const char *data, usz size);
 inline void AppendField(String &line, const char *text)
 {
-    AppendEscaped(line, text, std::strlen(text));
+    AppendEscaped(line, text, strlen(text));
 }
 inline void AppendField(String &line, const StringView text)
 {

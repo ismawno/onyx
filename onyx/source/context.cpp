@@ -180,7 +180,7 @@ template <Dimension D> void checkMaterial(const Onyx::Material material)
 u16 F32ToF16(const f32 f)
 {
     u32 bits;
-    std::memcpy(&bits, &f, 4);
+    TKit::ForwardCopy(&bits, &f, 4);
 
     i32 s = (bits >> 16) & 0x8000;
     i32 e = ((bits >> 23) & 0xFF) - 112; // 127 - 15 = 112

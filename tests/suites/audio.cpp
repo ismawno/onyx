@@ -205,9 +205,9 @@ static Array<u8> makeWav(const u32 frames, const u32 rate)
         for (u32 i = 0; i < bytes; ++i)
             wav[at + i] = u8(value >> (8 * i));
     };
-    std::memcpy(wav.GetData(), "RIFF", 4);
+    TKit::ForwardCopy(wav.GetData(), "RIFF", 4);
     put(4, 36 + dataSize, 4);
-    std::memcpy(wav.GetData() + 8, "WAVEfmt ", 8);
+    TKit::ForwardCopy(wav.GetData() + 8, "WAVEfmt ", 8);
     put(16, 16, 4);       // fmt chunk size
     put(20, 1, 2);        // PCM
     put(22, 1, 2);        // channels
@@ -215,7 +215,7 @@ static Array<u8> makeWav(const u32 frames, const u32 rate)
     put(28, rate * 2, 4); // byte rate
     put(32, 2, 2);        // block align
     put(34, 16, 2);       // bits per sample
-    std::memcpy(wav.GetData() + 36, "data", 4);
+    TKit::ForwardCopy(wav.GetData() + 36, "data", 4);
     put(40, dataSize, 4);
     return wav;
 }

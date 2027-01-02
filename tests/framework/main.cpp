@@ -143,7 +143,7 @@ int main(const int argc, char **argv)
     // before the first string: there is no allocator yet
     bool worker = false;
     for (int i = 1; i < argc; ++i)
-        worker |= std::strcmp(argv[i], "--worker") == 0;
+        worker |= strcmp(argv[i], "--worker") == 0;
     OnyxTest::PushThreadAllocator(worker ? OnyxTest::WorkerMaxAllocation : OnyxTest::SupervisorMaxAllocation);
 
     OnyxTest::Options options{};

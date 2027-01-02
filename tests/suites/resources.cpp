@@ -283,7 +283,7 @@ ONYX_TEST(resources, obj_files_load,
                       "vn 0 0 1\n"
                       "f 1//1 2//1 3//1\nf 1//1 3//1 4//1\n";
     const Path path = TempPath("square.obj");
-    REQUIRE(WriteFile(path, obj, std::strlen(obj)));
+    REQUIRE(WriteFile(path, obj, strlen(obj)));
     const auto result = Onyx::Mesh_LoadDataFromObjFile<D3>(path);
     REQUIRE_MSG(result, "{}", Describe(result));
 
@@ -387,9 +387,9 @@ ONYX_TEST(resources, gltf_files_load,
     Array<u8> buffer{};
     buffer.Resize(8 + 36, u8(0));
     const u16 indices[3] = {0, 1, 2};
-    std::memcpy(buffer.GetData(), indices, sizeof(indices));
+    TKit::ForwardCopy(buffer.GetData(), indices, sizeof(indices));
     const f32 positions[9] = {0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f, 0.f};
-    std::memcpy(buffer.GetData() + 8, positions, sizeof(positions));
+    TKit::ForwardCopy(buffer.GetData() + 8, positions, sizeof(positions));
 
     const String gltf = String::Format(
         R"({{"asset":{{"version":"2.0"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0}}],)"

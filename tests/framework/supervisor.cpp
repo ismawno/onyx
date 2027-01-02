@@ -180,7 +180,7 @@ static Array<const TestInfo *> selectTests(const Options &options)
     }
     // suites in alphabetical order, tests in the order they are written in
     for (usize i = 1; i < selected.GetSize(); ++i)
-        for (usize j = i; j > 0 && std::strcmp(selected[j]->Suite, selected[j - 1]->Suite) < 0; --j)
+        for (usize j = i; j > 0 && strcmp(selected[j]->Suite, selected[j - 1]->Suite) < 0; --j)
         {
             const TestInfo *tmp = selected[j];
             selected[j] = selected[j - 1];
@@ -493,7 +493,7 @@ static void runBatch(Run &run, const Batch &batch)
         char buffer[4096];
         while (std::fgets(buffer, sizeof(buffer), pipe))
         {
-            const usz length = std::strlen(buffer);
+            const usz length = strlen(buffer);
             const bool whole = length != 0 && buffer[length - 1] == '\n';
             if (!cut)
             {
@@ -735,14 +735,14 @@ class Report
                 Write(StringView{chunk, usize(size)});
                 size = 0;
             }
-            std::memcpy(chunk + size, data, count);
+            TKit::ForwardCopy(chunk + size, data, count);
             size += count;
         };
         for (const char &c : text)
         {
             const char *other = replacement(c);
             if (other)
-                put(other, std::strlen(other));
+                put(other, strlen(other));
             else
                 put(&c, 1);
         }
@@ -776,7 +776,7 @@ static void writeJUnit(const Options &options, const Array<Result> &results, con
         usize end = i;
         u32 suiteCounts[Status_Count]{};
         f64 suiteSeconds = 0.0;
-        while (end < results.GetSize() && std::strcmp(suite, results[end].Test->Suite) == 0)
+        while (end < results.GetSize() && strcmp(suite, results[end].Test->Suite) == 0)
         {
             ++suiteCounts[results[end].State];
             suiteSeconds += results[end].Seconds;
@@ -886,7 +886,7 @@ static void writeSummary(const Options &options, const Array<Result> &results, c
 static void writeAnnotations(const Array<Result> &results)
 {
     const char *actions = TKit::GetEnvironmentVariable("GITHUB_ACTIONS");
-    if (!actions || std::strcmp(actions, "true") != 0)
+    if (!actions || strcmp(actions, "true") != 0)
         return;
     for (const Result &r : results)
     {

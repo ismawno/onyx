@@ -5565,7 +5565,7 @@ bool Gui::inputTextBox(char *buf, const u32 capacity, const TKit::StringView hin
     TextInputInfo &m = m_TextInputInfo;
 
     Layout *ly = m_Active->GetActiveLayout();
-    const u32 bufSize = u32(std::strlen(buf));
+    const u32 bufSize = u32(strlen(buf));
     TKIT_ASSERT(bufSize < capacity,
                 "[ONYX][GUI] The input character length ({}) must be lower than buffer capacity ({}) as the latter "
                 "must to account for the null terminator",

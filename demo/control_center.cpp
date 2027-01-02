@@ -2019,7 +2019,7 @@ static bool sameVaryings(const VaryingArray &a, const VaryingArray &b)
     if (a.GetSize() != b.GetSize())
         return false;
     for (u32 i = 0; i < a.GetSize(); ++i)
-        if (std::strcmp(a[i].Name, b[i].Name) != 0 || a[i].Type != b[i].Type ||
+        if (strcmp(a[i].Name, b[i].Name) != 0 || a[i].Type != b[i].Type ||
             a[i].Interpolation != b[i].Interpolation)
             return false;
     return true;
@@ -3216,7 +3216,7 @@ static void startTests(App &app, const TestPicks &picked, const String &label)
                     const std::lock_guard lock{tr.Mutex};
                     if (tr.PipedSize + size <= tr.Piped.GetSize())
                     {
-                        std::memcpy(tr.Piped.GetData() + tr.PipedSize, data, size);
+                        TKit::ForwardCopy(tr.Piped.GetData() + tr.PipedSize, data, size);
                         tr.PipedSize += size;
                         return;
                     }
@@ -3229,13 +3229,13 @@ static void startTests(App &app, const TestPicks &picked, const String &label)
         {
             // an event of this file's own, in the runner's format
             constexpr const char *problem = "@onyx-test\tproblem\tCould not start the test runner\n";
-            pipeOut(problem, std::strlen(problem));
+            pipeOut(problem, strlen(problem));
             tr.Running.store(false);
             return;
         }
         char buffer[4096];
         while (std::fgets(buffer, sizeof(buffer), pipe))
-            pipeOut(buffer, std::strlen(buffer));
+            pipeOut(buffer, strlen(buffer));
         const int code = onyxPclose(pipe);
         const std::lock_guard lock{tr.Mutex};
         tr.ExitCode = code;

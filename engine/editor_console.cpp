@@ -9,11 +9,11 @@ void SetConsoleLogCallback(Console &console)
             return;
 
         LogEntry entry;
-        if (std::strcmp(info.Color, TKIT_LOG_COLOR_INFO) == 0)
+        if (strcmp(info.Color, TKIT_LOG_COLOR_INFO) == 0)
             entry.Color = Onyx::Color_Mint;
-        else if (std::strcmp(info.Color, TKIT_LOG_COLOR_WARNING) == 0)
+        else if (strcmp(info.Color, TKIT_LOG_COLOR_WARNING) == 0)
             entry.Color = Onyx::Color_Honey;
-        else if (std::strcmp(info.Color, TKIT_LOG_COLOR_ERROR) == 0)
+        else if (strcmp(info.Color, TKIT_LOG_COLOR_ERROR) == 0)
             entry.Color = Onyx::Color_Salmon;
         else
             return;
